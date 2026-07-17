@@ -14,7 +14,8 @@ Tài liệu này ghi cách hiện thực; quyết định thiết kế (intent 8
 collector.py  đọc transcript MỘT LẦN → mỗi phiên sinh cả hai:
               · trường CHẤM: sự kiện gọn {ts, tool, text, file_path} + file đã ghi
               · trường SƠ ĐỒ: model · tool hay dùng · lượt suy nghĩ · bộ nhớ nạp · skill…
-checks.py     chấm 3 phép: bảo mật · format (gọi lint_van_ban) · tra-trước-viết
+checks.py     chấm 4 phép: bảo mật · format (gọi lint_van_ban) · tra-trước-viết
+              · mã EA (gọi gates/ea_lint — mã hệ/bộ giải pháp phải có trong artifact D)
               → traces/luot-viec.jsonl (mỗi dòng một phiên, có đủ hai nhóm trường)
 dashboard.py  → dashboard/index.html (tự chứa, mở local)
 ```

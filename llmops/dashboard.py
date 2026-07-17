@@ -286,7 +286,7 @@ def _splitbar(n_sach: int, n_ban: int) -> str:
         + seg("seg-skip", n_sach, "phiên sạch", pct)
         + seg("seg-ret", n_ban, "có vi phạm", 100 - pct)
         + f'</div><div class="meta">{pct}% phiên không dính vi phạm nào'
-        " — ba phép chấm: bảo mật · format · tra trước khi viết</div>"
+        " — bốn phép chấm: bảo mật · format · tra trước khi viết · mã EA</div>"
     )
 
 
@@ -697,7 +697,7 @@ def render(rows: list[dict]) -> str:
     &nbsp;·&nbsp; bản tĩnh — chạy <code>make dashboard</code> để làm mới</div>
   </header>
   <div class="tiles">{tiles}</div>
-  <h2>Ba phép chấm — quyết định anh hùng</h2>
+  <h2>Bốn phép chấm — quyết định anh hùng</h2>
   {_splitbar(n_sach, n_phien - n_sach)}
   <h2>Một phiên bóc vào sơ đồ — bấm ô bất kỳ, log của vùng hiện ở panel bên phải</h2>
   <div class="legend">
@@ -723,7 +723,8 @@ def render(rows: list[dict]) -> str:
   <div class="card"><span class="u">Cách đọc:</span>
     <span class="pill skip">bảo mật</span> cần người xem lại — Giám đốc chỉ định trực tiếp là ngoại lệ hợp lệ, máy chỉ khoanh vùng.
     <span class="pill fail">format</span> file (C) đã sửa nhưng lint máy còn lỗi ở trạng thái hiện tại.
-    <span class="pill fail">tra trước khi viết</span> phiên sửa artifact EA mà không thấy tra artifact D / entity-names trước đó.</div>
+    <span class="pill fail">tra trước khi viết</span> phiên sửa artifact EA mà không thấy tra artifact D / entity-names trước đó.
+    <span class="pill fail">mã hệ</span> / <span class="pill fail">mã bộ giải pháp</span> file EA nhắc mã không có thật trong artifact D (ea_lint).</div>
   <h2 id="phien">Các phiên gần nhất</h2>
   <div class="scrolly"><table>
     <tr><th>Kết thúc</th><th>Phiên là gì (câu lệnh đầu)</th><th>Lệnh</th><th>Tool</th><th>File ghi</th><th>Chấm</th></tr>

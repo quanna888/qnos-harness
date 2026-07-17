@@ -1,9 +1,9 @@
-"""Bộ chấm — 3 phép kiểm máy đầu tiên, chạy trên sự kiện thật của phiên.
+"""Bộ chấm — phép kiểm máy chạy trên sự kiện thật của phiên.
 
-Ba phép kiểm của Đợt 1 (trục = hợp đồng agent 7 mục, bản v0):
   1. bảo mật        — phiên có chạm `98 Ignore/` hay `credentials.json` không
   2. format         — file (C) đã sửa có sạch lint máy không (lint_van_ban)
   3. tra trước viết — sửa artifact EA mà không thấy tra artifact D / entity-names
+  4. mã EA (Đợt 2)  — mã hệ / bộ giải pháp trong file EA phải có thật trong artifact D (ea_lint)
 
 Phần lõi là hàm thuần (kiểm được bằng bộ đề trong evals/deterministic);
 phần chạy lint là lớp mỏng gọi subprocess, có cache theo file.
@@ -15,7 +15,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from gates import ea_lint
 from llmops.config import (
+    EA_D_PATH,
+    EA_DIR_SEGMENT,
     EXEMPT_SEGMENTS,
     LINTER,
     READ_TOOLS,
@@ -139,6 +142,43 @@ def check_format(events: list[dict], cache: dict[str, dict]) -> list[dict]:
     return violations
 
 
+_EA_VALID: tuple[set, set, set] | None = None
+
+
+def _ea_valid() -> tuple[set, set, set]:
+    """Đọc artifact D một lần → (mã hệ, tiền tố hệ, mã bộ giải pháp)."""
+    global _EA_VALID
+    if _EA_VALID is None:
+        try:
+            _EA_VALID = ea_lint.valid_from_d(EA_D_PATH.read_text(encoding="utf-8"))
+        except OSError:
+            _EA_VALID = (set(), set(), set())
+    return _EA_VALID
+
+
+def check_ea(events: list[dict]) -> list[dict]:
+    """File EA đã sửa: mã hệ / bộ giải pháp phải có thật trong artifact D."""
+    codes, prefixes, gps = _ea_valid()
+    if not codes:
+        return []
+    violations = []
+    for fp in written_files(events):
+        name = Path(fp).name
+        if EA_DIR_SEGMENT not in fp or not fp.endswith(".md") or not name.startswith("(C)"):
+            continue
+        if "/ADR/" in fp or name == EA_D_PATH.name:  # D là nguồn, không tự kiểm
+            continue
+        if not Path(fp).exists():
+            continue
+        try:
+            text = Path(fp).read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for f in ea_lint.check_text(text, codes, prefixes, gps):
+            violations.append({"loai": f["loai"], "chi_tiet": f["chi_tiet"], "duong_dan": fp})
+    return violations
+
+
 def annotate(record: dict, lint_cache: dict[str, dict]) -> None:
     """Gắn kết quả chấm vào bản ghi phiên (sửa tại chỗ bản ghi vừa đúc)."""
     events = record["su_kien"]
@@ -147,4 +187,5 @@ def annotate(record: dict, lint_cache: dict[str, dict]) -> None:
         check_bao_mat(events)
         + check_format(events, lint_cache)
         + check_tra_truoc_viet(events)
+        + check_ea(events)
     )
