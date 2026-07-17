@@ -83,13 +83,32 @@ select:focus{border-color:var(--accent);outline:none}
 .hit.hot{opacity:.2}
 .dim{opacity:.42}
 .detail{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);
-        border-radius:8px;padding:13px 16px;margin-top:12px;min-height:92px}
-.detail .dh{font-size:15px;font-weight:600;margin-bottom:8px}
-.detail .drow{display:grid;grid-template-columns:120px 1fr;gap:10px;font-size:13px;padding:3px 0}
-.detail .drow span{color:var(--ink3);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding-top:1px}
-.detail .drow b{color:var(--accent);font-weight:600}
+        border-radius:8px;padding:13px 16px;margin-top:12px;min-height:92px;max-height:380px;overflow:auto}
+.detail .dh{font-size:15px;font-weight:600;margin-bottom:4px}
+.detail .dsub{font-size:11.5px;color:var(--ink3);font-weight:400}
 .detail .hint{color:var(--ink3);font-size:13px}
-details{margin-top:10px} summary{cursor:pointer;font-size:12.5px;color:var(--ink2);padding:4px 0}
+.lg-list{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.lg{font-size:12px;font-family:var(--mono);color:var(--ink2);padding:5px 9px;background:var(--bg);
+    border:1px solid var(--line);border-radius:6px;word-break:break-word;line-height:1.45}
+.lg b{color:var(--accent);font-weight:600} .lg b.bad{color:var(--bad)} .lg span{color:var(--ink3)}
+.lg-more{font-size:11.5px;color:var(--ink3);margin-top:8px}
+.lg-empty{font-size:12.5px;color:var(--ink3);margin-top:8px;font-style:italic}
+.drawer{position:fixed;top:0;right:0;width:min(660px,94vw);height:100vh;background:var(--panel);
+   border-left:1px solid var(--line2);z-index:40;transform:translateX(100%);transition:transform .2s ease;
+   overflow-y:auto;padding:18px 22px}
+.drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:15px;
+   margin-bottom:4px;position:sticky;top:0;background:var(--panel);padding-bottom:8px}
+.drawer-head button{background:none;border:1px solid var(--line2);border-radius:6px;color:var(--ink2);
+   width:28px;height:28px;cursor:pointer;font-size:15px}
+.dz{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);font-weight:600;
+   margin:16px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.dcard{border:1px solid var(--line);border-radius:8px;padding:11px 13px;margin-bottom:8px}
+.dcn{font-weight:600;font-size:13.5px;margin-bottom:5px}
+.dcr{display:grid;grid-template-columns:96px 1fr;gap:9px;font-size:12.5px;padding:2px 0;line-height:1.5}
+.dcr span{color:var(--ink3);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:39;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
 .scrolly{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-top:6px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
@@ -273,6 +292,9 @@ def _diagram_records(rows: list[dict]) -> list[dict]:
             "skills": r.get("skills", ""), "n_compact": r.get("n_compact", 0),
             "tokens_out": r.get("tokens_out", "0"), "phut": r.get("phut", 0),
             "viols": len(r.get("vi_pham", [])),
+            "chi_tiet": r.get("chi_tiet", {}),
+            "viph": [{"loai": v["loai"], "chi_tiet": v["chi_tiet"], "duong_dan": v["duong_dan"]}
+                     for v in r.get("vi_pham", [])],
         })
     return out[:MAX_PICKER]
 
@@ -407,24 +429,21 @@ def _svg_arch() -> str:
 </svg>"""
 
 
-def _dinh_nghia_table() -> str:
-    rows = []
+def _dinh_nghia_drawer() -> str:
+    """Nội dung side menu: định nghĩa từng phần (là gì · chứa data gì · nhiệm vụ),
+    xếp thành thẻ theo vùng cho vừa cột hẹp của drawer."""
+    out = []
     for key, name, dn, data, nv in _PARTS:
         if key == "zone":
-            rows.append(f'<tr class="zone"><td colspan="4">{_esc(name)}</td></tr>')
+            out.append(f'<div class="dz">{_esc(name)}</div>')
             continue
-        data_cell = (f'<span class="na">{_esc(data)}</span>' if data == "chưa lắp"
-                     else f'<span class="dt">{_esc(data)}</span>')
-        rows.append(
-            f'<tr><td class="pn">{_esc(name)}</td><td>{_esc(dn)}</td>'
-            f"<td>{data_cell}</td><td>{_esc(nv)}</td></tr>"
+        out.append(
+            f'<div class="dcard"><div class="dcn">{_esc(name)}</div>'
+            f'<div class="dcr"><span>Là gì</span><div>{_esc(dn)}</div></div>'
+            f'<div class="dcr"><span>Chứa data gì</span><div>{_esc(data)}</div></div>'
+            f'<div class="dcr"><span>Nhiệm vụ</span><div>{_esc(nv)}</div></div></div>'
         )
-    return (
-        '<div class="scrolly"><table class="defs">'
-        "<tr><th>Phần</th><th>Là gì (định nghĩa)</th>"
-        "<th>Chứa data gì (bóc từ log)</th><th>Nhiệm vụ</th></tr>"
-        + "".join(rows) + "</table></div>"
-    )
+    return "".join(out)
 
 
 def _parts_map() -> dict:
@@ -440,29 +459,58 @@ const byId = Object.fromEntries(S.map(s => [s.id, s]));
 let cur = null, picked = null;
 function set(id, t){ const el = document.getElementById(id); if (el) el.textContent = t; }
 function dur(p){ return p > 120 ? Math.round(p/60) + " giờ (phiên kéo dài)" : p + " phút"; }
-function val(k, s){
-  const t = s.tools_top;
+function esc(t){ const d = document.createElement("div"); d.textContent = t == null ? "" : t; return d.innerHTML; }
+function lgList(items, fmt){
+  if (!items || !items.length) return '<div class="lg-empty">không có mục nào trong log phiên này</div>';
+  return '<div class="lg-list">' + items.map(fmt).join("") + "</div>";
+}
+function note(t){ return '<div class="lg-more">' + t + "</div>"; }
+// log data THẬT của vùng bấm — đọc từ s.chi_tiet / s.viph
+function logData(k, s){
+  const c = s.chi_tiet || {};
   switch(k){
-    case "gateway": return s.n_lenh + " câu lệnh";
-    case "working": return (s.mem_recall + s.n_read) + " mục nạp (" + s.n_read + " file đọc)";
-    case "um": return s.n_lenh + " tin nhắn";
-    case "sys": return "cố định — không đo từ log";
-    case "chat": return s.su_kien + " dòng log";
-    case "agent": return s.model + " · " + s.n_think + " lượt suy nghĩ";
-    case "tools": return s.tools_total + " lần gọi" + (t[0] ? " · hay nhất " + t[0][0] + "×" + t[0][1] : "");
-    case "reply": return s.n_reply + " lần trả lời";
-    case "gate": return s.mem_recall + " memory · " + s.skills_n + " skill";
-    case "proc": return s.skills_n + " skill" + (s.skills ? " (" + s.skills + ")" : "");
-    case "sem": return s.mem_recall + " nhắc · " + s.mem_write + " ghi mới";
-    case "epi": return s.n_compact + " compact/summary";
-    case "db": return s.su_kien + " sự kiện · " + s.id8;
-    case "trace": return "đã ghi vết";
-    case "det": return s.viols + " vi phạm";
-    case "judge": return "chưa lắp (Đợt 3)";
-    case "obs": return s.tokens_out + " tokens · " + dur(s.phut) + " · " + s.viols + " vi phạm";
-    case "release": return "chưa lắp (Đợt 3)";
-    default: return "—";
+    case "gateway": case "um":
+      return lgList(c.prompts, p => '<div class="lg">' + esc(p) + "</div>");
+    case "tools":
+      return lgList(c.tools, t => '<div class="lg"><b>' + esc(t.t) + "</b> " + esc(t.x) + "</div>")
+        + (s.tools_total > 60 ? note("… hiển thị 60 / " + s.tools_total + " lần gọi") : "");
+    case "reply":
+      return lgList(c.replies, r => '<div class="lg">' + esc(r) + "</div>");
+    case "working":
+      return lgList(c.reads, f => '<div class="lg"><span>' + esc(f) + "</span></div>")
+        + note((s.mem_recall + s.n_read) + " mục nạp = " + s.mem_recall + " memory nhắc + " + s.n_read + " file đọc");
+    case "proc": case "gate":
+      return lgList(c.skills, x => '<div class="lg"><b>' + esc(x) + "</b></div>")
+        + (k === "gate" ? note(s.mem_recall + " memory được nhắc trong phiên") : "");
+    case "sem":
+      return lgList(c.mem_files, f => '<div class="lg"><span>' + esc(f) + "</span></div>")
+        + note(s.mem_recall + " lần nhắc · " + s.mem_write + " lần ghi bộ nhớ mới");
+    case "epi":
+      return note(s.n_compact + " lần nén hội thoại / tóm tắt phiên (dấu 'Compacted' + dòng summary trong log)");
+    case "det":
+      return lgList(s.viph, v => '<div class="lg"><b class="bad">' + esc(v.loai) + "</b> " + esc(v.chi_tiet)
+        + '<br><span>' + esc(v.duong_dan) + "</span></div>");
+    case "db":
+      return note(s.su_kien + " sự kiện · mã phiên " + s.id8 + " · nguồn: transcript .jsonl của Claude Code");
+    case "trace":
+      return note("phiên đã ghi một dòng vết trong traces/luot-viec.jsonl");
+    case "obs":
+      return note(s.tokens_out + " tokens ra · " + dur(s.phut) + " · " + s.viols + " vi phạm");
+    case "agent":
+      return note("model " + s.model + " · " + s.n_think + " lượt suy nghĩ · " + s.n_reply
+        + " lần trả lời (log không tách riêng nội dung từng lượt reasoning)");
+    case "sys":
+      return note("không có trong log — system prompt của Claude Code cố định, không ghi vào transcript");
+    case "chat":
+      return note(s.su_kien + " dòng log = toàn bộ mạch hội thoại của phiên");
+    case "judge": case "release":
+      return note("chưa lắp — Đợt 3");
+    default: return "";
   }
+}
+function toggleDrawer(open){
+  document.getElementById("drawer").classList.toggle("open", open);
+  document.getElementById("scrim").classList.toggle("open", open);
 }
 function bind(s){
   if (!s) return; cur = s;
@@ -495,10 +543,8 @@ function pick(k){
   picked = k;
   document.querySelectorAll(".hit").forEach(h => h.classList.toggle("hot", h.dataset.part === k));
   document.getElementById("detail").innerHTML =
-    '<div class="dh">' + p.label + '</div>' +
-    '<div class="drow"><span>Là gì</span><div>' + p.dn + '</div></div>' +
-    '<div class="drow"><span>Phiên đang chọn</span><b>' + val(k, cur) + '</b></div>' +
-    '<div class="drow"><span>Nhiệm vụ</span><div>' + p.nv + '</div></div>';
+    '<div class="dh">' + p.label + ' <span class="dsub">— log data của vùng · phiên ' + cur.id8 + '</span></div>' +
+    logData(k, cur);
 }
 const sel = document.getElementById("sess");
 if (sel){
@@ -573,6 +619,8 @@ def render(rows: list[dict]) -> str:
   <a href="#overview" class="on">Tổng quan</a>
   <a href="#viphampham">Vi phạm <span class="n">{len(viols)}</span></a>
   <a href="#phien">Phiên <span class="n">{n_phien}</span></a>
+  <div class="grp">Tra cứu</div>
+  <a href="#" onclick="toggleDrawer(true);return false">Định nghĩa các phần</a>
 </nav>"""
 
     return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8">
@@ -589,7 +637,7 @@ def render(rows: list[dict]) -> str:
   <div class="tiles">{tiles}</div>
   <h2>Ba phép chấm — quyết định anh hùng</h2>
   {_splitbar(n_sach, n_phien - n_sach)}
-  <h2>Một phiên bóc vào sơ đồ — bấm ô bất kỳ để xem chi tiết</h2>
+  <h2>Một phiên bóc vào sơ đồ — bấm ô bất kỳ để xem log data của vùng đó</h2>
   <div class="legend">
     <b><span class="sw" style="border-color:var(--red)"></span>Harness (máy Giám đốc)</b>
     <b><span class="sw" style="border-color:var(--orange)"></span>The Loop</b>
@@ -602,11 +650,9 @@ def render(rows: list[dict]) -> str:
     <span class="sessmeta" id="sessmeta"></span>
   </div>
   <div class="frame">{_svg_arch()}</div>
-  <div class="detail" id="detail"><span class="hint">Bấm một ô trong sơ đồ để xem: định nghĩa · số thật của phiên đang chọn · nhiệm vụ.</span></div>
-  <details>
-    <summary>Bảng định nghĩa đầy đủ tất cả các phần (nguồn: mã qnos + collector.py)</summary>
-    {_dinh_nghia_table()}
-  </details>
+  <div class="detail" id="detail"><span class="hint">Bấm một ô trong sơ đồ để xem log data thật của vùng đó
+  (câu lệnh · tool · reply · file đọc · vi phạm…) trong phiên đang chọn. Định nghĩa từng phần nằm ở side menu
+  bên trái — mục "Định nghĩa các phần".</span></div>
   <h2 id="viphampham">Vi phạm cần xem</h2>
   {viol_html}
   <div class="card"><span class="u">Cách đọc:</span>
@@ -619,6 +665,13 @@ def render(rows: list[dict]) -> str:
     {sess_rows}
   </table></div>
 </main>
+<div class="scrim" id="scrim" onclick="toggleDrawer(false)"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">Định nghĩa từng phần — là gì · chứa data gì · nhiệm vụ
+    <button onclick="toggleDrawer(false)" aria-label="Đóng">✕</button></div>
+  <div class="meta" style="margin-bottom:10px">Nguồn: docstring mã nguồn qnos (cột "là gì") + <code>collector.py</code> (cột "chứa data gì").</div>
+  {_dinh_nghia_drawer()}
+</aside>
 <script>{_diagram_js(sessions)}</script></body></html>"""
 
 

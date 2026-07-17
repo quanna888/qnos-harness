@@ -91,6 +91,8 @@ def extract_session(path: Path) -> dict:
     tools: Counter = Counter()
     skills: list[str] = []
     read_files: set[str] = set()
+    prompts: list[str] = []   # log data: câu lệnh Giám đốc gõ
+    replies: list[str] = []   # log data: dòng đầu mỗi lần trả lời
 
     for row in _iter_lines(path):
         ts = row.get("timestamp") or ""
@@ -112,8 +114,11 @@ def extract_session(path: Path) -> dict:
                 else:
                     n_user += 1
                     mem_recall += content.count("Recalled memories")
+                    clean = " ".join(content.split())
                     if not first_prompt:
-                        first_prompt = " ".join(content.split())[:110]
+                        first_prompt = clean[:110]
+                    if len(prompts) < 40:
+                        prompts.append(clean[:160])
             elif isinstance(content, list):
                 for block in content:
                     if isinstance(block, dict) and block.get("type") == "text":
@@ -125,6 +130,7 @@ def extract_session(path: Path) -> dict:
             usage = msg.get("usage") or {}
             tokens_out += usage.get("output_tokens", 0)
             has_tool = has_text = False
+            first_text = ""
             for block in content or []:
                 if not isinstance(block, dict):
                     continue
@@ -145,13 +151,23 @@ def extract_session(path: Path) -> dict:
                         events.append(event)
                 elif btype == "text":
                     has_text = True
+                    first_text = first_text or str(block.get("text", ""))
             n_think += 1
             if has_text and not has_tool:
                 n_reply += 1
+                line = first_text.strip().split("\n", 1)[0][:160]
+                if line and len(replies) < 30:
+                    replies.append(line)
         elif rtype == "summary":
             n_compact += 1
 
     skill_names = sorted(set(skills))
+    # log data từng vùng — bấm ô trên dashboard xem danh sách thật (đã cắt ngắn/giới hạn)
+    tool_list = [{"t": e["tool"], "x": (e.get("text") or "")[:120]} for e in events[:60]]
+    reads_list = [Path(e["text"].split(" | ")[0]).name
+                  for e in events if e["tool"] == "Read" and e.get("text")][:40]
+    mem_files = [Path(e["file_path"]).name for e in events
+                 if e.get("file_path") and "/memory/" in e["file_path"]][:30]
     return {
         "phien": path.stem,
         "nguon": path.parent.name,
@@ -175,6 +191,11 @@ def extract_session(path: Path) -> dict:
         "n_compact": n_compact,
         "tokens_out": _fmt_tokens(tokens_out),
         "phut": _minutes(first_ts, last_ts),
+        # log data chi tiết (bấm ô để xem)
+        "chi_tiet": {
+            "prompts": prompts, "tools": tool_list, "replies": replies,
+            "reads": reads_list, "skills": skill_names, "mem_files": mem_files,
+        },
     }
 
 
