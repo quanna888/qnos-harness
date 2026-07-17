@@ -7,7 +7,8 @@ Bản thiết kế đã duyệt (quyết định thắng code): `AI Brain/QN OS/
 ## Bắt đầu từ đâu
 
 ```bash
-make dashboard   # gom vết 7 ngày + chấm 3 phép kiểm + mở dashboard
+make dashboard   # gom vết 7 ngày + chấm 3 phép kiểm + mở dashboard (file://)
+make serve       # như trên nhưng phục vụ tại http://localhost:9831
 make eval        # chạy bộ đề máy
 ```
 
