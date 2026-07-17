@@ -91,6 +91,9 @@ select:focus{border-color:var(--accent);outline:none}
 .lg{font-size:12px;font-family:var(--mono);color:var(--ink2);padding:5px 9px;background:var(--bg);
     border:1px solid var(--line);border-radius:6px;word-break:break-word;line-height:1.45}
 .lg b{color:var(--accent);font-weight:600} .lg b.bad{color:var(--bad)} .lg span{color:var(--ink3)}
+a.lg{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;cursor:pointer}
+a.lg:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+a.lg .arw{color:var(--accent);flex-shrink:0;font-size:13px}
 .lg-more{font-size:11.5px;color:var(--ink3);margin-top:8px}
 .lg-empty{font-size:12.5px;color:var(--ink3);margin-top:8px;font-style:italic}
 .drawer{position:fixed;top:0;right:0;width:min(660px,94vw);height:100vh;background:var(--panel);
@@ -282,6 +285,7 @@ def _diagram_records(rows: list[dict]) -> list[dict]:
             continue
         out.append({
             "id": r["phien"], "id8": r["phien"][:8], "end": r.get("ket_thuc") or "",
+            "log_path": r.get("log_path", ""),
             "mo_ta": r.get("mo_ta") or "(phiên nền — không có câu lệnh)",
             "n_lenh": r.get("cau_lenh_user", 0), "su_kien": r.get("su_kien", 0),
             "model": r.get("model", "?"), "n_think": r.get("n_think", 0),
@@ -465,44 +469,56 @@ function lgList(items, fmt){
   return '<div class="lg-list">' + items.map(fmt).join("") + "</div>";
 }
 function note(t){ return '<div class="lg-more">' + t + "</div>"; }
-// log data THẬT của vùng bấm — đọc từ s.chi_tiet / s.viph
+const TRACE = "%TRACE%";
+// mở đúng file/log của mục — link file:// (khi mở dashboard bằng make dashboard = file://)
+function fhref(p){ return p ? "file://" + encodeURI(p) : ""; }
+function lgLink(inner, p){
+  const h = fhref(p);
+  return h ? '<a class="lg" href="' + h + '" target="_blank" title="' + esc(p) + '">' + inner + ' <span class="arw">↗</span></a>'
+           : '<div class="lg">' + inner + "</div>";
+}
+// log data THẬT của vùng bấm — mỗi mục trỏ tới file/log đúng phần đó
 function logData(k, s){
   const c = s.chi_tiet || {};
   switch(k){
     case "gateway": case "um":
-      return lgList(c.prompts, p => '<div class="lg">' + esc(p) + "</div>");
+      return lgList(c.prompts, p => lgLink(esc(p), s.log_path));
     case "tools":
-      return lgList(c.tools, t => '<div class="lg"><b>' + esc(t.t) + "</b> " + esc(t.x) + "</div>")
+      return lgList(c.tools, t => lgLink('<b>' + esc(t.t) + "</b> " + esc(t.x), t.p || s.log_path))
         + (s.tools_total > 60 ? note("… hiển thị 60 / " + s.tools_total + " lần gọi") : "");
     case "reply":
-      return lgList(c.replies, r => '<div class="lg">' + esc(r) + "</div>");
+      return lgList(c.replies, r => lgLink(esc(r), s.log_path));
     case "working":
-      return lgList(c.reads, f => '<div class="lg"><span>' + esc(f) + "</span></div>")
+      return lgList(c.reads, f => lgLink('<span>' + esc(f) + "</span>", f))
         + note((s.mem_recall + s.n_read) + " mục nạp = " + s.mem_recall + " memory nhắc + " + s.n_read + " file đọc");
     case "proc": case "gate":
       return lgList(c.skills, x => '<div class="lg"><b>' + esc(x) + "</b></div>")
         + (k === "gate" ? note(s.mem_recall + " memory được nhắc trong phiên") : "");
     case "sem":
-      return lgList(c.mem_files, f => '<div class="lg"><span>' + esc(f) + "</span></div>")
+      return lgList(c.mem_files, f => lgLink('<span>' + esc(f) + "</span>", f))
         + note(s.mem_recall + " lần nhắc · " + s.mem_write + " lần ghi bộ nhớ mới");
     case "epi":
-      return note(s.n_compact + " lần nén hội thoại / tóm tắt phiên (dấu 'Compacted' + dòng summary trong log)");
+      return lgLink("Mở log gốc phiên (.jsonl)", s.log_path)
+        + note(s.n_compact + " lần nén hội thoại / tóm tắt phiên (dấu 'Compacted' + dòng summary)");
     case "det":
-      return lgList(s.viph, v => '<div class="lg"><b class="bad">' + esc(v.loai) + "</b> " + esc(v.chi_tiet)
-        + '<br><span>' + esc(v.duong_dan) + "</span></div>");
+      return lgList(s.viph, v => lgLink('<b class="bad">' + esc(v.loai) + "</b> " + esc(v.chi_tiet), v.duong_dan));
     case "db":
-      return note(s.su_kien + " sự kiện · mã phiên " + s.id8 + " · nguồn: transcript .jsonl của Claude Code");
+      return lgLink("Mở log gốc phiên (.jsonl · file lớn)", s.log_path)
+        + note(s.su_kien + " sự kiện · mã phiên " + s.id8 + " · nguồn: transcript của Claude Code");
     case "trace":
-      return note("phiên đã ghi một dòng vết trong traces/luot-viec.jsonl");
+      return lgLink("Mở traces/luot-viec.jsonl", TRACE)
+        + note("phiên đã ghi một dòng vết trong file này");
     case "obs":
       return note(s.tokens_out + " tokens ra · " + dur(s.phut) + " · " + s.viols + " vi phạm");
     case "agent":
-      return note("model " + s.model + " · " + s.n_think + " lượt suy nghĩ · " + s.n_reply
+      return lgLink("Mở log gốc phiên (.jsonl)", s.log_path)
+        + note("model " + s.model + " · " + s.n_think + " lượt suy nghĩ · " + s.n_reply
         + " lần trả lời (log không tách riêng nội dung từng lượt reasoning)");
     case "sys":
       return note("không có trong log — system prompt của Claude Code cố định, không ghi vào transcript");
     case "chat":
-      return note(s.su_kien + " dòng log = toàn bộ mạch hội thoại của phiên");
+      return lgLink("Mở log gốc phiên (.jsonl)", s.log_path)
+        + note(s.su_kien + " dòng log = toàn bộ mạch hội thoại của phiên");
     case "judge": case "release":
       return note("chưa lắp — Đợt 3");
     default: return "";
@@ -562,7 +578,8 @@ if (ago){
 }
 """
     return js.replace("%DATA%", json.dumps(sessions, ensure_ascii=False)) \
-             .replace("%PARTS%", json.dumps(_parts_map(), ensure_ascii=False))
+             .replace("%PARTS%", json.dumps(_parts_map(), ensure_ascii=False)) \
+             .replace("%TRACE%", str(TRACE_FILE))
 
 
 def render(rows: list[dict]) -> str:
@@ -651,8 +668,9 @@ def render(rows: list[dict]) -> str:
   </div>
   <div class="frame">{_svg_arch()}</div>
   <div class="detail" id="detail"><span class="hint">Bấm một ô trong sơ đồ để xem log data thật của vùng đó
-  (câu lệnh · tool · reply · file đọc · vi phạm…) trong phiên đang chọn. Định nghĩa từng phần nằm ở side menu
-  bên trái — mục "Định nghĩa các phần".</span></div>
+  (câu lệnh · tool · reply · file đọc · vi phạm…) trong phiên đang chọn. Mỗi mục có <span class="arw">↗</span>
+  bấm được để mở đúng file/log gốc (hoạt động khi mở dashboard bằng <code>make dashboard</code>). Định nghĩa
+  từng phần nằm ở side menu bên trái — mục "Định nghĩa các phần".</span></div>
   <h2 id="viphampham">Vi phạm cần xem</h2>
   {viol_html}
   <div class="card"><span class="u">Cách đọc:</span>

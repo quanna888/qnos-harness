@@ -93,6 +93,7 @@ def extract_session(path: Path) -> dict:
     read_files: set[str] = set()
     prompts: list[str] = []   # log data: câu lệnh Giám đốc gõ
     replies: list[str] = []   # log data: dòng đầu mỗi lần trả lời
+    tools_detail: list[dict] = []  # log data: {t: tool, x: nhãn, p: đường dẫn file để trỏ tới}
 
     for row in _iter_lines(path):
         ts = row.get("timestamp") or ""
@@ -146,6 +147,11 @@ def extract_session(path: Path) -> dict:
                         read_files.add(inp["file_path"])
                     if name in WRITE_TOOLS and "/memory/" in str(inp.get("file_path", "")):
                         mem_write += 1
+                    if len(tools_detail) < 60:
+                        fp = next((inp[k] for k in ("file_path", "notebook_path", "path")
+                                   if isinstance(inp.get(k), str)), "")
+                        label = fp or str(inp.get("command") or inp.get("pattern") or inp.get("skill") or "")
+                        tools_detail.append({"t": name, "x": label[:130], "p": fp})
                     event = _tool_event(ts, block)
                     if event:
                         events.append(event)
@@ -162,15 +168,16 @@ def extract_session(path: Path) -> dict:
             n_compact += 1
 
     skill_names = sorted(set(skills))
-    # log data từng vùng — bấm ô trên dashboard xem danh sách thật (đã cắt ngắn/giới hạn)
-    tool_list = [{"t": e["tool"], "x": (e.get("text") or "")[:120]} for e in events[:60]]
-    reads_list = [Path(e["text"].split(" | ")[0]).name
+    # log data từng vùng — bấm ô trên dashboard xem danh sách + trỏ tới file thật.
+    # Lưu đường dẫn ĐẦY ĐỦ (không cắt basename) để dashboard tạo link file://.
+    reads_list = [e["text"].split(" | ")[0]
                   for e in events if e["tool"] == "Read" and e.get("text")][:40]
-    mem_files = [Path(e["file_path"]).name for e in events
+    mem_files = [e["file_path"] for e in events
                  if e.get("file_path") and "/memory/" in e["file_path"]][:30]
     return {
         "phien": path.stem,
         "nguon": path.parent.name,
+        "log_path": str(path),
         "bat_dau": first_ts,
         "ket_thuc": last_ts,
         "cau_lenh_user": n_user,
@@ -191,9 +198,9 @@ def extract_session(path: Path) -> dict:
         "n_compact": n_compact,
         "tokens_out": _fmt_tokens(tokens_out),
         "phut": _minutes(first_ts, last_ts),
-        # log data chi tiết (bấm ô để xem)
+        # log data chi tiết (bấm ô để xem + trỏ tới file)
         "chi_tiet": {
-            "prompts": prompts, "tools": tool_list, "replies": replies,
+            "prompts": prompts, "tools": tools_detail, "replies": replies,
             "reads": reads_list, "skills": skill_names, "mem_files": mem_files,
         },
     }
