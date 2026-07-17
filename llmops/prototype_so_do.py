@@ -1,9 +1,13 @@
-"""PROTOTYPE — vứt sau khi chốt (đừng tưởng là code sản phẩm).
+"""PROTOTYPE — vứt sau khi chốt (không phải code sản phẩm).
 
-Câu hỏi cần trả lời: sơ đồ kiến trúc trong dashboard nên VẼ QN OS THẬT
-như thế nào? Ba biến thể khác hẳn nhau về cấu trúc, chuyển bằng thanh nổi
-đáy màn hình hoặc phím mũi tên; chọn xong biến thể thắng sẽ được viết lại
-tử tế vào llmops/dashboard.py rồi XÓA file này.
+Câu hỏi: trang "bóc log phiên Claude Code vào sơ đồ kiến trúc" trông thế nào?
+Yêu cầu Giám đốc đã chốt qua grill:
+  - Sơ đồ giống hệt qnos-agent/docs/architecture.html (vẽ tay, khung đỏ/cam/xanh,
+    tên phần giữ tiếng Anh), BỎ: chip cửa chưa có thật · 3 tool ví dụ ·
+    nhánh Consolidation + Summarizer · hero cards + footer · cost.
+  - Retrieval Gate = cổng nạp bộ nhớ thật: N memory được nhắc · M skill kích hoạt.
+  - Ô chưa build (LLM-as-judge · Gate · Release) vẽ mờ, nhãn "chưa lắp".
+  - Có bộ chọn phiên — chọn phiên nào, mọi ô đổ số phiên đó.
 
 Chạy: python3 -m llmops.prototype_so_do  →  dashboard/prototype-so-do-qnos.html
 """
@@ -11,269 +15,439 @@ Chạy: python3 -m llmops.prototype_so_do  →  dashboard/prototype-so-do-qnos.h
 from __future__ import annotations
 
 import json
+import re
+import time
+from collections import Counter
+from pathlib import Path
 
-from llmops.config import DASHBOARD_DIR, TRACE_FILE
-from llmops.dashboard import CSS
+from llmops.config import DASHBOARD_DIR, TRACE_FILE, TRANSCRIPT_DIRS, WRITE_TOOLS
 
-# Số liệu thật của vault, đo ngày sinh prototype (xem lệnh find trong phiên
-# build) — prototype nên khi tích hợp thật sẽ đo lại lúc sinh trang.
-DEM = {
-    "ghi_chep": 146,   # 00 Notes 129 + 01 Journals 14 + 04 Reviews 3
-    "projects": 3011,
-    "ontology": 47,
-    "ea": 54,
-    "adr": 21,
-    "chess": 6,
-    "skills": 9,
-    "templates": 12,
-}
+MAX_SESSIONS = 20
+DAYS = 7
+
+# lệnh CLI có sẵn của Claude Code — không phải skill, lọc khỏi Procedural
+SKIP_CMDS = {"compact", "model", "clear", "help", "status", "context",
+             "resume", "rewind", "cost", "doctor", "init", "config"}
 
 
-def _stats() -> tuple[int, int]:
-    n_phien = n_viol = 0
+# ---------- bóc log một phiên thành số liệu cho từng phần sơ đồ ----------
+
+def _fmt_tokens(n: int) -> str:
+    if n >= 1_000_000:
+        return f"{n/1_000_000:.1f}M"
+    if n >= 1_000:
+        return f"{n/1_000:.0f}k"
+    return str(n)
+
+
+def extract(path: Path) -> dict:
+    n_lines = n_lenh = n_think = n_reply = n_compact = 0
+    mem_recall = mem_write = 0
+    tokens_out = 0
+    first_ts = last_ts = ""
+    mo_ta = ""
+    models: Counter = Counter()
+    tools: Counter = Counter()
+    skills: list[str] = []
+    read_files: set[str] = set()
+
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            n_lines += 1
+            ts = row.get("timestamp") or ""
+            if ts:
+                first_ts = first_ts or ts
+                last_ts = ts
+            rtype = row.get("type")
+            msg = row.get("message") or {}
+            content = msg.get("content")
+
+            if rtype == "user" and isinstance(content, str):
+                if content.startswith("<") or "Caveat:" in content:
+                    mem_recall += content.count("Recalled memories")
+                    n_compact += content.count("Compacted")
+                    for m in re.findall(r"<command-name>/?([^<]+)</command-name>", content):
+                        if m.strip() not in SKIP_CMDS:
+                            skills.append(m.strip())
+                else:
+                    n_lenh += 1
+                    mem_recall += content.count("Recalled memories")
+                    if not mo_ta:
+                        mo_ta = " ".join(content.split())[:96]
+            elif rtype == "user" and isinstance(content, list):
+                for block in content:
+                    if isinstance(block, dict) and block.get("type") == "text":
+                        mem_recall += str(block.get("text", "")).count("Recalled memories")
+            elif rtype == "assistant":
+                if msg.get("model") and "synthetic" not in str(msg.get("model")):
+                    models[msg["model"]] += 1
+                usage = msg.get("usage") or {}
+                tokens_out += usage.get("output_tokens", 0)
+                has_tool = has_text = False
+                for block in content or []:
+                    if not isinstance(block, dict):
+                        btype = getattr(block, "type", "")
+                    else:
+                        btype = block.get("type")
+                    if btype == "tool_use":
+                        has_tool = True
+                        name = block.get("name", "")
+                        inp = block.get("input") or {}
+                        tools[name] += 1
+                        if name == "Skill" and inp.get("skill"):
+                            skills.append(str(inp["skill"]))
+                        if name == "Read" and inp.get("file_path"):
+                            read_files.add(inp["file_path"])
+                        if name in WRITE_TOOLS and "/memory/" in str(inp.get("file_path", "")):
+                            mem_write += 1
+                    elif btype == "text":
+                        has_text = True
+                n_think += 1
+                if has_text and not has_tool:
+                    n_reply += 1
+            elif rtype == "summary":
+                n_compact += 1
+
+    phut = 0
+    try:
+        from datetime import datetime
+        t0 = datetime.fromisoformat(first_ts.replace("Z", "+00:00"))
+        t1 = datetime.fromisoformat(last_ts.replace("Z", "+00:00"))
+        phut = max(0, int((t1 - t0).total_seconds() // 60))
+    except ValueError:
+        pass
+
+    skill_names = sorted(set(skills))
+    return {
+        "id": path.stem,
+        "id8": path.stem[:8],
+        "end": last_ts,
+        "mo_ta": mo_ta or "(phiên nền — không có câu lệnh)",
+        "n_lenh": n_lenh,
+        "n_think": n_think,
+        "n_reply": n_reply,
+        "model": (models.most_common(1)[0][0] if models else "?").replace("claude-", ""),
+        "tools_top": tools.most_common(3),
+        "tools_total": sum(tools.values()),
+        "tools_khac": max(0, len(tools) - 3),
+        "n_read": len(read_files),
+        "mem_recall": mem_recall,
+        "mem_write": mem_write,
+        "skills_n": len(skill_names),
+        "skills": ", ".join(skill_names[:2]) + ("…" if len(skill_names) > 2 else ""),
+        "n_compact": n_compact,
+        "tokens_out": _fmt_tokens(tokens_out),
+        "phut": phut,
+        "su_kien": n_lines,
+    }
+
+
+def _viol_map() -> dict[str, int]:
+    out: dict[str, int] = {}
     if TRACE_FILE.exists():
-        with open(TRACE_FILE, encoding="utf-8") as f:
-            for line in f:
+        with open(TRACE_FILE, encoding="utf-8") as fh:
+            for line in fh:
                 if line.strip():
-                    n_phien += 1
-                    n_viol += len(json.loads(line).get("vi_pham", []))
-    return n_phien, n_viol
+                    row = json.loads(line)
+                    out[row["phien"]] = len(row.get("vi_pham", []))
+    return out
 
 
-def _box(x, y, w, h, title, sub, sub2=""):
-    out = (f'<g class="node"><rect class="bx" x="{x}" y="{y}" width="{w}" height="{h}" rx="9"/>'
-           f'<text class="nt" x="{x+13}" y="{y+24}">{title}</text>')
-    if sub:
-        out += f'<text class="ns" x="{x+13}" y="{y+42}">{sub}</text>'
-    if sub2:
-        out += f'<text class="ns" x="{x+13}" y="{y+58}">{sub2}</text>'
-    return out + "</g>"
+def load_sessions() -> list[dict]:
+    cutoff = time.time() - DAYS * 86400
+    paths = [p for d in TRANSCRIPT_DIRS if d.is_dir() for p in d.glob("*.jsonl")
+             if p.stat().st_mtime >= cutoff]
+    paths.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    viols = _viol_map()
+    out = []
+    for p in paths[:MAX_SESSIONS]:
+        s = extract(p)
+        if s["n_lenh"] == 0 and s["tools_total"] == 0:
+            continue
+        s["viols"] = viols.get(s["id"], 0)
+        out.append(s)
+    return out
 
 
-def _sot(x, y, w, h, title, sub):
-    return (f'<g class="node"><rect class="gate" x="{x}" y="{y}" width="{w}" height="{h}" rx="9"/>'
-            f'<text class="nt" x="{x+13}" y="{y+24}">{title}</text>'
-            f'<text class="ns" x="{x+13}" y="{y+42}">{sub}</text></g>')
+# ---------- trang HTML: sơ đồ vẽ tay + bộ chọn phiên ----------
 
-
-def _lbl(x, y, t):
-    return f'<text class="grp" x="{x}" y="{y}">{t}</text>'
-
-
-def _fl(x, y, t, anchor="start"):
-    return f'<text class="fl" x="{x}" y="{y}" text-anchor="{anchor}">{t}</text>'
-
-
-def _flow(d, cls=""):
-    return f'<path class="flow {cls}" d="{d}"/>'
-
-
-def _svg(vb_h: int, body: str) -> str:
-    return (f'<div style="overflow-x:auto"><svg viewBox="0 0 1044 {vb_h}" class="arch" role="img">'
-            '<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
-            'markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/>'
-            f"</marker></defs>{body}</svg></div>")
-
-
-def v1(n_phien: int, n_viol: int) -> str:
-    """V1 — Dòng chảy phiên làm việc, ruột là đồ thật của vault."""
-    b = f"""
-<rect class="container" x="12" y="20" width="1020" height="620" rx="16"/>
-{_lbl(32, 48, "HARNESS — Claude Code + Fable · vault QN OS thật")}
-{_box(32, 72, 128, 56, "Giám đốc", "Obsidian · ra lệnh")}
-{_flow("M160 100 L192 100")}
-{_box(192, 72, 168, 56, "Skill vault (9)", "review-van-ban · +8 skill")}
-{_flow("M360 100 L392 100")}
-<rect class="loopbox" x="392" y="56" width="190" height="166" rx="12"/>
-{_lbl(406, 48, "PHIÊN LÀM VIỆC")}
-{_box(406, 72, 162, 50, "Fable agent", "Claude Code · đủ tool")}
-{_box(406, 152, 162, 52, "Tools", "NotebookLM · Perplexity")}
-{_flow("M474 122 L474 152")}{_flow("M496 152 L496 122")}{_fl(482, 141, "act")}
-{_flow("M582 100 L598 104")}{_fl(584, 90, "xong")}
-{_box(596, 84, 118, 52, "Sản phẩm (C)", "vào đúng repo")}
-{_flow("M714 104 C728 102 740 102 752 106")}{_fl(718, 92, "vết")}
-<path class="gate node" d="M300 250 L384 296 L300 342 L216 296 Z"/>
-<text class="nt" x="300" y="290" text-anchor="middle">Cổng kiểm</text>
-<text class="ns" x="300" y="308" text-anchor="middle">lint máy · đọc lạnh ≤2 vòng</text>
-{_flow("M300 250 L466 224", "dash")}{_fl(316, 240, "fail → tự sửa ≤3 vòng")}
-{_lbl(40, 398, "TRI THỨC — 9 repo thật của vault")}
-<rect class="memgroup" x="28" y="408" width="600" height="200" rx="12"/>
-{_flow("M150 444 L282 336", "dash")}
-{_flow("M330 444 L300 344", "dash")}
-{_flow("M520 444 L318 340", "dash")}
-{_fl(356, 380, "skill nạp đúng bộ · cổng đọc luật", "middle")}
-{_box(44, 444, 132, 62, "Ghi chép", "146 file có ngày")}
-{_box(188, 444, 132, 62, "03 Projects", "3.011 file")}
-{_box(332, 444, 138, 62, "06 Ontology", "SoT tên · 47 file")}
-{_box(482, 444, 132, 62, "07 EA", "D=SoT hệ · 54 file")}
-{_box(44, 520, 132, 56, "02 Chess Moves", "chiến lược · 6 file")}
-{_box(188, 520, 132, 56, "05 Skills", "9 skill · lint")}
-{_box(332, 520, 138, 56, "99 Templates", "khuôn 5 loại")}
-{_box(482, 520, 132, 56, "CLAUDE.md", "luật các cấp")}
-<rect class="container ops" x="736" y="40" width="280" height="380" rx="14"/>
-{_lbl(752, 64, "LLM OPS — repo qnos-harness")}
-{_fl(752, 80, "quan sát mỗi phiên · cải tiến harness")}
-{_box(752, 92, 250, 50, "Trace", f"{n_phien} phiên · luôn bật")}
-{_flow("M878 142 L878 156")}
-{_box(752, 156, 250, 50, "Chấm hợp đồng", "5 mục máy · 2 mục giám khảo")}
-{_flow("M878 206 L878 220")}
-{_box(752, 220, 250, 50, "Vi phạm cần xem", f"{n_viol} đang mở")}
-{_flow("M878 270 L878 284")}
-{_box(752, 284, 250, 50, "Release gate", "bộ đề xanh + Giám đốc duyệt")}
-{_flow("M878 334 L878 348")}
-{_box(752, 348, 250, 50, "Release", "luật · skill bản mới")}
-<path class="flow dash" d="M752 374 C700 392 660 420 636 444"/>
-{_fl(632, 436, "luật + skill cải tiến", "end")}
-"""
-    return _svg(660, b)
-
-
-def v2(n_phien: int, n_viol: int) -> str:
-    """V2 — Bản đồ nguồn sự thật: chủ quyền SoT là nhân vật chính."""
-    b = f"""
-{_lbl(32, 40, "QN OS — BẢN ĐỒ NGUỒN SỰ THẬT (SoT HAI CẤP)")}
-{_box(360, 56, 330, 54, "Phiên Fable (Claude Code)", "đọc theo luật · ghi có cổng kiểm")}
-{_flow("M480 110 L200 160", "dash")}{_flow("M525 110 L525 160", "dash")}{_flow("M570 110 L850 160", "dash")}
-{_fl(525, 136, "tra trước khi viết", "middle")}
-{_sot(48, 160, 290, 74, "06 Ontology", "entity-names · 47 file")}
-{_fl(193, 252, "thắng mọi tranh chấp TÊN", "middle")}
-{_sot(378, 160, 290, 74, "07 EA Artifacts", "artifact D · 54 file · 21 ADR")}
-{_fl(523, 252, "thắng danh sách HỆ THỐNG", "middle")}
-{_sot(708, 160, 290, 74, "02 Chess Moves", "chiến lược đã cam kết · 6 file")}
-{_fl(853, 252, "thắng nội dung CHIẾN LƯỢC", "middle")}
-{_box(48, 290, 224, 64, "03 Projects", "việc & trạng thái · 3.011 file")}
-{_box(292, 290, 214, 64, "05 Skills", "cách làm cho Claude · 9 skill")}
-{_box(526, 290, 214, 64, "99 Templates", "khuôn 5 loại · 12 file")}
-{_box(760, 290, 238, 64, "CLAUDE.md các cấp", "luật thi hành — ADR chỉ là log")}
-{_flow("M160 290 L175 234", "dash")}{_flow("M390 290 L480 234", "dash")}{_flow("M620 290 L555 234", "dash")}
-{_fl(500, 276, "wikilink / render tự động — CẤM chép tay", "middle")}
-{_box(48, 404, 560, 58, "00 Notes · 01 Journals · 04 Reviews", "ảnh chụp theo thời gian · 146 file — được phép trùng")}
-{_flow("M330 404 L330 354", "dash")}{_fl(340, 384, "thăng cấp khi chín")}
-{_box(640, 404, 180, 58, "ADR (21)", "log quyết định")}
-{_flow("M770 404 L820 354")}{_fl(826, 384, "chép luật vào")}
-<rect class="container ops" x="36" y="500" width="972" height="120" rx="14"/>
-{_lbl(52, 524, "LLM OPS — QNOS-HARNESS QUAN SÁT MỌI PHIÊN")}
-{_box(64, 540, 220, 50, "Trace", f"{n_phien} phiên · luôn bật")}
-{_flow("M284 565 L304 565")}
-{_box(304, 540, 220, 50, "Chấm hợp đồng", "7 mục · 5 máy + 2 giám khảo")}
-{_flow("M524 565 L544 565")}
-{_box(544, 540, 220, 50, "Vi phạm cần xem", f"{n_viol} đang mở")}
-{_flow("M764 565 L784 565")}
-{_box(784, 540, 200, 50, "Vòng học", "ca hồi quy + release")}
-"""
-    return _svg(650, b)
-
-
-def v3(n_phien: int, n_viol: int) -> str:
-    """V3 — Ba tầng: cửa vào / vận hành / tri thức, ops xuyên bên phải."""
-    b = f"""
-<rect class="container" x="16" y="36" width="760" height="96" rx="12"/>
-{_lbl(32, 58, "CỬA VÀO")}
-{_box(36, 68, 150, 52, "Giám đốc", "ra lệnh · duyệt")}
-{_box(206, 68, 150, 52, "Obsidian", "đọc · sửa tay")}
-{_box(376, 68, 170, 52, "Claude Code", "phiên Fable")}
-{_box(566, 68, 180, 52, "Nhịp theo lịch", "signal-brief · để sau")}
-{_flow("M400 132 L400 168")}
-<rect class="container" x="16" y="168" width="760" height="180" rx="12"/>
-{_lbl(32, 190, "VẬN HÀNH — MỘT LƯỢT VIỆC")}
-{_box(36, 204, 170, 52, "Skill định tuyến", "nạp đúng tri thức")}
-{_flow("M206 230 L226 230")}
-{_box(226, 204, 170, 52, "Phiên Fable", "làm việc đủ tool")}
-{_flow("M396 230 L416 230")}
-{_box(416, 204, 150, 52, "Ghi file (C)", "vào đúng repo")}
-{_flow("M566 230 L586 230")}
-{_box(586, 204, 170, 52, "Lint máy (hook)", "0 lỗi mới được qua")}
-{_flow("M671 256 L671 286")}
-{_box(586, 286, 170, 50, "Đọc lạnh", "giám khảo ≤2 vòng")}
-{_flow("M586 311 L556 311")}
-{_box(366, 286, 190, 50, "Sản phẩm đạt chuẩn", "báo Giám đốc")}
-{_flow("M636 286 C560 268 460 262 412 256", "dash")}{_fl(468, 276, "fail → sửa lại")}
-{_flow("M400 348 L400 384")}
-<rect class="container" x="16" y="384" width="760" height="240" rx="12"/>
-{_lbl(32, 406, "TRI THỨC — VAULT QN OS + BỘ NHỚ")}
-{_box(36, 420, 168, 58, "CLAUDE.md", "luật các cấp")}
-{_box(222, 420, 168, 58, "06 Ontology", "SoT tên · 47 file")}
-{_box(408, 420, 168, 58, "07 EA Artifacts", "D=SoT hệ · 54 file")}
-{_box(594, 420, 166, 58, "02 Chess Moves", "chiến lược · 6 file")}
-{_box(36, 494, 168, 58, "03 Projects", "3.011 file")}
-{_box(222, 494, 168, 58, "05 Skills + khuôn", "9 skill · 5 loại")}
-{_box(408, 494, 168, 58, "Ghi chép có ngày", "146 file")}
-{_box(594, 494, 166, 58, "Memory Claude", "~/.claude · bài học")}
-{_fl(396, 650, "luật chảy xuống · vết chảy lên · lỗi thành bài học", "middle")}
-<rect class="container ops" x="800" y="36" width="216" height="380" rx="14"/>
-{_lbl(816, 60, "LLM OPS")}
-{_box(816, 76, 184, 46, "Trace", f"{n_phien} phiên")}
-{_flow("M908 122 L908 138")}
-{_box(816, 138, 184, 46, "Chấm 7 mục", "máy + giám khảo")}
-{_flow("M908 184 L908 200")}
-{_box(816, 200, 184, 46, "Vi phạm", f"{n_viol} đang mở")}
-{_flow("M908 246 L908 262")}
-{_box(816, 262, 184, 46, "Vòng học", "ca hồi quy")}
-{_flow("M908 308 L908 324")}
-{_box(816, 324, 184, 46, "Release", "Giám đốc duyệt")}
-{_flow("M776 100 L800 100", "dash")}{_flow("M776 240 L800 240", "dash")}{_flow("M776 480 C792 480 796 300 800 260", "dash")}
-"""
-    return _svg(670, b)
-
-
-EXTRA_CSS = """
-.protobar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
-  background:var(--accent);color:#fff;border-radius:99px;padding:8px 16px;
-  display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.35);
-  z-index:50;font-weight:600;font-size:13px}
-.protobar button{background:rgba(255,255,255,.18);border:none;color:#fff;border-radius:99px;
-  width:26px;height:26px;cursor:pointer;font-size:13px}
-.protobar .tag{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
+CSS = """
+:root{
+  --canvas:#fbfaf7; --ink:#1f1e1c; --muted:#6b6863; --paper:#ffffff;
+  --red:#e03131; --red-soft:#ffe9e9; --orange:#e8850a; --orange-soft:#fff2df;
+  --blue:#1971c2; --blue-soft:#e7f0fb; --green:#2f9e44; --green-soft:#c5f0cf;
+  --pink:#ff8787; --pink-soft:#ffd4d4; --grey:#9aa0a6; --grey-soft:#e9ecef;
+  --hero:#8a3ffc; --hero-soft:#efe4ff;
+}
+@media (prefers-color-scheme: dark){:root{
+  --canvas:#161719; --ink:#e9e7e3; --muted:#9a968f; --paper:#212225;
+  --red:#ff6b6b; --red-soft:#3a1f22; --orange:#ffa94d; --orange-soft:#3a2a15;
+  --blue:#74b3f0; --blue-soft:#16283c; --green:#69db7c; --green-soft:#14331d;
+  --pink:#ff9b9b; --pink-soft:#3a2226; --grey:#8b9096; --grey-soft:#2a2c2f;
+  --hero:#c29bff; --hero-soft:#2a1f3d;
+}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--canvas);color:var(--ink);
+     font-family:'Inter',-apple-system,system-ui,sans-serif;
+     padding:28px 20px 40px;-webkit-font-smoothing:antialiased}
+header{max-width:1300px;margin:0 auto 18px;padding:0 6px}
+h1{font-size:30px;font-weight:800;letter-spacing:-.02em}
+h1 .hl{color:var(--red)}
+.tag{color:var(--muted);font-size:15px;margin-top:4px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--muted)}
+.legend b{display:inline-flex;align-items:center;gap:7px;font-weight:500;color:var(--ink)}
+.sw{width:13px;height:13px;border-radius:3px;border:2px solid}
+.sessrow{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.sessrow label{font-size:13px;color:var(--muted);font-weight:600}
+select{background:var(--paper);color:var(--ink);border:1.6px solid var(--ink);
+       border-radius:8px;padding:7px 10px;font-size:13.5px;max-width:560px}
+.sessmeta{font-size:12.5px;color:var(--muted)}
+.protopill{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  background:var(--hero);color:#fff;border-radius:99px;padding:3px 10px}
+.frame{max-width:1300px;margin:0 auto;overflow-x:auto;
+       border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);
+       border-radius:14px;background:var(--canvas);padding:6px}
+svg{width:100%;min-width:1120px;height:auto;display:block}
+svg text{font-family:'Comic Sans MS','Chalkboard SE','Bradley Hand','Segoe Print',cursive}
+.dim{opacity:.42}
 """
 
-JS = """
-const KEYS=["1","2","3"];
-const NAMES={"1":"Dòng chảy phiên làm việc","2":"Bản đồ nguồn sự thật (SoT)","3":"Ba tầng: cửa vào · vận hành · tri thức"};
-function cur(){const p=new URLSearchParams(location.search);const v=p.get("v");return KEYS.includes(v)?v:"1"}
-function show(v){KEYS.forEach(k=>{document.getElementById("v"+k).style.display=k===v?"":"none"});
-  document.getElementById("plabel").textContent="V"+v+" — "+NAMES[v];
-  const p=new URLSearchParams(location.search);p.set("v",v);history.replaceState(null,"","?"+p)}
-function step(d){const i=KEYS.indexOf(cur());show(KEYS[(i+d+KEYS.length)%KEYS.length])}
-document.addEventListener("keydown",e=>{
-  const a=document.activeElement;
-  if(a&&(["INPUT","TEXTAREA"].includes(a.tagName)||a.isContentEditable))return;
-  if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
-show(cur());
-"""
+
+def svg_arch() -> str:
+    return """<svg viewBox="0 0 1300 820" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+    </marker>
+  </defs>
+
+  <g filter="url(#rough)" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="16" y="20" width="848" height="776" rx="16" fill="none" stroke="var(--red)" stroke-width="3"/>
+    <rect x="40" y="92" width="300" height="86" rx="10" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+    <rect x="56" y="132" width="190" height="30" rx="6" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.6"/>
+    <rect x="40" y="226" width="500" height="132" rx="12" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+    <rect x="58" y="244" width="176" height="30" rx="6" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.6"/>
+    <rect x="58" y="284" width="176" height="28" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>
+    <rect x="58" y="320" width="176" height="28" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>
+    <rect x="300" y="266" width="128" height="66" rx="10" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+    <rect x="420" y="96" width="416" height="248" rx="14" fill="none" stroke="var(--orange)" stroke-width="3"/>
+    <rect x="600" y="120" width="216" height="104" rx="10" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+    <ellipse cx="520" cy="270" rx="92" ry="40" fill="var(--pink-soft)" stroke="var(--pink)" stroke-width="2.4"/>
+    <rect x="754" y="250" width="72" height="42" rx="8" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2"/>
+    <path d="M300 388 L392 430 L300 472 L208 430 Z" fill="var(--hero-soft)" stroke="var(--hero)" stroke-width="2.6"/>
+    <rect x="40" y="516" width="224" height="104" rx="12" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+    <rect x="300" y="516" width="224" height="104" rx="12" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+    <rect x="560" y="516" width="224" height="104" rx="12" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+    <g fill="var(--grey-soft)" stroke="var(--ink)" stroke-width="1.8">
+      <ellipse cx="690" cy="676" rx="44" ry="12"/>
+      <path d="M646 676 v40 a44 12 0 0 0 88 0 v-40" fill="var(--grey-soft)"/>
+      <ellipse cx="690" cy="716" rx="44" ry="12" fill="none"/>
+    </g>
+    <rect x="900" y="40" width="384" height="640" rx="16" fill="none" stroke="var(--blue)" stroke-width="3"/>
+    <rect x="928" y="118" width="330" height="64" rx="10" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+    <rect x="922" y="216" width="176" height="92" rx="10" fill="var(--hero-soft)" stroke="var(--hero)" stroke-width="2.4"/>
+    <rect x="1104" y="216" width="164" height="92" rx="10" fill="var(--hero-soft)" stroke="var(--hero)" stroke-width="2.4" class="dim"/>
+    <rect x="928" y="346" width="330" height="58" rx="10" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+    <path d="M1092 440 L1170 476 L1092 512 L1014 476 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2" class="dim"/>
+    <rect x="946" y="560" width="292" height="86" rx="10" fill="var(--paper)" stroke="var(--ink)" stroke-width="2" class="dim"/>
+
+    <g fill="none" stroke="var(--ink)" stroke-width="1.7" marker-end="url(#ah)">
+      <path d="M208 259 C250 262 270 285 298 292"/>
+      <path d="M234 298 L298 298"/>
+      <path d="M208 334 C250 330 270 316 298 306"/>
+      <path d="M428 300 C455 300 470 282 480 276"/>
+      <path d="M560 240 C610 205 640 200 660 224"/>
+      <path d="M712 224 C700 250 680 258 612 268"/>
+      <path d="M612 276 C680 280 720 274 752 272"/>
+      <path d="M790 292 C800 420 740 560 700 662"/>
+      <path d="M300 388 L346 340" stroke-dasharray="6 4"/>
+      <path d="M180 516 C220 490 270 470 288 456"/>
+      <path d="M360 516 C340 500 322 486 306 470" stroke-dasharray="6 4"/>
+      <path d="M600 516 C480 496 360 470 318 452" stroke-dasharray="6 4"/>
+    </g>
+    <g fill="none" stroke="var(--ink)" stroke-width="1.7" marker-end="url(#ah)">
+      <path d="M826 268 C868 260 895 210 926 176"/>
+      <path d="M1010 182 C1010 196 1010 202 1010 214"/>
+      <path d="M1186 182 C1186 196 1186 202 1186 214" class="dim"/>
+      <path d="M1010 308 C1030 322 1050 330 1080 344"/>
+      <path d="M1186 308 C1160 322 1140 330 1108 344" class="dim"/>
+      <path d="M1093 404 L1093 438" class="dim"/>
+      <path d="M1092 512 C1092 534 1092 544 1092 558" class="dim"/>
+    </g>
+    <path d="M946 600 C700 560 700 360 838 300" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#ah)" class="dim"/>
+  </g>
+
+  <g fill="var(--ink)">
+    <text x="40" y="58" font-size="30" font-weight="700" fill="var(--red)">Harness</text>
+    <text x="40" y="80" font-size="14" fill="var(--red)">Claude Code + Fable — chạy trên máy Giám đốc</text>
+
+    <text x="52" y="118" font-size="15" font-weight="700" fill="var(--green)">Gateway Interface</text>
+    <text x="151" y="152" font-size="13" text-anchor="middle">Claude Code · Obsidian</text>
+    <text x="332" y="152" font-size="12.5" text-anchor="end" id="t_gw">·</text>
+
+    <text x="48" y="216" font-size="15" font-weight="700">Ephemeral Agent Run — rebuilt every turn</text>
+    <text x="146" y="264" font-size="13" text-anchor="middle" id="t_um">User message</text>
+    <text x="146" y="302" font-size="12.5" text-anchor="middle">System prompt · CLAUDE.md</text>
+    <text x="146" y="338" font-size="12.5" text-anchor="middle" id="t_ch">Chat history</text>
+    <text x="364" y="292" font-size="13" text-anchor="middle" font-weight="600">Working</text>
+    <text x="364" y="308" font-size="13" text-anchor="middle" font-weight="600">Memory</text>
+    <text x="364" y="325" font-size="10.5" text-anchor="middle" fill="var(--muted)" id="t_wm">·</text>
+
+    <text x="436" y="130" font-size="26" font-weight="700" fill="var(--orange)">Loop</text>
+    <text x="708" y="142" font-size="13.5" text-anchor="middle" font-weight="700">Agentic Tools</text>
+    <text x="708" y="164" font-size="12" text-anchor="middle" id="t_tool1">·</text>
+    <text x="708" y="182" font-size="12" text-anchor="middle" id="t_tool2">·</text>
+    <text x="708" y="200" font-size="12" text-anchor="middle" id="t_tool3">·</text>
+    <text x="708" y="217" font-size="10.5" text-anchor="middle" fill="var(--muted)" id="t_toolx">·</text>
+    <text x="520" y="262" font-size="13.5" text-anchor="middle" font-weight="700">LLM agent</text>
+    <text x="520" y="280" font-size="11.5" text-anchor="middle" id="t_model">·</text>
+    <text x="520" y="296" font-size="11" text-anchor="middle" fill="var(--muted)" id="t_think">·</text>
+    <text x="576" y="212" font-size="11.5" text-anchor="middle" fill="var(--muted)">tool calls</text>
+    <text x="688" y="238" font-size="11.5" text-anchor="middle" fill="var(--muted)">result</text>
+    <text x="790" y="268" font-size="13" text-anchor="middle" font-weight="600">Reply</text>
+    <text x="790" y="284" font-size="10.5" text-anchor="middle" id="t_reply">·</text>
+    <text x="700" y="260" font-size="11" text-anchor="middle" fill="var(--muted)">end-loop guardrails</text>
+
+    <text x="300" y="422" font-size="12.5" text-anchor="middle" font-weight="700" fill="var(--hero)">Retrieval</text>
+    <text x="300" y="438" font-size="12.5" text-anchor="middle" font-weight="700" fill="var(--hero)">Gate</text>
+    <text x="300" y="490" font-size="11" text-anchor="middle" fill="var(--hero)" font-weight="700" id="t_gate">·</text>
+    <text x="352" y="360" font-size="11" fill="var(--muted)">only if needed</text>
+    <text x="300" y="506" font-size="10.5" text-anchor="middle" fill="var(--muted)">memory tự nhắc + skill tự kích hoạt</text>
+
+    <text x="152" y="546" font-size="14" text-anchor="middle" font-weight="700">Procedural</text>
+    <text x="152" y="566" font-size="12" text-anchor="middle">how to act · SKILL.md</text>
+    <text x="152" y="588" font-size="11.5" text-anchor="middle" id="t_proc">·</text>
+    <text x="152" y="606" font-size="11" text-anchor="middle" fill="var(--red)">05 Skills · .claude/skills</text>
+
+    <text x="412" y="546" font-size="14" text-anchor="middle" font-weight="700">Semantic</text>
+    <text x="412" y="566" font-size="12" text-anchor="middle">durable facts · memory Claude</text>
+    <text x="412" y="588" font-size="11.5" text-anchor="middle" id="t_sem">·</text>
+    <text x="412" y="606" font-size="11" text-anchor="middle" fill="var(--red)">memory/ + MEMORY.md</text>
+
+    <text x="672" y="546" font-size="14" text-anchor="middle" font-weight="700">Episodic</text>
+    <text x="672" y="566" font-size="12" text-anchor="middle">past chats · tóm tắt phiên</text>
+    <text x="672" y="588" font-size="11.5" text-anchor="middle" id="t_epi">·</text>
+    <text x="672" y="606" font-size="11" text-anchor="middle" fill="var(--muted)">transcript cũ + summary</text>
+
+    <text x="690" y="650" font-size="11.5" text-anchor="middle" fill="var(--red)">transcript .jsonl — log phiên</text>
+    <text x="690" y="748" font-size="11" text-anchor="middle" fill="var(--muted)" id="t_db">·</text>
+    <text x="815" y="470" font-size="11.5" text-anchor="middle" fill="var(--muted)" transform="rotate(78 815 470)">save messages</text>
+    <text x="300" y="700" font-size="12" text-anchor="middle" fill="var(--muted)">(nhánh Consolidation + Summarizer đã bỏ theo yêu cầu —</text>
+    <text x="300" y="718" font-size="12" text-anchor="middle" fill="var(--muted)">chưng cất tri thức sẽ do Vòng học bên LLM Ops đảm nhiệm)</text>
+
+    <text x="928" y="78" font-size="26" font-weight="700" fill="var(--blue)">LLM Ops</text>
+    <text x="928" y="98" font-size="13" fill="var(--muted)">not the agent — the loop that improves it</text>
+    <text x="1093" y="146" font-size="14" text-anchor="middle" font-weight="700">Trace</text>
+    <text x="1093" y="166" font-size="11.5" text-anchor="middle" id="t_trace">·</text>
+    <text x="1010" y="252" font-size="12.5" text-anchor="middle" font-weight="700" fill="var(--hero)">Deterministic</text>
+    <text x="1010" y="270" font-size="11.5" text-anchor="middle">3 phép chấm máy</text>
+    <text x="1010" y="292" font-size="13" text-anchor="middle" font-weight="700" id="t_det">·</text>
+    <g class="dim">
+      <text x="1186" y="252" font-size="12.5" text-anchor="middle" font-weight="700" fill="var(--hero)">LLM-as-judge</text>
+      <text x="1186" y="270" font-size="11.5" text-anchor="middle">was it good?</text>
+      <text x="1186" y="292" font-size="13" text-anchor="middle" font-weight="700">chưa lắp</text>
+    </g>
+    <text x="1093" y="371" font-size="13.5" text-anchor="middle" font-weight="700">Observe &amp; Diagnose</text>
+    <text x="1093" y="390" font-size="11.5" text-anchor="middle" id="t_obs">·</text>
+    <g class="dim">
+      <text x="1092" y="481" font-size="12.5" text-anchor="middle" font-weight="700">Gate</text>
+      <text x="1092" y="497" font-size="10" text-anchor="middle">chưa lắp</text>
+      <text x="1200" y="482" font-size="11" text-anchor="middle" fill="var(--muted)">pass</text>
+      <text x="1092" y="596" font-size="14" text-anchor="middle" font-weight="700">Release</text>
+      <text x="1092" y="616" font-size="11.5" text-anchor="middle">make release — Đợt 3</text>
+      <text x="1092" y="632" font-size="11.5" text-anchor="middle">luật · skill · gate bản mới</text>
+      <text x="712" y="384" font-size="11.5" text-anchor="middle" fill="var(--blue)" transform="rotate(-24 712 384)">improved prompt + config</text>
+    </g>
+  </g>
+</svg>"""
+
+
+def render(sessions: list[dict]) -> str:
+    data = json.dumps(sessions, ensure_ascii=False)
+    options = "".join(
+        f'<option value="{s["id"]}">{(s["end"] or "")[5:16].replace("T", " ")} · '
+        f'{s["mo_ta"][:64]}</option>'
+        for s in sessions
+    )
+    js = """
+const S = %DATA%;
+const byId = Object.fromEntries(S.map(s => [s.id, s]));
+function set(id, txt){ const el = document.getElementById(id); if (el) el.textContent = txt; }
+function dur(p){ return p > 120 ? Math.round(p/60) + " giờ (phiên kéo dài)" : p + " phút"; }
+function bind(s){
+  set("t_gw", s.n_lenh + " lệnh");
+  set("t_um", "User message · " + s.n_lenh);
+  set("t_ch", "Chat history · " + s.su_kien + " dòng");
+  set("t_wm", (s.mem_recall + s.n_read) + " mục nạp · " + s.n_read + " file đọc");
+  set("t_model", s.model);
+  set("t_think", s.n_think + " lượt suy nghĩ");
+  const t = s.tools_top;
+  set("t_tool1", t[0] ? t[0][0] + " × " + t[0][1] : "—");
+  set("t_tool2", t[1] ? t[1][0] + " × " + t[1][1] : "");
+  set("t_tool3", t[2] ? t[2][0] + " × " + t[2][1] : "");
+  set("t_toolx", s.tools_total + " lần gọi · " + s.tools_khac + " tool khác");
+  set("t_reply", "× " + s.n_reply);
+  set("t_gate", s.mem_recall + " memory · " + s.skills_n + " skill");
+  set("t_proc", s.skills_n ? s.skills_n + " skill · " + s.skills : "0 skill kích hoạt");
+  set("t_sem", s.mem_recall + " nhắc · " + s.mem_write + " ghi mới");
+  set("t_epi", s.n_compact + " compact/summary");
+  set("t_db", s.su_kien + " sự kiện · " + s.id8);
+  set("t_trace", "luot-viec.jsonl · phiên này: " + (s.viols !== undefined ? "đã ghi vết" : "chưa"));
+  set("t_det", s.viols + " vi phạm");
+  set("t_obs", s.tokens_out + " tokens ra · " + dur(s.phut) + " · " + s.viols + " vi phạm");
+  document.getElementById("sessmeta").textContent =
+    s.id8 + " · " + s.n_lenh + " lệnh · " + s.tools_total + " tool call · " + dur(s.phut);
+  const p = new URLSearchParams(location.search); p.set("s", s.id);
+  history.replaceState(null, "", "?" + p);
+}
+const sel = document.getElementById("sess");
+sel.addEventListener("change", () => bind(byId[sel.value]));
+const want = new URLSearchParams(location.search).get("s");
+if (want && byId[want]) sel.value = want;
+bind(byId[sel.value]);
+""".replace("%DATA%", data)
+
+    return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE — bóc log phiên vào sơ đồ QN OS</title><style>{CSS}</style></head>
+<body>
+<header>
+  <h1><span class="hl">qnos-harness</span> — the readable QN OS</h1>
+  <p class="tag">Một phiên Claude Code bóc vào từng phần: <b>Harness · Loop · Memory · Eval</b>.</p>
+  <div class="legend">
+    <b><span class="sw" style="border-color:var(--red)"></span>Harness (máy Giám đốc)</b>
+    <b><span class="sw" style="border-color:var(--orange)"></span>The Loop</b>
+    <b><span class="sw" style="border-color:var(--blue)"></span>LLM Ops (cải tiến harness)</b>
+    <b><span class="sw" style="border-color:var(--hero)"></span>Hero moment</b>
+    <span class="protopill">Prototype</span>
+  </div>
+  <div class="sessrow">
+    <label for="sess">Phiên:</label>
+    <select id="sess">{options}</select>
+    <span class="sessmeta" id="sessmeta"></span>
+  </div>
+</header>
+<div class="frame">{svg_arch()}</div>
+<script>{js}</script></body></html>"""
 
 
 def main() -> None:
-    n_phien, n_viol = _stats()
-    variants = {"1": v1(n_phien, n_viol), "2": v2(n_phien, n_viol), "3": v3(n_phien, n_viol)}
-    divs = "".join(f'<div id="v{k}" style="display:none">{svg}</div>' for k, svg in variants.items())
-    html = f"""<!doctype html><html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PROTOTYPE — sơ đồ QN OS (3 biến thể)</title><style>{CSS}{EXTRA_CSS}</style></head>
-<body>
-<nav>
-  <div class="brand">QNOS harness<small>PROTOTYPE — sơ đồ QN OS</small></div>
-  <div class="grp">Biến thể</div>
-  <a href="?v=1">V1 — Dòng chảy</a>
-  <a href="?v=2">V2 — Bản đồ SoT</a>
-  <a href="?v=3">V3 — Ba tầng</a>
-</nav>
-<main>
-  <header class="pagehead">
-    <h1>Sơ đồ QN OS — xem trước 3 biến thể</h1>
-    <div class="sub">prototype vứt được · chốt biến thể xong sẽ gắn vào make dashboard rồi xóa file này
-    · chuyển bằng thanh dưới đáy hoặc phím ← →</div>
-  </header>
-  {divs}
-</main>
-<div class="protobar"><span class="tag">Prototype</span>
-  <button onclick="step(-1)" title="Biến thể trước">←</button>
-  <span id="plabel"></span>
-  <button onclick="step(1)" title="Biến thể sau">→</button>
-</div>
-<script>{JS}</script></body></html>"""
+    sessions = load_sessions()
+    DASHBOARD_DIR.mkdir(exist_ok=True)
     out = DASHBOARD_DIR / "prototype-so-do-qnos.html"
-    out.write_text(html, encoding="utf-8")
-    print(f"✓ prototype → {out}")
+    out.write_text(render(sessions), encoding="utf-8")
+    print(f"✓ prototype → {out} ({len(sessions)} phiên trong bộ chọn)")
 
 
 if __name__ == "__main__":
