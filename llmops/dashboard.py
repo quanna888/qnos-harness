@@ -98,6 +98,12 @@ tr:last-child td{border-bottom:none}
 .mono{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
 .u{font-weight:550}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 15px;margin-top:10px;font-size:12.5px}
+.defs th,.defs td{font-size:12.5px;vertical-align:top;line-height:1.5}
+.defs .zone td{background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:10.5px;
+   text-transform:uppercase;letter-spacing:.07em;padding:6px 10px}
+.defs .pn{font-weight:600;white-space:nowrap}
+.defs .dt{color:var(--ink3);font-family:var(--mono);font-size:11px}
+.defs .na{color:var(--ink3);font-style:italic}
 .dot{width:7px;height:7px;border-radius:99px;display:inline-block;background:var(--good);vertical-align:middle}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .live .dot{animation:pulse 2s ease-in-out infinite}
@@ -252,7 +258,7 @@ def _svg_arch() -> str:
     <text x="332" y="152" font-size="12.5" text-anchor="end" id="t_gw">·</text>
     <text x="48" y="216" font-size="15" font-weight="700">Ephemeral Agent Run — rebuilt every turn</text>
     <text x="146" y="264" font-size="13" text-anchor="middle" id="t_um">User message</text>
-    <text x="146" y="302" font-size="12.5" text-anchor="middle">System prompt · CLAUDE.md</text>
+    <text x="146" y="302" font-size="12.5" text-anchor="middle">System prompt · chỉ dẫn cố định</text>
     <text x="146" y="338" font-size="12.5" text-anchor="middle" id="t_ch">Chat history</text>
     <text x="364" y="292" font-size="13" text-anchor="middle" font-weight="600">Working</text>
     <text x="364" y="308" font-size="13" text-anchor="middle" font-weight="600">Memory</text>
@@ -318,6 +324,110 @@ def _svg_arch() -> str:
     </g>
   </g>
 </svg>"""
+
+
+# Định nghĩa từng phần sơ đồ. Cột "định nghĩa" lấy từ docstring mã nguồn qnos
+# (module tương ứng); cột "data" lấy từ những gì llmops/collector.py THẬT SỰ
+# bóc từ transcript — không viết từ trí nhớ.
+_DINH_NGHIA = [
+    ("zone", "Harness — máy Giám đốc (Claude Code + Fable)"),
+    ("Gateway Interface",
+     "Cửa tin nhắn đi vào agent (qnos: CLI · voice · web). QN OS chỉ có một cửa: Claude Code trong Obsidian.",
+     "Số câu lệnh Giám đốc gõ — đếm message vai user không phải khối system-reminder.",
+     "Điểm việc đi vào phiên."),
+    ("Ephemeral Agent Run / Working Memory",
+     "Ngữ cảnh dựng lại MỖI LƯỢT rồi bỏ (qnos runtime/session.py): system prompt + facts/episodes đã qua cổng + chat history + tin nhắn mới.",
+     "Số mục nạp = số lần bộ nhớ được nhắc + số file được đọc vào ngữ cảnh; kèm số file đọc.",
+     "Gói ngữ cảnh đưa cho model mỗi lượt."),
+    ("· User message",
+     "Tin nhắn mới của Giám đốc trong lượt.",
+     "Đếm bằng số câu lệnh của phiên.",
+     "Đầu vào một lượt."),
+    ("· System prompt",
+     "Lớp chỉ dẫn CỐ ĐỊNH định hình agent (qnos: file SOUL.md 'who QNOS is'). Ở Claude Code = bộ chỉ dẫn harness của Anthropic (mô tả tool + quy tắc hành vi); CLAUDE.md là luật user/project chèn qua system-reminder, KHÁC vai system.",
+     "Không có số theo phiên: transcript KHÔNG có vai system (đã kiểm) — system prompt không ghi vào log.",
+     "Định hình cách agent hành xử."),
+    ("· Chat history",
+     "Các lượt trước trong cùng phiên.",
+     "Tổng số dòng log của phiên (mỗi dòng một message / kết quả tool).",
+     "Cho model nhớ mạch hội thoại."),
+    ("zone", "The Loop — vòng observe → reason → act → repeat (qnos loop/agent.py)"),
+    ("LLM agent",
+     "Bộ não chạy vòng lặp; dừng khi model thôi gọi tool hoặc chạm trần số vòng (end-loop guardrails).",
+     "Model thật (đọc trường model của message assistant, bỏ synthetic) + số lượt suy nghĩ = số message assistant.",
+     "Suy nghĩ và quyết gọi tool hay trả lời."),
+    ("Agentic Tools",
+     "Công cụ agent gọi để hành động (qnos ví dụ: create_event…; ở đây là tool thật của Claude Code).",
+     "3 tool gọi nhiều nhất + tổng lần gọi — đếm mọi block tool_use trong log.",
+     "Tay chân của agent: đọc, sửa, chạy lệnh."),
+    ("Reply",
+     "Trả lời cuối lượt cho người khi model thôi gọi tool.",
+     "Số lần trả lời = message assistant có chữ mà không kèm tool.",
+     "Kết một lượt việc."),
+    ("Retrieval Gate",
+     "Ô anh hùng của qnos (memory/retrieval_gate.py): model rẻ quyết CÓ cần lục bộ nhớ không, fails-open. Claude Code không có cổng model-rẻ → map thành cổng nạp bộ nhớ THẬT của Claude Code.",
+     "Số memory được nhắc + số skill tự kích hoạt trong phiên.",
+     "Chỉ nạp bộ nhớ / skill khi lượt việc cần."),
+    ("zone", "Memory — ba trụ bộ nhớ (qnos memory/__init__.py)"),
+    ("Procedural",
+     "'How to act' — file SKILL.md. Ở QN OS = skill trong 05 Skills + .claude/skills.",
+     "Số skill + tên skill kích hoạt (tool Skill + slash-command, đã bỏ lệnh CLI built-in như /compact).",
+     "Dạy agent quy trình làm từng loại việc."),
+    ("Semantic",
+     "'What is durably true' — bảng fact (qnos: SQLite FTS5). Ở QN OS = bộ nhớ Claude (thư mục memory/ + MEMORY.md).",
+     "Số lần nhắc + số lần ghi bộ nhớ mới (Write/Edit vào đường dẫn /memory/).",
+     "Giữ sự thật bền: ai, dự án, sở thích."),
+    ("Episodic",
+     "'What happened, when' — bảng episode (qnos). Ở QN OS = transcript phiên cũ + tóm tắt phiên.",
+     "Số lần nén hội thoại / tóm tắt (đếm dấu 'Compacted' + dòng summary).",
+     "Nhớ chuyện đã xảy ra theo thời gian."),
+    ("transcript .jsonl",
+     "File log phiên Claude Code tự ghi — thay cho state.db của qnos; là nguồn sự thật để LLMops bóc.",
+     "Tổng số sự kiện của phiên + mã phiên.",
+     "Lưu mọi message/tool call để quan sát lại."),
+    ("zone", "LLM Ops — vòng cải tiến offline (quan sát mỗi phiên)"),
+    ("Trace",
+     "Một vết mỗi phiên, 'what happened in order' (qnos ops/tracing.py). Ở đây = traces/luot-viec.jsonl.",
+     "Phiên này đã ghi vết hay chưa.",
+     "Ghi lại phiên để chấm và soi."),
+    ("Deterministic",
+     "Unit test 0/1, phải đậu 100% mới cho phát hành (qnos ops/release_gate.py). Ở đây = 3 phép chấm máy: bảo mật · format · tra-trước-viết.",
+     "Số vi phạm bắt được trong phiên.",
+     "Bắt lỗi máy đo được, không cãi."),
+    ("LLM-as-judge",
+     "Giám khảo model chấm 'was it good?' theo điểm. Ở qnos-harness CHƯA LẮP — Đợt 3.",
+     "chưa lắp",
+     "Chấm 2 mục cần đọc hiểu: vai đúng chất · xử lý thiếu dữ liệu."),
+    ("Observe & Diagnose",
+     "Số vận hành để soi chỗ hỏng (qnos: tokens · latency · cost). Bỏ cost vì chạy subscription.",
+     "Tokens ra + thời lượng phiên + số vi phạm.",
+     "Nhìn phiên tốn bao nhiêu, hỏng ở đâu."),
+    ("Gate · Release",
+     "Cổng phát hành: bộ đề đậu + Giám đốc duyệt → phát hành bản luật/skill/gate mới. CHƯA LẮP — Đợt 3.",
+     "chưa lắp",
+     "Đóng vòng học: chỉ đổi khi đã kiểm."),
+]
+
+
+def _dinh_nghia() -> str:
+    rows = []
+    for item in _DINH_NGHIA:
+        if item[0] == "zone":
+            rows.append(f'<tr class="zone"><td colspan="4">{_esc(item[1])}</td></tr>')
+            continue
+        name, dn, data, nv = item
+        data_cell = (f'<span class="na">{_esc(data)}</span>' if data == "chưa lắp"
+                     else f'<span class="dt">{_esc(data)}</span>')
+        rows.append(
+            f'<tr><td class="pn">{_esc(name)}</td><td>{_esc(dn)}</td>'
+            f"<td>{data_cell}</td><td>{_esc(nv)}</td></tr>"
+        )
+    return (
+        '<div class="scrolly"><table class="defs">'
+        "<tr><th>Phần</th><th>Là gì (định nghĩa)</th>"
+        "<th>Chứa data gì (bóc từ log)</th><th>Nhiệm vụ</th></tr>"
+        + "".join(rows) + "</table></div>"
+    )
 
 
 def _diagram_js(sessions: list[dict]) -> str:
@@ -455,6 +565,10 @@ def render(rows: list[dict]) -> str:
     <span class="sessmeta" id="sessmeta"></span>
   </div>
   <div class="frame">{_svg_arch()}</div>
+  <h2>Định nghĩa từng phần — chứa data gì, làm nhiệm vụ gì</h2>
+  <div class="meta" style="margin-bottom:8px">Cột "là gì" lấy từ docstring mã nguồn qnos (module tương ứng);
+  cột "data" lấy từ những gì <code>llmops/collector.py</code> thật sự bóc từ transcript — không viết từ trí nhớ.</div>
+  {_dinh_nghia()}
   <h2 id="viphampham">Vi phạm cần xem</h2>
   {viol_html}
   <div class="card"><span class="u">Cách đọc:</span>
