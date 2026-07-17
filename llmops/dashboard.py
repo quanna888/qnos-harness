@@ -84,13 +84,17 @@ select:focus{border-color:var(--accent);outline:none}
 .dim{opacity:.42}
 #stage{display:flex;gap:16px;align-items:flex-start;margin-top:4px}
 #stage .frame{flex:1;min-width:0}
-#sidelog{width:452px;flex-shrink:0;position:sticky;top:12px;max-height:84vh;overflow:auto;
+#sidelog{display:none;width:452px;flex-shrink:0;position:sticky;top:12px;max-height:84vh;overflow:auto;
    background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);
-   border-radius:12px;padding:15px 17px}
-#sidelog .dh{font-size:15px;font-weight:600;margin-bottom:4px}
+   border-radius:12px;padding:14px 16px}
+#stage.open #sidelog{display:block}
+#sidelog .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+   font-size:15px;font-weight:600;margin-bottom:6px}
 #sidelog .dsub{font-size:11.5px;color:var(--ink3);font-weight:400}
-#sidelog .hint{color:var(--ink3);font-size:13px}
-@media(max-width:1120px){#stage{flex-direction:column}#sidelog{width:100%;position:static;max-height:none}}
+.panelclose{background:none;border:1px solid var(--line2);border-radius:6px;color:var(--ink2);
+   width:26px;height:26px;flex-shrink:0;cursor:pointer;font-size:14px;line-height:1}
+.panelclose:hover{border-color:var(--accent);color:var(--accent)}
+@media(max-width:1120px){#stage{flex-direction:column}#stage.open #sidelog{width:100%;position:static;max-height:none}}
 .lg-list{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .lg{font-size:12px;font-family:var(--mono);color:var(--ink2);padding:5px 9px;background:var(--bg);
     border:1px solid var(--line);border-radius:6px;word-break:break-word;line-height:1.45}
@@ -584,10 +588,17 @@ function t0(s,i){ const x = s.tools_top[i]; return x ? x[0] + " × " + x[1] : (i
 function pick(k){
   const p = PARTS[k]; if (!p || !cur) return;
   picked = k;
+  document.getElementById("stage").classList.add("open");
   document.querySelectorAll(".hit").forEach(h => h.classList.toggle("hot", h.dataset.part === k));
   document.getElementById("sidelog").innerHTML =
-    '<div class="dh">' + p.label + ' <span class="dsub">— log data của vùng · phiên ' + cur.id8 + '</span></div>' +
-    logData(k, cur);
+    '<div class="dh"><span>' + p.label + ' <span class="dsub">— log của vùng · phiên ' + cur.id8 + '</span></span>'
+    + '<button class="panelclose" onclick="closeSide()" title="Đóng, về full sơ đồ">✕</button></div>'
+    + logData(k, cur);
+}
+function closeSide(){
+  picked = null;
+  document.getElementById("stage").classList.remove("open");
+  document.querySelectorAll(".hit").forEach(h => h.classList.remove("hot"));
 }
 const sel = document.getElementById("sess");
 if (sel){
