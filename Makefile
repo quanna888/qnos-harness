@@ -17,10 +17,13 @@ serve: trace      ## sinh dashboard + phục vụ tại http://localhost:$(PORT)
 eval:             ## chạy bộ đề máy
 	$(PY) -m pytest evals/deterministic -q
 
-install:          ## vật hóa hook/agent/skill vào vault (Đợt 2)
-	@echo "Đợt 2 — bộ vật hóa chưa build"
+install:          ## vật hóa hook lint vào vault .claude/settings.json (merge, idempotent)
+	$(PY) -m install.install
+
+uninstall:        ## gỡ hook lint khỏi vault
+	$(PY) -m install.install --remove
 
 release:          ## bộ đề xanh + Giám đốc duyệt rồi mới vật hóa bản mới (Đợt 3)
 	@echo "Đợt 3 — release gate chưa build"
 
-.PHONY: trace dashboard serve eval install release
+.PHONY: trace dashboard serve eval install uninstall release
