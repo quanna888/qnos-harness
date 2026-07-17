@@ -112,6 +112,10 @@ a.lg .arw{color:var(--accent);flex-shrink:0;font-size:13px}
 .dcr span{color:var(--ink3);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:39;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.open{opacity:1;pointer-events:auto}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);
+   color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;
+   transition:.2s;z-index:60;max-width:82vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .scrolly{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-top:6px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
@@ -470,12 +474,31 @@ function lgList(items, fmt){
 }
 function note(t){ return '<div class="lg-more">' + t + "</div>"; }
 const TRACE = "%TRACE%";
-// mở đúng file/log của mục — link file:// (khi mở dashboard bằng make dashboard = file://)
-function fhref(p){ return p ? "file://" + encodeURI(p) : ""; }
+// Mở đúng file/log của mục. File .md trong vault → obsidian:// (Chrome chặn file://→file://,
+// nhưng cho phép mở app qua protocol handler). File khác → copy đường dẫn + toast.
+function isVaultMd(p){ return !!p && p.slice(-3) === ".md" && p.indexOf("/AI Brain/") !== -1; }
+function copyText(t){
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).catch(() => fallbackCopy(t));
+  else fallbackCopy(t);
+}
+function fallbackCopy(t){
+  const ta = document.createElement("textarea"); ta.value = t;
+  ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta);
+  ta.select(); try { document.execCommand("copy"); } catch(e){} ta.remove();
+}
+function toast(msg){
+  let t = document.getElementById("toast");
+  if (!t){ t = document.createElement("div"); t.id = "toast"; t.className = "toast"; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2400);
+}
 function lgLink(inner, p){
-  const h = fhref(p);
-  return h ? '<a class="lg" href="' + h + '" target="_blank" title="' + esc(p) + '">' + inner + ' <span class="arw">↗</span></a>'
-           : '<div class="lg">' + inner + "</div>";
+  if (!p) return '<div class="lg">' + inner + "</div>";
+  if (isVaultMd(p))
+    return '<a class="lg" href="obsidian://open?path=' + encodeURIComponent(p) + '" title="Mở trong Obsidian: '
+      + esc(p) + '">' + inner + ' <span class="arw">↗ Obsidian</span></a>';
+  return '<a class="lg" href="#" data-copy="' + esc(p) + '" title="Copy đường dẫn: ' + esc(p) + '">'
+    + inner + ' <span class="arw">⧉ copy</span></a>';
 }
 // log data THẬT của vùng bấm — mỗi mục trỏ tới file/log đúng phần đó
 function logData(k, s){
@@ -576,6 +599,13 @@ if (ago){
     ago.textContent = "cập nhật " + (s<60 ? s+"s" : s<3600 ? Math.round(s/60)+" phút" : Math.round(s/3600)+" giờ") + " trước"; };
   tick(); setInterval(tick, 15000);
 }
+// mục không phải file .md vault → copy đường dẫn (Chrome không cho mở file:// trực tiếp)
+const detailEl = document.getElementById("detail");
+if (detailEl) detailEl.addEventListener("click", e => {
+  const a = e.target.closest("a.lg"); if (!a) return;
+  const cp = a.getAttribute("data-copy");
+  if (cp){ e.preventDefault(); copyText(cp); toast("Đã copy đường dẫn: " + cp.split("/").pop()); }
+});
 """
     return js.replace("%DATA%", json.dumps(sessions, ensure_ascii=False)) \
              .replace("%PARTS%", json.dumps(_parts_map(), ensure_ascii=False)) \
@@ -668,9 +698,10 @@ def render(rows: list[dict]) -> str:
   </div>
   <div class="frame">{_svg_arch()}</div>
   <div class="detail" id="detail"><span class="hint">Bấm một ô trong sơ đồ để xem log data thật của vùng đó
-  (câu lệnh · tool · reply · file đọc · vi phạm…) trong phiên đang chọn. Mỗi mục có <span class="arw">↗</span>
-  bấm được để mở đúng file/log gốc (hoạt động khi mở dashboard bằng <code>make dashboard</code>). Định nghĩa
-  từng phần nằm ở side menu bên trái — mục "Định nghĩa các phần".</span></div>
+  (câu lệnh · tool · reply · file đọc · vi phạm…) trong phiên đang chọn. Mục là file <code>.md</code> trong vault
+  → bấm <span class="arw">↗ Obsidian</span> mở thẳng note trong Obsidian; mục khác (transcript, json…)
+  → bấm <span class="arw">⧉ copy</span> chép đường dẫn. Định nghĩa từng phần ở side menu bên trái —
+  mục "Định nghĩa các phần".</span></div>
   <h2 id="viphampham">Vi phạm cần xem</h2>
   {viol_html}
   <div class="card"><span class="u">Cách đọc:</span>
