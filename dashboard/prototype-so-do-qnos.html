@@ -1,0 +1,253 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE — sơ đồ QN OS (3 biến thể)</title><style>
+:root{
+  --bg:#fafaf9;--panel:#ffffff;--line:#e7e6e4;--line2:#d9d8d5;
+  --ink:#21201d;--ink2:#6f6e69;--ink3:#a3a29d;
+  --accent:#5e6ad2;--accent-soft:#eef0fb;
+  --good:#1f7a4d;--good-soft:#e8f4ee;--bad:#c0392b;--bad-soft:#faeceb;
+  --mono:ui-monospace,'SF Mono',Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#101012;--panel:#18181b;--line:#26262a;--line2:#333338;
+  --ink:#ececea;--ink2:#96959f;--ink3:#5f5e66;
+  --accent:#7c8aec;--accent-soft:#20223a;
+  --good:#4cc38a;--good-soft:#12291d;--bad:#e5655a;--bad-soft:#331714;
+}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);
+     font:14px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+     display:flex;height:100vh;overflow:hidden}
+nav{width:208px;flex-shrink:0;border-right:1px solid var(--line);padding:20px 12px;
+    height:100vh;overflow-y:auto}
+.brand{font-weight:650;font-size:15px;padding:0 10px 4px}
+.brand small{display:block;color:var(--ink3);font-weight:400;font-size:11px;margin-top:2px}
+nav a{display:flex;justify-content:space-between;align-items:center;color:var(--ink2);
+      text-decoration:none;padding:6px 10px;border-radius:6px;font-size:13.5px;margin-top:2px}
+nav a:hover{background:var(--panel);color:var(--ink)}
+nav a.on{background:var(--accent-soft);color:var(--accent);font-weight:550}
+nav .n{font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
+nav .grp{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink3);
+         padding:16px 10px 4px}
+main{flex:1;min-width:0;height:100vh;overflow-y:auto;padding:0 40px 32px}
+.pagehead{position:sticky;top:0;z-index:6;background:var(--bg);padding:28px 0 10px;
+          border-bottom:1px solid var(--line);margin-bottom:18px}
+h1{font-size:17px;font-weight:600;margin-bottom:2px}
+.sub{color:var(--ink3);font-size:12px;font-family:var(--mono)}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink2);
+   font-weight:600;margin:28px 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.tile b{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;display:block}
+.tile b.money{color:var(--good)} .tile b.hot{color:var(--bad)}
+.tile span{color:var(--ink2);font-size:11.5px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+      padding:14px 16px;margin-bottom:10px}
+.card.empty{color:var(--ink3)}
+.pill{font-size:11.5px;padding:2px 9px;border-radius:99px;font-weight:600}
+.pill.pass{background:var(--good-soft);color:var(--good)}
+.pill.fail{background:var(--bad-soft);color:var(--bad)}
+.pill.skip{background:var(--accent-soft);color:var(--accent)}
+.meta{color:var(--ink3);font-size:11.5px;margin-top:8px;font-variant-numeric:tabular-nums}
+.live{display:inline-flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:99px;flex-shrink:0;background:var(--good)}
+.live .dot{animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.live .dot{animation:none}}
+.splitbar{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line);margin-top:2px}
+.splitbar div{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;min-width:0;overflow:hidden;white-space:nowrap}
+.seg-skip{background:var(--accent)} .seg-ret{background:#c8951f}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:none}
+th{color:var(--ink3);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:600}
+code{font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--line);
+     padding:1px 5px;border-radius:4px}
+.mono{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
+.u{font-weight:550}
+.scrolly{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.scrolly table{border:none}
+.scrolly th{position:sticky;top:0;background:var(--panel);z-index:1}
+.arch{width:100%;min-width:760px;height:auto;font-family:-apple-system,system-ui,sans-serif}
+.arch .container{fill:none;stroke:var(--line2);stroke-dasharray:5 4}
+.arch .container.ops{fill:var(--accent-soft);opacity:.5;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:none}
+.arch .bx{fill:var(--panel);stroke:var(--line);stroke-width:1;transition:stroke .15s ease}
+.arch .node{cursor:pointer}
+.arch .node:hover .bx{stroke:var(--accent);stroke-width:1.5}
+.arch .loopbox{fill:none;stroke:var(--accent);stroke-width:1.5}
+.arch .memgroup{fill:var(--accent-soft);opacity:.4;stroke:var(--line2);stroke-width:1;stroke-dasharray:5 4}
+.arch .gate{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2}
+.arch .nt{fill:var(--ink);font-size:12.5px;font-weight:600}
+.arch .ns{fill:var(--ink2);font-size:10.5px}
+.arch .grp{fill:var(--ink3);font-size:10px;font-weight:700;letter-spacing:.07em}
+.arch .fl{fill:var(--ink3);font-size:9.5px}
+.arch .flow{fill:none;stroke:var(--ink3);stroke-width:1.3;marker-end:url(#arr)}
+.arch .flow.dash{stroke-dasharray:4 3;opacity:.75}
+.arch .head{fill:var(--ink3)}
+
+.protobar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+  background:var(--accent);color:#fff;border-radius:99px;padding:8px 16px;
+  display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.35);
+  z-index:50;font-weight:600;font-size:13px}
+.protobar button{background:rgba(255,255,255,.18);border:none;color:#fff;border-radius:99px;
+  width:26px;height:26px;cursor:pointer;font-size:13px}
+.protobar .tag{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
+</style></head>
+<body>
+<nav>
+  <div class="brand">QNOS harness<small>PROTOTYPE — sơ đồ QN OS</small></div>
+  <div class="grp">Biến thể</div>
+  <a href="?v=1">V1 — Dòng chảy</a>
+  <a href="?v=2">V2 — Bản đồ SoT</a>
+  <a href="?v=3">V3 — Ba tầng</a>
+</nav>
+<main>
+  <header class="pagehead">
+    <h1>Sơ đồ QN OS — xem trước 3 biến thể</h1>
+    <div class="sub">prototype vứt được · chốt biến thể xong sẽ gắn vào make dashboard rồi xóa file này
+    · chuyển bằng thanh dưới đáy hoặc phím ← →</div>
+  </header>
+  <div id="v1" style="display:none"><div style="overflow-x:auto"><svg viewBox="0 0 1044 660" class="arch" role="img"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect class="container" x="12" y="20" width="1020" height="620" rx="16"/>
+<text class="grp" x="32" y="48">HARNESS — Claude Code + Fable · vault QN OS thật</text>
+<g class="node"><rect class="bx" x="32" y="72" width="128" height="56" rx="9"/><text class="nt" x="45" y="96">Giám đốc</text><text class="ns" x="45" y="114">Obsidian · ra lệnh</text></g>
+<path class="flow " d="M160 100 L192 100"/>
+<g class="node"><rect class="bx" x="192" y="72" width="168" height="56" rx="9"/><text class="nt" x="205" y="96">Skill vault (9)</text><text class="ns" x="205" y="114">review-van-ban · +8 skill</text></g>
+<path class="flow " d="M360 100 L392 100"/>
+<rect class="loopbox" x="392" y="56" width="190" height="166" rx="12"/>
+<text class="grp" x="406" y="48">PHIÊN LÀM VIỆC</text>
+<g class="node"><rect class="bx" x="406" y="72" width="162" height="50" rx="9"/><text class="nt" x="419" y="96">Fable agent</text><text class="ns" x="419" y="114">Claude Code · đủ tool</text></g>
+<g class="node"><rect class="bx" x="406" y="152" width="162" height="52" rx="9"/><text class="nt" x="419" y="176">Tools</text><text class="ns" x="419" y="194">NotebookLM · Perplexity</text></g>
+<path class="flow " d="M474 122 L474 152"/><path class="flow " d="M496 152 L496 122"/><text class="fl" x="482" y="141" text-anchor="start">act</text>
+<path class="flow " d="M582 100 L598 104"/><text class="fl" x="584" y="90" text-anchor="start">xong</text>
+<g class="node"><rect class="bx" x="596" y="84" width="118" height="52" rx="9"/><text class="nt" x="609" y="108">Sản phẩm (C)</text><text class="ns" x="609" y="126">vào đúng repo</text></g>
+<path class="flow " d="M714 104 C728 102 740 102 752 106"/><text class="fl" x="718" y="92" text-anchor="start">vết</text>
+<path class="gate node" d="M300 250 L384 296 L300 342 L216 296 Z"/>
+<text class="nt" x="300" y="290" text-anchor="middle">Cổng kiểm</text>
+<text class="ns" x="300" y="308" text-anchor="middle">lint máy · đọc lạnh ≤2 vòng</text>
+<path class="flow dash" d="M300 250 L466 224"/><text class="fl" x="316" y="240" text-anchor="start">fail → tự sửa ≤3 vòng</text>
+<text class="grp" x="40" y="398">TRI THỨC — 9 repo thật của vault</text>
+<rect class="memgroup" x="28" y="408" width="600" height="200" rx="12"/>
+<path class="flow dash" d="M150 444 L282 336"/>
+<path class="flow dash" d="M330 444 L300 344"/>
+<path class="flow dash" d="M520 444 L318 340"/>
+<text class="fl" x="356" y="380" text-anchor="middle">skill nạp đúng bộ · cổng đọc luật</text>
+<g class="node"><rect class="bx" x="44" y="444" width="132" height="62" rx="9"/><text class="nt" x="57" y="468">Ghi chép</text><text class="ns" x="57" y="486">146 file có ngày</text></g>
+<g class="node"><rect class="bx" x="188" y="444" width="132" height="62" rx="9"/><text class="nt" x="201" y="468">03 Projects</text><text class="ns" x="201" y="486">3.011 file</text></g>
+<g class="node"><rect class="bx" x="332" y="444" width="138" height="62" rx="9"/><text class="nt" x="345" y="468">06 Ontology</text><text class="ns" x="345" y="486">SoT tên · 47 file</text></g>
+<g class="node"><rect class="bx" x="482" y="444" width="132" height="62" rx="9"/><text class="nt" x="495" y="468">07 EA</text><text class="ns" x="495" y="486">D=SoT hệ · 54 file</text></g>
+<g class="node"><rect class="bx" x="44" y="520" width="132" height="56" rx="9"/><text class="nt" x="57" y="544">02 Chess Moves</text><text class="ns" x="57" y="562">chiến lược · 6 file</text></g>
+<g class="node"><rect class="bx" x="188" y="520" width="132" height="56" rx="9"/><text class="nt" x="201" y="544">05 Skills</text><text class="ns" x="201" y="562">9 skill · lint</text></g>
+<g class="node"><rect class="bx" x="332" y="520" width="138" height="56" rx="9"/><text class="nt" x="345" y="544">99 Templates</text><text class="ns" x="345" y="562">khuôn 5 loại</text></g>
+<g class="node"><rect class="bx" x="482" y="520" width="132" height="56" rx="9"/><text class="nt" x="495" y="544">CLAUDE.md</text><text class="ns" x="495" y="562">luật các cấp</text></g>
+<rect class="container ops" x="736" y="40" width="280" height="380" rx="14"/>
+<text class="grp" x="752" y="64">LLM OPS — repo qnos-harness</text>
+<text class="fl" x="752" y="80" text-anchor="start">quan sát mỗi phiên · cải tiến harness</text>
+<g class="node"><rect class="bx" x="752" y="92" width="250" height="50" rx="9"/><text class="nt" x="765" y="116">Trace</text><text class="ns" x="765" y="134">39 phiên · luôn bật</text></g>
+<path class="flow " d="M878 142 L878 156"/>
+<g class="node"><rect class="bx" x="752" y="156" width="250" height="50" rx="9"/><text class="nt" x="765" y="180">Chấm hợp đồng</text><text class="ns" x="765" y="198">5 mục máy · 2 mục giám khảo</text></g>
+<path class="flow " d="M878 206 L878 220"/>
+<g class="node"><rect class="bx" x="752" y="220" width="250" height="50" rx="9"/><text class="nt" x="765" y="244">Vi phạm cần xem</text><text class="ns" x="765" y="262">32 đang mở</text></g>
+<path class="flow " d="M878 270 L878 284"/>
+<g class="node"><rect class="bx" x="752" y="284" width="250" height="50" rx="9"/><text class="nt" x="765" y="308">Release gate</text><text class="ns" x="765" y="326">bộ đề xanh + Giám đốc duyệt</text></g>
+<path class="flow " d="M878 334 L878 348"/>
+<g class="node"><rect class="bx" x="752" y="348" width="250" height="50" rx="9"/><text class="nt" x="765" y="372">Release</text><text class="ns" x="765" y="390">luật · skill bản mới</text></g>
+<path class="flow dash" d="M752 374 C700 392 660 420 636 444"/>
+<text class="fl" x="632" y="436" text-anchor="end">luật + skill cải tiến</text>
+</svg></div></div><div id="v2" style="display:none"><div style="overflow-x:auto"><svg viewBox="0 0 1044 650" class="arch" role="img"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text class="grp" x="32" y="40">QN OS — BẢN ĐỒ NGUỒN SỰ THẬT (SoT HAI CẤP)</text>
+<g class="node"><rect class="bx" x="360" y="56" width="330" height="54" rx="9"/><text class="nt" x="373" y="80">Phiên Fable (Claude Code)</text><text class="ns" x="373" y="98">đọc theo luật · ghi có cổng kiểm</text></g>
+<path class="flow dash" d="M480 110 L200 160"/><path class="flow dash" d="M525 110 L525 160"/><path class="flow dash" d="M570 110 L850 160"/>
+<text class="fl" x="525" y="136" text-anchor="middle">tra trước khi viết</text>
+<g class="node"><rect class="gate" x="48" y="160" width="290" height="74" rx="9"/><text class="nt" x="61" y="184">06 Ontology</text><text class="ns" x="61" y="202">entity-names · 47 file</text></g>
+<text class="fl" x="193" y="252" text-anchor="middle">thắng mọi tranh chấp TÊN</text>
+<g class="node"><rect class="gate" x="378" y="160" width="290" height="74" rx="9"/><text class="nt" x="391" y="184">07 EA Artifacts</text><text class="ns" x="391" y="202">artifact D · 54 file · 21 ADR</text></g>
+<text class="fl" x="523" y="252" text-anchor="middle">thắng danh sách HỆ THỐNG</text>
+<g class="node"><rect class="gate" x="708" y="160" width="290" height="74" rx="9"/><text class="nt" x="721" y="184">02 Chess Moves</text><text class="ns" x="721" y="202">chiến lược đã cam kết · 6 file</text></g>
+<text class="fl" x="853" y="252" text-anchor="middle">thắng nội dung CHIẾN LƯỢC</text>
+<g class="node"><rect class="bx" x="48" y="290" width="224" height="64" rx="9"/><text class="nt" x="61" y="314">03 Projects</text><text class="ns" x="61" y="332">việc & trạng thái · 3.011 file</text></g>
+<g class="node"><rect class="bx" x="292" y="290" width="214" height="64" rx="9"/><text class="nt" x="305" y="314">05 Skills</text><text class="ns" x="305" y="332">cách làm cho Claude · 9 skill</text></g>
+<g class="node"><rect class="bx" x="526" y="290" width="214" height="64" rx="9"/><text class="nt" x="539" y="314">99 Templates</text><text class="ns" x="539" y="332">khuôn 5 loại · 12 file</text></g>
+<g class="node"><rect class="bx" x="760" y="290" width="238" height="64" rx="9"/><text class="nt" x="773" y="314">CLAUDE.md các cấp</text><text class="ns" x="773" y="332">luật thi hành — ADR chỉ là log</text></g>
+<path class="flow dash" d="M160 290 L175 234"/><path class="flow dash" d="M390 290 L480 234"/><path class="flow dash" d="M620 290 L555 234"/>
+<text class="fl" x="500" y="276" text-anchor="middle">wikilink / render tự động — CẤM chép tay</text>
+<g class="node"><rect class="bx" x="48" y="404" width="560" height="58" rx="9"/><text class="nt" x="61" y="428">00 Notes · 01 Journals · 04 Reviews</text><text class="ns" x="61" y="446">ảnh chụp theo thời gian · 146 file — được phép trùng</text></g>
+<path class="flow dash" d="M330 404 L330 354"/><text class="fl" x="340" y="384" text-anchor="start">thăng cấp khi chín</text>
+<g class="node"><rect class="bx" x="640" y="404" width="180" height="58" rx="9"/><text class="nt" x="653" y="428">ADR (21)</text><text class="ns" x="653" y="446">log quyết định</text></g>
+<path class="flow " d="M770 404 L820 354"/><text class="fl" x="826" y="384" text-anchor="start">chép luật vào</text>
+<rect class="container ops" x="36" y="500" width="972" height="120" rx="14"/>
+<text class="grp" x="52" y="524">LLM OPS — QNOS-HARNESS QUAN SÁT MỌI PHIÊN</text>
+<g class="node"><rect class="bx" x="64" y="540" width="220" height="50" rx="9"/><text class="nt" x="77" y="564">Trace</text><text class="ns" x="77" y="582">39 phiên · luôn bật</text></g>
+<path class="flow " d="M284 565 L304 565"/>
+<g class="node"><rect class="bx" x="304" y="540" width="220" height="50" rx="9"/><text class="nt" x="317" y="564">Chấm hợp đồng</text><text class="ns" x="317" y="582">7 mục · 5 máy + 2 giám khảo</text></g>
+<path class="flow " d="M524 565 L544 565"/>
+<g class="node"><rect class="bx" x="544" y="540" width="220" height="50" rx="9"/><text class="nt" x="557" y="564">Vi phạm cần xem</text><text class="ns" x="557" y="582">32 đang mở</text></g>
+<path class="flow " d="M764 565 L784 565"/>
+<g class="node"><rect class="bx" x="784" y="540" width="200" height="50" rx="9"/><text class="nt" x="797" y="564">Vòng học</text><text class="ns" x="797" y="582">ca hồi quy + release</text></g>
+</svg></div></div><div id="v3" style="display:none"><div style="overflow-x:auto"><svg viewBox="0 0 1044 670" class="arch" role="img"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect class="container" x="16" y="36" width="760" height="96" rx="12"/>
+<text class="grp" x="32" y="58">CỬA VÀO</text>
+<g class="node"><rect class="bx" x="36" y="68" width="150" height="52" rx="9"/><text class="nt" x="49" y="92">Giám đốc</text><text class="ns" x="49" y="110">ra lệnh · duyệt</text></g>
+<g class="node"><rect class="bx" x="206" y="68" width="150" height="52" rx="9"/><text class="nt" x="219" y="92">Obsidian</text><text class="ns" x="219" y="110">đọc · sửa tay</text></g>
+<g class="node"><rect class="bx" x="376" y="68" width="170" height="52" rx="9"/><text class="nt" x="389" y="92">Claude Code</text><text class="ns" x="389" y="110">phiên Fable</text></g>
+<g class="node"><rect class="bx" x="566" y="68" width="180" height="52" rx="9"/><text class="nt" x="579" y="92">Nhịp theo lịch</text><text class="ns" x="579" y="110">signal-brief · để sau</text></g>
+<path class="flow " d="M400 132 L400 168"/>
+<rect class="container" x="16" y="168" width="760" height="180" rx="12"/>
+<text class="grp" x="32" y="190">VẬN HÀNH — MỘT LƯỢT VIỆC</text>
+<g class="node"><rect class="bx" x="36" y="204" width="170" height="52" rx="9"/><text class="nt" x="49" y="228">Skill định tuyến</text><text class="ns" x="49" y="246">nạp đúng tri thức</text></g>
+<path class="flow " d="M206 230 L226 230"/>
+<g class="node"><rect class="bx" x="226" y="204" width="170" height="52" rx="9"/><text class="nt" x="239" y="228">Phiên Fable</text><text class="ns" x="239" y="246">làm việc đủ tool</text></g>
+<path class="flow " d="M396 230 L416 230"/>
+<g class="node"><rect class="bx" x="416" y="204" width="150" height="52" rx="9"/><text class="nt" x="429" y="228">Ghi file (C)</text><text class="ns" x="429" y="246">vào đúng repo</text></g>
+<path class="flow " d="M566 230 L586 230"/>
+<g class="node"><rect class="bx" x="586" y="204" width="170" height="52" rx="9"/><text class="nt" x="599" y="228">Lint máy (hook)</text><text class="ns" x="599" y="246">0 lỗi mới được qua</text></g>
+<path class="flow " d="M671 256 L671 286"/>
+<g class="node"><rect class="bx" x="586" y="286" width="170" height="50" rx="9"/><text class="nt" x="599" y="310">Đọc lạnh</text><text class="ns" x="599" y="328">giám khảo ≤2 vòng</text></g>
+<path class="flow " d="M586 311 L556 311"/>
+<g class="node"><rect class="bx" x="366" y="286" width="190" height="50" rx="9"/><text class="nt" x="379" y="310">Sản phẩm đạt chuẩn</text><text class="ns" x="379" y="328">báo Giám đốc</text></g>
+<path class="flow dash" d="M636 286 C560 268 460 262 412 256"/><text class="fl" x="468" y="276" text-anchor="start">fail → sửa lại</text>
+<path class="flow " d="M400 348 L400 384"/>
+<rect class="container" x="16" y="384" width="760" height="240" rx="12"/>
+<text class="grp" x="32" y="406">TRI THỨC — VAULT QN OS + BỘ NHỚ</text>
+<g class="node"><rect class="bx" x="36" y="420" width="168" height="58" rx="9"/><text class="nt" x="49" y="444">CLAUDE.md</text><text class="ns" x="49" y="462">luật các cấp</text></g>
+<g class="node"><rect class="bx" x="222" y="420" width="168" height="58" rx="9"/><text class="nt" x="235" y="444">06 Ontology</text><text class="ns" x="235" y="462">SoT tên · 47 file</text></g>
+<g class="node"><rect class="bx" x="408" y="420" width="168" height="58" rx="9"/><text class="nt" x="421" y="444">07 EA Artifacts</text><text class="ns" x="421" y="462">D=SoT hệ · 54 file</text></g>
+<g class="node"><rect class="bx" x="594" y="420" width="166" height="58" rx="9"/><text class="nt" x="607" y="444">02 Chess Moves</text><text class="ns" x="607" y="462">chiến lược · 6 file</text></g>
+<g class="node"><rect class="bx" x="36" y="494" width="168" height="58" rx="9"/><text class="nt" x="49" y="518">03 Projects</text><text class="ns" x="49" y="536">3.011 file</text></g>
+<g class="node"><rect class="bx" x="222" y="494" width="168" height="58" rx="9"/><text class="nt" x="235" y="518">05 Skills + khuôn</text><text class="ns" x="235" y="536">9 skill · 5 loại</text></g>
+<g class="node"><rect class="bx" x="408" y="494" width="168" height="58" rx="9"/><text class="nt" x="421" y="518">Ghi chép có ngày</text><text class="ns" x="421" y="536">146 file</text></g>
+<g class="node"><rect class="bx" x="594" y="494" width="166" height="58" rx="9"/><text class="nt" x="607" y="518">Memory Claude</text><text class="ns" x="607" y="536">~/.claude · bài học</text></g>
+<text class="fl" x="396" y="650" text-anchor="middle">luật chảy xuống · vết chảy lên · lỗi thành bài học</text>
+<rect class="container ops" x="800" y="36" width="216" height="380" rx="14"/>
+<text class="grp" x="816" y="60">LLM OPS</text>
+<g class="node"><rect class="bx" x="816" y="76" width="184" height="46" rx="9"/><text class="nt" x="829" y="100">Trace</text><text class="ns" x="829" y="118">39 phiên</text></g>
+<path class="flow " d="M908 122 L908 138"/>
+<g class="node"><rect class="bx" x="816" y="138" width="184" height="46" rx="9"/><text class="nt" x="829" y="162">Chấm 7 mục</text><text class="ns" x="829" y="180">máy + giám khảo</text></g>
+<path class="flow " d="M908 184 L908 200"/>
+<g class="node"><rect class="bx" x="816" y="200" width="184" height="46" rx="9"/><text class="nt" x="829" y="224">Vi phạm</text><text class="ns" x="829" y="242">32 đang mở</text></g>
+<path class="flow " d="M908 246 L908 262"/>
+<g class="node"><rect class="bx" x="816" y="262" width="184" height="46" rx="9"/><text class="nt" x="829" y="286">Vòng học</text><text class="ns" x="829" y="304">ca hồi quy</text></g>
+<path class="flow " d="M908 308 L908 324"/>
+<g class="node"><rect class="bx" x="816" y="324" width="184" height="46" rx="9"/><text class="nt" x="829" y="348">Release</text><text class="ns" x="829" y="366">Giám đốc duyệt</text></g>
+<path class="flow dash" d="M776 100 L800 100"/><path class="flow dash" d="M776 240 L800 240"/><path class="flow dash" d="M776 480 C792 480 796 300 800 260"/>
+</svg></div></div>
+</main>
+<div class="protobar"><span class="tag">Prototype</span>
+  <button onclick="step(-1)" title="Biến thể trước">←</button>
+  <span id="plabel"></span>
+  <button onclick="step(1)" title="Biến thể sau">→</button>
+</div>
+<script>
+const KEYS=["1","2","3"];
+const NAMES={"1":"Dòng chảy phiên làm việc","2":"Bản đồ nguồn sự thật (SoT)","3":"Ba tầng: cửa vào · vận hành · tri thức"};
+function cur(){const p=new URLSearchParams(location.search);const v=p.get("v");return KEYS.includes(v)?v:"1"}
+function show(v){KEYS.forEach(k=>{document.getElementById("v"+k).style.display=k===v?"":"none"});
+  document.getElementById("plabel").textContent="V"+v+" — "+NAMES[v];
+  const p=new URLSearchParams(location.search);p.set("v",v);history.replaceState(null,"","?"+p)}
+function step(d){const i=KEYS.indexOf(cur());show(KEYS[(i+d+KEYS.length)%KEYS.length])}
+document.addEventListener("keydown",e=>{
+  const a=document.activeElement;
+  if(a&&(["INPUT","TEXTAREA"].includes(a.tagName)||a.isContentEditable))return;
+  if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
+show(cur());
+</script></body></html>
