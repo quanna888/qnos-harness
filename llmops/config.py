@@ -46,3 +46,10 @@ TRA_SOURCES = ["d — applications map", "entity-names"]
 # Tool ghi file / đọc-tra trong transcript
 WRITE_TOOLS = {"Edit", "Write", "NotebookEdit"}
 READ_TOOLS = {"Read", "Grep", "Glob", "Bash"}
+
+# Lệnh CLI có sẵn của Claude Code — không phải skill của vault, lọc khỏi ô Procedural
+SKIP_CMDS = {"compact", "model", "clear", "help", "status", "context",
+             "resume", "rewind", "cost", "doctor", "init", "config"}
+
+# Số phiên tối đa hiện trong bộ chọn của dashboard
+MAX_PICKER = 20

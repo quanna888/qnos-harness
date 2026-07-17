@@ -2,8 +2,10 @@
 
 Nguồn: transcript JSONL mà Claude Code tự ghi cho mỗi phiên (mọi tool call,
 mọi file đọc/ghi đều nằm trong đó — sự kiện thật, không phải model tự khai).
-Đầu ra: traces/luot-viec.jsonl — mỗi dòng một phiên, kèm kết quả chấm
-của llmops.checks.
+Một lần quét sinh cả hai thứ:
+  - trường CHẤM cho llmops.checks (danh sách sự kiện + file đã ghi);
+  - trường SƠ ĐỒ cho dashboard (model · tool hay dùng · số lượt · bộ nhớ nạp…).
+Đầu ra: traces/luot-viec.jsonl — mỗi dòng một phiên.
 
 Chạy: python3 -m llmops.collector [--days 7]
 """
@@ -12,17 +14,23 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import time
+from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 from llmops import checks
 from llmops.config import (
     DEFAULT_DAYS,
+    SKIP_CMDS,
     TRACE_FILE,
     TRACES_DIR,
     TRANSCRIPT_DIRS,
     WRITE_TOOLS,
 )
+
+_CMD_RE = re.compile(r"<command-name>/?([^<]+)</command-name>")
 
 
 def _iter_lines(path: Path):
@@ -54,13 +62,36 @@ def _tool_event(ts: str, block: dict) -> dict | None:
     return event
 
 
+def _fmt_tokens(n: int) -> str:
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M"
+    if n >= 1_000:
+        return f"{n / 1_000:.0f}k"
+    return str(n)
+
+
+def _minutes(first_ts: str | None, last_ts: str | None) -> int:
+    try:
+        t0 = datetime.fromisoformat((first_ts or "").replace("Z", "+00:00"))
+        t1 = datetime.fromisoformat((last_ts or "").replace("Z", "+00:00"))
+        return max(0, int((t1 - t0).total_seconds() // 60))
+    except ValueError:
+        return 0
+
+
 def extract_session(path: Path) -> dict:
-    """Một file transcript → bản ghi phiên: meta + danh sách sự kiện tool."""
+    """Một file transcript → bản ghi phiên: meta + sự kiện tool + trường sơ đồ."""
     events: list[dict] = []
     first_ts = last_ts = None
     first_prompt = ""
-    n_user = 0
-    n_sidechain = 0
+    n_user = n_think = n_reply = n_compact = 0
+    mem_recall = mem_write = 0
+    tokens_out = 0
+    models: Counter = Counter()
+    tools: Counter = Counter()
+    skills: list[str] = []
+    read_files: set[str] = set()
+
     for row in _iter_lines(path):
         ts = row.get("timestamp") or ""
         if ts:
@@ -68,21 +99,59 @@ def extract_session(path: Path) -> dict:
             last_ts = ts
         rtype = row.get("type")
         msg = row.get("message") or {}
+        content = msg.get("content")
+
         if rtype == "user":
-            content = msg.get("content")
-            if isinstance(content, str) and content and not content.startswith("<"):
-                if "Caveat:" not in content:
+            if isinstance(content, str):
+                if content.startswith("<") or "Caveat:" in content:
+                    mem_recall += content.count("Recalled memories")
+                    n_compact += content.count("Compacted")
+                    for cmd in _CMD_RE.findall(content):
+                        if cmd.strip() not in SKIP_CMDS:
+                            skills.append(cmd.strip())
+                else:
                     n_user += 1
+                    mem_recall += content.count("Recalled memories")
                     if not first_prompt:
                         first_prompt = " ".join(content.split())[:110]
+            elif isinstance(content, list):
+                for block in content:
+                    if isinstance(block, dict) and block.get("type") == "text":
+                        mem_recall += str(block.get("text", "")).count("Recalled memories")
         elif rtype == "assistant":
-            if row.get("isSidechain"):
-                n_sidechain += 1
-            for block in msg.get("content") or []:
-                if isinstance(block, dict) and block.get("type") == "tool_use":
+            model = msg.get("model")
+            if model and "synthetic" not in str(model):
+                models[model] += 1
+            usage = msg.get("usage") or {}
+            tokens_out += usage.get("output_tokens", 0)
+            has_tool = has_text = False
+            for block in content or []:
+                if not isinstance(block, dict):
+                    continue
+                btype = block.get("type")
+                if btype == "tool_use":
+                    has_tool = True
+                    name = block.get("name", "")
+                    inp = block.get("input") or {}
+                    tools[name] += 1
+                    if name == "Skill" and inp.get("skill"):
+                        skills.append(str(inp["skill"]))
+                    if name == "Read" and isinstance(inp.get("file_path"), str):
+                        read_files.add(inp["file_path"])
+                    if name in WRITE_TOOLS and "/memory/" in str(inp.get("file_path", "")):
+                        mem_write += 1
                     event = _tool_event(ts, block)
                     if event:
                         events.append(event)
+                elif btype == "text":
+                    has_text = True
+            n_think += 1
+            if has_text and not has_tool:
+                n_reply += 1
+        elif rtype == "summary":
+            n_compact += 1
+
+    skill_names = sorted(set(skills))
     return {
         "phien": path.stem,
         "nguon": path.parent.name,
@@ -91,6 +160,21 @@ def extract_session(path: Path) -> dict:
         "cau_lenh_user": n_user,
         "mo_ta": first_prompt,
         "su_kien": events,
+        # trường sơ đồ (dashboard đọc)
+        "model": (models.most_common(1)[0][0] if models else "?").replace("claude-", ""),
+        "n_think": n_think,
+        "n_reply": n_reply,
+        "n_read": len(read_files),
+        "tools_top": tools.most_common(3),
+        "tools_total": sum(tools.values()),
+        "tools_khac": max(0, len(tools) - 3),
+        "mem_recall": mem_recall,
+        "mem_write": mem_write,
+        "skills_n": len(skill_names),
+        "skills": ", ".join(skill_names[:2]) + ("…" if len(skill_names) > 2 else ""),
+        "n_compact": n_compact,
+        "tokens_out": _fmt_tokens(tokens_out),
+        "phut": _minutes(first_ts, last_ts),
     }
 
 
