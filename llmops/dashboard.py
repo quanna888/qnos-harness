@@ -82,11 +82,15 @@ select:focus{border-color:var(--accent);outline:none}
 .hit:hover{opacity:.13}
 .hit.hot{opacity:.2}
 .dim{opacity:.42}
-.detail{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);
-        border-radius:8px;padding:13px 16px;margin-top:12px;min-height:92px;max-height:380px;overflow:auto}
-.detail .dh{font-size:15px;font-weight:600;margin-bottom:4px}
-.detail .dsub{font-size:11.5px;color:var(--ink3);font-weight:400}
-.detail .hint{color:var(--ink3);font-size:13px}
+#stage{display:flex;gap:16px;align-items:flex-start;margin-top:4px}
+#stage .frame{flex:1;min-width:0}
+#sidelog{width:452px;flex-shrink:0;position:sticky;top:12px;max-height:84vh;overflow:auto;
+   background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);
+   border-radius:12px;padding:15px 17px}
+#sidelog .dh{font-size:15px;font-weight:600;margin-bottom:4px}
+#sidelog .dsub{font-size:11.5px;color:var(--ink3);font-weight:400}
+#sidelog .hint{color:var(--ink3);font-size:13px}
+@media(max-width:1120px){#stage{flex-direction:column}#sidelog{width:100%;position:static;max-height:none}}
 .lg-list{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .lg{font-size:12px;font-family:var(--mono);color:var(--ink2);padding:5px 9px;background:var(--bg);
     border:1px solid var(--line);border-radius:6px;word-break:break-word;line-height:1.45}
@@ -581,7 +585,7 @@ function pick(k){
   const p = PARTS[k]; if (!p || !cur) return;
   picked = k;
   document.querySelectorAll(".hit").forEach(h => h.classList.toggle("hot", h.dataset.part === k));
-  document.getElementById("detail").innerHTML =
+  document.getElementById("sidelog").innerHTML =
     '<div class="dh">' + p.label + ' <span class="dsub">— log data của vùng · phiên ' + cur.id8 + '</span></div>' +
     logData(k, cur);
 }
@@ -600,8 +604,8 @@ if (ago){
   tick(); setInterval(tick, 15000);
 }
 // mục không phải file .md vault → copy đường dẫn (Chrome không cho mở file:// trực tiếp)
-const detailEl = document.getElementById("detail");
-if (detailEl) detailEl.addEventListener("click", e => {
+const sidelogEl = document.getElementById("sidelog");
+if (sidelogEl) sidelogEl.addEventListener("click", e => {
   const a = e.target.closest("a.lg"); if (!a) return;
   const cp = a.getAttribute("data-copy");
   if (cp){ e.preventDefault(); copyText(cp); toast("Đã copy đường dẫn: " + cp.split("/").pop()); }
@@ -684,7 +688,7 @@ def render(rows: list[dict]) -> str:
   <div class="tiles">{tiles}</div>
   <h2>Ba phép chấm — quyết định anh hùng</h2>
   {_splitbar(n_sach, n_phien - n_sach)}
-  <h2>Một phiên bóc vào sơ đồ — bấm ô bất kỳ để xem log data của vùng đó</h2>
+  <h2>Một phiên bóc vào sơ đồ — bấm ô bất kỳ, log của vùng hiện ở panel bên phải</h2>
   <div class="legend">
     <b><span class="sw" style="border-color:var(--red)"></span>Harness (máy Giám đốc)</b>
     <b><span class="sw" style="border-color:var(--orange)"></span>The Loop</b>
@@ -696,12 +700,13 @@ def render(rows: list[dict]) -> str:
     <select id="sess">{options}</select>
     <span class="sessmeta" id="sessmeta"></span>
   </div>
-  <div class="frame">{_svg_arch()}</div>
-  <div class="detail" id="detail"><span class="hint">Bấm một ô trong sơ đồ để xem log data thật của vùng đó
-  (câu lệnh · tool · reply · file đọc · vi phạm…) trong phiên đang chọn. Mục là file <code>.md</code> trong vault
-  → bấm <span class="arw">↗ Obsidian</span> mở thẳng note trong Obsidian; mục khác (transcript, json…)
-  → bấm <span class="arw">⧉ copy</span> chép đường dẫn. Định nghĩa từng phần ở side menu bên trái —
-  mục "Định nghĩa các phần".</span></div>
+  <div id="stage">
+    <div class="frame">{_svg_arch()}</div>
+    <aside id="sidelog"><span class="hint">Bấm một ô trong sơ đồ → log data thật của vùng đó
+    (câu lệnh · tool · reply · file đọc · vi phạm…) hiện ở đây. Mục là file <code>.md</code> trong vault
+    → bấm <span class="arw">↗ Obsidian</span> mở note; mục khác (transcript, json…)
+    → bấm <span class="arw">⧉ copy</span> chép đường dẫn. Định nghĩa từng phần ở side menu bên trái.</span></aside>
+  </div>
   <h2 id="viphampham">Vi phạm cần xem</h2>
   {viol_html}
   <div class="card"><span class="u">Cách đọc:</span>
