@@ -24,6 +24,24 @@ from llmops import checks
 from llmops.config import EA_D_PATH, EA_DIR_SEGMENT, LINTER
 
 
+def _is_wayfinder(fp: str) -> bool:
+    """File wayfinder (map / ticket) có frontmatter `wayfinder:` — khuôn riêng
+    (status open/closed, ngày, ghi vết quyết định là ĐẶC THÙ), nằm ngoài chuẩn văn bản (C)."""
+    try:
+        with open(fp, encoding="utf-8") as fh:
+            if fh.readline().strip() != "---":
+                return False
+            for _ in range(30):
+                line = fh.readline()
+                if not line or line.strip() == "---":
+                    return False
+                if line.startswith("wayfinder:"):
+                    return True
+    except OSError:
+        pass
+    return False
+
+
 def main() -> None:
     try:
         data = json.load(sys.stdin)
@@ -32,6 +50,8 @@ def main() -> None:
 
     fp = (data.get("tool_input") or {}).get("file_path", "")
     if not fp or not checks.lintable(fp) or not Path(fp).exists():
+        sys.exit(0)
+    if _is_wayfinder(fp):
         sys.exit(0)
 
     errors: list[str] = []
