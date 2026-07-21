@@ -25,13 +25,12 @@ from llmops.config import VAULT_ROOT
 
 REPO = Path(__file__).resolve().parents[1]
 HOOKS_DIR = REPO / "install" / "hooks"
-# Vault có HAI điểm vào phiên (mở từ gốc AI Brain hoặc từ QN OS — trùng 2 slug transcript
-# mà llmops/config.py quét); Claude Code chỉ đọc project settings của cwd → cài cả hai.
+# Điểm vào phiên chuẩn của vault = QN OS (Obsidian/Claudian và phiên terminal đều mở tại
+# đây; .claude ở gốc AI Brain đã giải thể). Claude Code chỉ đọc project settings của cwd.
 SETTINGS_TARGETS = [
-    VAULT_ROOT / ".claude" / "settings.json",
     VAULT_ROOT / "QN OS" / ".claude" / "settings.json",
 ]
-STATE = VAULT_ROOT / ".claude" / "qnos-harness.install-state.json"
+STATE = VAULT_ROOT / "QN OS" / ".claude" / "qnos-harness.install-state.json"
 
 # Manifest hook: (id hiển thị, sự kiện, matcher, file script, timeout giây).
 # File script cũng là MARKER gỡ bản cũ trong settings — mỗi script một tên duy nhất.
@@ -43,10 +42,11 @@ HOOK_MANIFEST = [
 ]
 
 # (nguồn ở harness, đích trong vault) — chỉ những file harness sở hữu
+CLAUDE_DIR = VAULT_ROOT / "QN OS" / ".claude"
 FILES = [
-    (REPO / "agents" / "ea-writer.md", VAULT_ROOT / ".claude" / "agents" / "ea-writer.md"),
+    (REPO / "agents" / "ea-writer.md", CLAUDE_DIR / "agents" / "ea-writer.md"),
     (REPO / "skills" / "sua-artifact-EA" / "SKILL.md",
-     VAULT_ROOT / ".claude" / "skills" / "sua-artifact-EA" / "SKILL.md"),
+     CLAUDE_DIR / "skills" / "sua-artifact-EA" / "SKILL.md"),
 ]
 
 
@@ -83,7 +83,7 @@ def _install_hooks(remove: bool) -> None:
 
 
 def _materialize_files(remove: bool) -> None:
-    skills_root = VAULT_ROOT / ".claude" / "skills"
+    skills_root = CLAUDE_DIR / "skills"
     for src, dst in FILES:
         if remove:
             if dst.exists():

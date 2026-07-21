@@ -162,16 +162,17 @@ def test_tong_kiem_tat_duoc_bang_bien_moi_truong(tmp_path):
 
 
 # ---- bộ cài: hook phải phủ MỌI điểm vào phiên của vault ---------------------
-# Ca hồi quy từ nghiệm thu Đợt 2: hook cài chỉ ở AI Brain/.claude nhưng phiên mở
-# từ cwd "QN OS" đọc QN OS/.claude → bộ hook không nổ. Bộ cài phải phủ cả hai.
+# Ca hồi quy từ nghiệm thu Đợt 2: hook cài ở một chỗ nhưng phiên mở từ cwd khác
+# không đọc settings đó → bộ hook không nổ. SETTINGS_TARGETS phải khớp điểm vào
+# phiên chuẩn hiện hành của vault: QN OS (.claude ở gốc AI Brain đã giải thể).
 
-def test_install_phu_du_hai_diem_vao_phien():
-    from install.install import SETTINGS_TARGETS
-    from llmops.config import TRANSCRIPT_DIRS
-    assert len(SETTINGS_TARGETS) == len(TRANSCRIPT_DIRS) == 2
-    endings = sorted(str(p) for p in SETTINGS_TARGETS)
-    assert endings[0].endswith("AI Brain/.claude/settings.json")
-    assert endings[1].endswith("AI Brain/QN OS/.claude/settings.json")
+def test_install_phu_diem_vao_phien():
+    from install.install import SETTINGS_TARGETS, STATE, FILES
+    assert [str(p) for p in SETTINGS_TARGETS] \
+        == ["$HOME/Projects/AI Brain/QN OS/.claude/settings.json"]
+    assert str(STATE).startswith("$HOME/Projects/AI Brain/QN OS/.claude/")
+    for _, dst in FILES:
+        assert "/QN OS/.claude/" in str(dst)
 
 
 # ---- lint-khi-ghi: cổng bật/tắt (thân kiểm đã có bộ đề riêng ở test_checks) --
