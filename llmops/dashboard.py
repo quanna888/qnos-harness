@@ -623,9 +623,11 @@ function timKiem(q){
   if(q.length<6){return null}
   const hits=[];
   S.forEach((s,si)=>s.luot.forEach((l,li)=>{
-    const noi=[['prompt',l.prompt]];
+    const noi=[['prompt',l.prompt],
+               ['file ghi',(l.ghi_abs&&l.ghi_abs.length?l.ghi_abs:l.ghi||[]).join(' \n ')]];
     (l.o.result||[]).forEach(r=>{noi.push(['+ '+r.n,r.moi]);noi.push(['− '+r.n,r.cu])});
-    (l.subs||[]).forEach(sb=>(sb.o.result||[]).forEach(r=>{noi.push(['sub + '+r.n,r.moi])}));
+    (l.subs||[]).forEach(sb=>{noi.push(['sub file ghi',(sb.o.result||[]).map(r=>r.n).join(' ')]);
+      (sb.o.result||[]).forEach(r=>{noi.push(['sub + '+r.n,r.moi])})});
     for(const [nhan,t] of noi){
       if(!t) continue;
       const tt=t.toLowerCase().replace(/\s+/g,' ');
