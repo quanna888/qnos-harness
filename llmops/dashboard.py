@@ -119,6 +119,20 @@ svg{width:1300px;height:900px;display:block}
 .tag{font-size:10px;padding:0 5px;border-radius:3px;background:var(--good-soft);color:var(--good)}
 .tag.b{background:var(--bad-soft);color:var(--bad)}
 .tag.w{background:var(--warn-soft);color:var(--warn)}
+.tag.nghi{background:var(--hero-soft);color:var(--hero)}
+.li.nghi{border-left:3px solid var(--hero)}
+.li.noi{border-left:3px solid var(--good)}
+.li.loi{border-color:var(--bad);background:var(--bad-soft)}
+.hgrp{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);
+  border-radius:6px;padding:7px 9px;margin-bottom:6px;cursor:pointer;color:var(--ink);font-size:12px}
+.hgrp:hover{border-color:var(--accent)}
+.hgrp .gh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.hgrp .gh b{font-size:12px}
+.hgrp .gh span{font-size:11px;color:var(--ink3)}
+.runs{margin:2px 0 10px;padding-left:10px;border-left:2px solid var(--line2)}
+.run{font-size:11px;color:var(--ink2);padding:3px 6px;border-bottom:1px dotted var(--line)}
+.run b{color:var(--ink3);font-weight:600}
+.run.loi{color:var(--bad)}
 .diff{font-family:var(--mono);font-size:10.5px;margin-top:4px}
 .diff .a{color:var(--good)}.diff .r{color:var(--bad)}
 .empty{color:var(--ink3);font-style:italic;font-size:12px}
@@ -277,9 +291,9 @@ DINH_NGHIA = [
         ("working", "Working Memory", "Ô gộp — tổng của User message + System prompt + Chat history, không giữ dữ liệu riêng.", "suy ra"),
     ]),
     ("The Loop", [
-        ("agent", "LLM agent", "Model nào chạy lượt, bao nhiêu bước suy nghĩ, bao nhiêu token vào/ra.", "message.model · thinking · usage"),
+        ("agent", "LLM agent", "Dòng thời gian xen kẽ SUY NGHĨ (khi transcript có ghi nội dung) và LỜI TRẢ LỜI của model; kèm model, số bước nghĩ, token vào/ra. Phiên nào Claude Code không ghi nội dung suy nghĩ thì nói thẳng, không bịa.", "thinking · text · message.model · usage"),
         ("tools", "Agentic Tools", "MỌI lần gọi tool trong lượt kèm tham số — một sự kiện đúng một nhà, ô khác chỉ suy ra từ đây. Subagent của lượt mở từ đây.", "khối tool_use"),
-        ("hooks", "Hooks", "Cơ chế cưỡng bức chạy xen giữa tool và kết quả — tách pre (trước khi gọi) / post (sau khi gọi) / stop (kết phiên); hiện cả lần hook báo lỗi.", "attachment hook_success · hookEvent"),
+        ("hooks", "Hooks", "Cơ chế cưỡng bức chạy xen giữa tool và kết quả — nhóm theo tên hook (số lần · script · thời gian trung bình), bấm xổ từng lần chạy kèm tool đích + mã thoát; lần bất thường (fail / stderr / exit khác 0) ghim lên đầu.", "attachment hook_success · hookEvent · durationMs · toolUseID"),
         ("result", "Result", "Kết quả lượt tạo ra: file đã ghi, đoạn cũ so đoạn mới.", "tool_use Edit/Write"),
         ("gate", "Retrieval Gate", "KHÔNG giữ log (Claude Code không có cổng tra cứu riêng — model tự quyết). Hiện chỉ số suy ra: luật tra-trước-viết đã nạp chưa, tra đủ chưa, thiếu gì.", "suy ra từ Agentic Tools + khối luật trong CLAUDE.md"),
     ]),
@@ -301,7 +315,7 @@ DINH_NGHIA = [
 JS = r"""
 const S = __DATA__;
 let sel = {s: S.length ? S.length - 1 : 0, l: null, sub: null};
-let box = null, defMode = false;
+let box = null, defMode = false, moHook = {}, hookKey = '';
 
 function esc(t){const d=document.createElement('div');d.textContent=t==null?'':t;return d.innerHTML}
 function k(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1000?Math.round(n/1000)+'k':''+n}
@@ -345,9 +359,10 @@ function veSoDo(){
   setT('t_model', c.model||'—');
   setT('t_think', c.think+' bước nghĩ · '+k(c.tok_in)+' vào / '+k(c.tok_out)+' ra');
   setT('t_result', (c.ghi?c.ghi.length:0)+' file ghi');
-  const hk=c.hooks||{pre:0,post:0,stop:0,fail:[]};
+  const hk=c.hooks||{pre:0,post:0,stop:0};
   setT('t_hpre','pre · '+hk.pre); setT('t_hpost','post · '+hk.post); setT('t_hstop','stop · '+hk.stop);
-  setT('t_hfail', hk.fail.length?(hk.fail.length+' lần hook báo lỗi'):'không lần nào chặn');
+  const nbt=(hk.bat_thuong||[]).length;
+  setT('t_hfail', nbt?(nbt+' lần bất thường'):'không lần nào bất thường');
   setT('t_gate', isSub?'chấm ở lượt cha':gateText(l));
   setT('t_proc',(o.proc?o.proc.length:0)+' skill');
   setT('t_sem',(o.sem?o.sem.length:0)+' mục');
@@ -391,11 +406,48 @@ function veSide(){
     +'<div class="li"><div class="c">'+esc(sel.sub!=null?c.mo_ta:l.prompt)+'</div></div>'
     +'<div class="empty">Bấm một ô trên sơ đồ để xem log của vùng đó.</div>';return}
   const o=c.o; let items=[], note='';
+  if(box==='agent'){
+    let h='<h3>LLM agent</h3><div class="sub">lượt '+l.stt+' — dòng thời gian suy nghĩ + lời trả lời</div>';
+    if(c.n_nghi_rong) h+='<div class="li"><div class="c" style="font-style:italic">'
+      +c.n_nghi_rong+' bước suy nghĩ — Claude Code KHÔNG ghi nội dung suy nghĩ vào bản ghi phiên này (chỉ lưu chữ ký).</div></div>';
+    const tl=o.agent||[];
+    if(!tl.length&&!c.n_nghi_rong) h+='<div class="empty">Lượt này không có suy nghĩ / lời trả lời nào.</div>';
+    h+=tl.map(t=>{const nghi=t.n==='suy nghĩ';
+      return '<div class="li '+(nghi?'nghi':'noi')+'"><div class="h"><span>'+esc(t.ts)+'</span>'
+       +'<span class="tag '+(nghi?'nghi':'')+'">'+esc(t.n)+'</span></div>'
+       +'<div class="c">'+esc(t.c)+'</div></div>'}).join('');
+    el.innerHTML=h; return;
+  }
+  if(box==='hooks'){
+    const hk=c.hooks||{nhom:[],bat_thuong:[]};
+    const key=sel.s+'/'+sel.l+'/'+sel.sub;
+    if(key!==hookKey){moHook={};hookKey=key}
+    let h='<h3>Hooks</h3><div class="sub">lượt '+l.stt+' · '+(hk.n||0)+' lần hook chạy · '
+      +(hk.nhom||[]).length+' hook</div>';
+    const bt=hk.bat_thuong||[];
+    if(bt.length){h+='<div class="sub" style="color:var(--bad)">BẤT THƯỜNG — '+bt.length+' lần:</div>'
+      +bt.map(r=>'<div class="li loi"><div class="h"><span>'+esc(r.ts)+'</span><b>'+esc(r.ten)+'</b>'
+        +(r.tool?'<span>tool: '+esc(r.tool)+'</span>':'')
+        +'<span class="tag b">'+(r.ev==='PostToolUseFailure'?'tool fail':'stderr / exit≠0')+'</span></div>'
+        +'<div class="c">'+esc(r.err||('exit '+r.exit))+'</div></div>').join('');
+    } else h+='<div class="empty">Không lần chạy nào bất thường trong lượt này.</div>';
+    h+='<div class="sub" style="margin-top:8px">Tất cả hook của lượt — bấm xổ từng lần chạy:</div>';
+    h+=(hk.nhom||[]).map((g,gi)=>{
+      let s='<button class="hgrp" data-g="'+gi+'"><div class="gh"><b>'+(moHook[gi]?'▾':'▸')+' '
+        +esc(g.ten)+'</b><span>× '+g.n+'</span><span>'+esc(g.script)+'</span><span>~'+g.ms_tb+'ms</span>'
+        +(g.n_bat_thuong?'<span class="tag b">'+g.n_bat_thuong+' bất thường</span>':'')+'</div></button>';
+      if(moHook[gi]) s+='<div class="runs">'+g.runs.map(r=>'<div class="run'+(r.bat_thuong?' loi':'')+'">'
+        +esc(r.ts)+' · <b>'+(r.tool?esc(r.tool):'—')+'</b> · exit '+esc(r.exit)+' · '+esc(r.ms)+'ms'
+        +(r.err?' · '+esc(r.err.slice(0,120)):'')+'</div>').join('')
+        +(g.cat?'<div class="run">… còn '+g.cat+' lần nữa (log đầy đủ trong transcript gốc)</div>':'')+'</div>';
+      return s}).join('');
+    el.innerHTML=h;
+    el.querySelectorAll('.hgrp').forEach(b=>b.onclick=()=>{
+      const g=+b.dataset.g;moHook[g]=!moHook[g];veSide()});
+    return;
+  }
   if(box==='tools') items=o.tools||[];
   else if(box==='result'){items=o.result||[]; note='Kết quả lượt tạo ra — file đã ghi, đoạn cũ so đoạn mới.'}
-  else if(box==='hooks'){const hk=c.hooks||{fail:[]};
-    note='pre '+hk.pre+' · post '+hk.post+' · stop '+hk.stop+'. Dưới đây là các lần hook BÁO LỖI:';
-    items=hk.fail}
   else if(box==='gate'){
     if(sel.sub!=null){note='Gate chấm ở lượt cha — subagent không chấm riêng.'}
     else{note='Ô này KHÔNG giữ log (luật gắn nhãn theo cơ chế). Kết luận suy ra từ Agentic Tools + khối luật tra-truoc-viet đã nạp ('+l.n_luat_ctx+' luật trong ngữ cảnh):';

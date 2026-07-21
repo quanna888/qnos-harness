@@ -36,8 +36,20 @@ from llmops.config import (
 _CMD_RE = re.compile(r"<command-name>/?([^<]+)</command-name>")
 
 # Trần số mục giữ lại mỗi ô (log đầy đủ vẫn nằm trong transcript gốc)
-CAP = {"tools": 250, "agent": 60, "sys": 20, "chat": 6, "proc": 20,
-       "sem": 30, "epi": 3, "result": 120, "hook_fail": 20}
+CAP = {"tools": 250, "agent": 90, "sys": 20, "chat": 6, "proc": 20,
+       "sem": 30, "epi": 3, "result": 120, "hook_run": 30, "hook_bat_thuong": 20}
+
+
+def _script_label(cmd: str) -> str:
+    """Nhãn gọn cho script hook: tên file, hoặc '(inline)' khi code nhét thẳng vào lệnh."""
+    c = (cmd or "").strip()
+    for inline in ("node -e", "python3 -c", "python -c", "sh -c", "bash -c"):
+        if c.startswith(inline):
+            return inline + " (inline)"
+    for tok in c.replace('"', " ").split():
+        if "/" in tok:
+            return tok.rsplit("/", 1)[-1]
+    return _t(c, 40)
 
 
 def _iter_rows(path: Path):
@@ -95,7 +107,10 @@ class _Quet:
     def __init__(self):
         self.o = {k: [] for k in ("sys", "chat", "proc", "sem", "epi",
                                   "tools", "agent", "result")}
-        self.hooks = {"pre": 0, "post": 0, "stop": 0, "fail": []}
+        self.hooks = {"pre": 0, "post": 0, "stop": 0}
+        self.hook_runs: list[dict] = []
+        self.tool_ten: dict = {}       # toolUseID → tên tool (hook trỏ về tool đích)
+        self.n_nghi_rong = 0           # bước suy nghĩ transcript không ghi nội dung
         self.tools_dem: Counter = Counter()
         self.model = self.entry = self.ver = self.perm = ""
         self.think = self.tok_in = self.tok_out = self.n_dong = 0
@@ -149,11 +164,18 @@ class _Quet:
                 self.hooks["pre"] += 1
             elif ev.startswith("PostToolUse"):
                 self.hooks["post"] += 1
-                if ev == "PostToolUseFailure" and len(self.hooks["fail"]) < CAP["hook_fail"]:
-                    self.hooks["fail"].append({"ts": ts, "n": a.get("hookName") or ev,
-                                               "c": _t(a.get("stdout") or a.get("stderr"), 200)})
             elif ev in ("Stop", "SessionStart"):
                 self.hooks["stop"] += 1
+            stderr = _t(a.get("stderr"), 300)
+            exit_code = a.get("exitCode")
+            self.hook_runs.append({
+                "ten": a.get("hookName") or ev, "ev": ev, "ts": ts,
+                "ms": a.get("durationMs") or 0, "exit": exit_code,
+                "err": stderr, "script": _script_label(a.get("command")),
+                "tool": self.tool_ten.get(a.get("toolUseID"), ""),
+                "bat_thuong": ev == "PostToolUseFailure" or bool(stderr)
+                              or exit_code not in (0, "0", None),
+            })
 
         md = row.get("compactMetadata")
         if md:
@@ -187,7 +209,15 @@ class _Quet:
             bt = b.get("type")
             if bt == "thinking":
                 self.think += 1
-                self.o["agent"].append({"ts": ts, "n": "suy nghĩ", "c": _t(b.get("thinking"), 500)})
+                nd = (b.get("thinking") or "").strip()
+                if nd:
+                    self.o["agent"].append({"ts": ts, "n": "suy nghĩ", "c": _t(nd, 700)})
+                else:
+                    self.n_nghi_rong += 1
+            elif bt == "text" and row.get("type") == "assistant":
+                nd = (b.get("text") or "").strip()
+                if nd:
+                    self.o["agent"].append({"ts": ts, "n": "trả lời", "c": _t(nd, 700)})
             elif bt == "tool_use":
                 self.quet_tool(ts, b)
 
@@ -195,6 +225,7 @@ class _Quet:
         name = b.get("name") or ""
         inp = b.get("input") or {}
         self.tools_dem[name] += 1
+        self.tool_ten[b.get("id")] = name
         fp = inp.get("file_path") or inp.get("path") or ""
         parts = []
         for key in ("file_path", "path", "pattern", "command", "skill", "prompt"):
@@ -223,9 +254,27 @@ class _Quet:
 
     def ket_qua(self) -> dict:
         o = {k: v[:CAP.get(k, 100)] for k, v in self.o.items()}
-        return {"o": o, "hooks": self.hooks, "tools_dem": self.tools_dem.most_common(),
+        nhom_map: dict[str, list] = {}
+        for h in self.hook_runs:
+            nhom_map.setdefault(h["ten"], []).append(h)
+        nhom = []
+        for ten, runs in nhom_map.items():
+            ms = [int(h["ms"] or 0) for h in runs]
+            nhom.append({"ten": ten, "n": len(runs), "script": runs[0]["script"],
+                         "ms_tb": round(sum(ms) / len(ms)) if ms else 0,
+                         "n_bat_thuong": sum(1 for h in runs if h["bat_thuong"]),
+                         "runs": runs[:CAP["hook_run"]],
+                         "cat": max(0, len(runs) - CAP["hook_run"])})
+        nhom.sort(key=lambda g: (-g["n_bat_thuong"], -g["n"]))
+        hooks = dict(self.hooks)
+        hooks["n"] = len(self.hook_runs)
+        hooks["nhom"] = nhom
+        hooks["bat_thuong"] = [h for h in self.hook_runs
+                               if h["bat_thuong"]][:CAP["hook_bat_thuong"]]
+        return {"o": o, "hooks": hooks, "tools_dem": self.tools_dem.most_common(),
                 "model": self.model.replace("claude-", ""), "entry": self.entry,
                 "ver": self.ver, "perm": self.perm, "think": self.think,
+                "n_nghi_rong": self.n_nghi_rong,
                 "tok_in": self.tok_in, "tok_out": self.tok_out,
                 "nen": self.nen, "n_dong": self.n_dong, "skills": self.skills}
 
