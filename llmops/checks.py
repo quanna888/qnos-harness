@@ -1,9 +1,11 @@
-"""Bộ chấm — phép kiểm máy chạy trên sự kiện thật của phiên.
+"""Bộ chấm — phép kiểm máy chạy trên sự kiện thật của MỘT LƯỢT.
 
-  1. bảo mật        — phiên có chạm `98 Ignore/` hay `credentials.json` không
-  2. format         — file (C) đã sửa có sạch lint máy không (lint_van_ban)
-  3. tra trước viết — sửa artifact EA mà không thấy tra artifact D / entity-names
-  4. mã EA (Đợt 2)  — mã hệ / bộ giải pháp trong file EA phải có thật trong artifact D (ea_lint)
+  1. bảo mật        — lượt có chạm `98 Ignore/` hay `credentials.json` không
+  2. format         — file (C) lượt đã sửa có sạch lint máy không (lint_van_ban)
+  3. tra trước viết — chấm theo LUẬT ĐÃ NẠP vào lượt (khối tra-truoc-viet trong
+                      CLAUDE.md, bóc từ vết qua llmops/luat) — phân biệt
+                      "vi phạm" với "luật chưa được nạp"
+  4. mã EA          — mã hệ / bộ giải pháp trong file EA phải có thật trong artifact D
 
 Phần lõi là hàm thuần (kiểm được bằng bộ đề trong evals/deterministic);
 phần chạy lint là lớp mỏng gọi subprocess, có cache theo file.
@@ -16,14 +18,13 @@ import sys
 from pathlib import Path
 
 from gates import ea_lint
+from llmops import luat
 from llmops.config import (
     EA_D_PATH,
     EA_DIR_SEGMENT,
     EXEMPT_SEGMENTS,
     LINTER,
-    READ_TOOLS,
     SENSITIVE_MARKERS,
-    TRA_SOURCES,
     WRITE_TOOLS,
 )
 
@@ -85,29 +86,33 @@ def written_files(events: list[dict]) -> list[str]:
     return seen
 
 
-def check_tra_truoc_viet(events: list[dict]) -> list[dict]:
-    """Trước lần ghi đầu tiên vào artifact EA phải có sự kiện tra nguồn
-    (artifact D hoặc entity-names) trong cùng phiên."""
-    tra_ok = False
-    for event in events:
-        text = (event.get("text") or "").lower()
-        if event.get("tool") in READ_TOOLS and any(src in text for src in TRA_SOURCES):
-            tra_ok = True
-        fp = event.get("file_path") or ""
-        if (
-            event.get("tool") in WRITE_TOOLS
-            and "/07 EA Artifacts/" in fp
-            and Path(fp).name.startswith("(C)")
-            and "/ADR/" not in fp
-        ):
-            if not tra_ok:
-                return [{
-                    "loai": "tra trước khi viết",
-                    "chi_tiet": "sửa artifact EA mà trước đó trong phiên không thấy tra artifact D / entity-names",
-                    "duong_dan": fp,
-                }]
-            return []
-    return []
+def check_tra_truoc_viet(writes: list[tuple[str, str]], skills: list[str],
+                         rules_ctx: list[dict],
+                         rules_sot: list[dict] | None = None) -> list[dict]:
+    """Chấm cổng tra-trước-viết của một lượt theo luật ĐÃ NẠP vào lượt đó.
+
+    writes = [(file ghi, chuỗi đã-tra tính đến trước lần ghi)] — xem luat.cham_gate;
+    rules_ctx = luật bóc từ ngữ cảnh của lượt (collector tích lũy);
+    rules_sot = luật hiện hành trong vault (mặc định tự đọc) — chỉ dùng để
+    phát hiện ca "luật chưa được nạp" (lỗi vùng System prompt).
+    """
+    if rules_sot is None:
+        rules_sot = luat.rules_hien_hanh()
+    violations = []
+    for g in luat.cham_gate(writes, skills, rules_ctx, rules_sot):
+        if g["verdict"] == "vi_pham":
+            violations.append({
+                "loai": "tra trước khi viết",
+                "chi_tiet": f"ghi vào «{g['target']}» mà thiếu tra: " + " · ".join(g["thieu"]),
+                "duong_dan": g["file"],
+            })
+        elif g["verdict"] == "chua_nap":
+            violations.append({
+                "loai": "luật chưa nạp",
+                "chi_tiet": f"luật «{g['target']}» đang hiện hành trong vault nhưng không nằm trong ngữ cảnh lượt",
+                "duong_dan": g["file"],
+            })
+    return violations
 
 
 def run_lint(file_path: str, cache: dict[str, dict]) -> dict | None:
@@ -179,13 +184,18 @@ def check_ea(events: list[dict]) -> list[dict]:
     return violations
 
 
-def annotate(record: dict, lint_cache: dict[str, dict]) -> None:
-    """Gắn kết quả chấm vào bản ghi phiên (sửa tại chỗ bản ghi vừa đúc)."""
-    events = record["su_kien"]
-    record["file_da_ghi"] = written_files(events)
+def annotate_luot(record: dict, events: list[dict],
+                  writes: list[tuple[str, str]], rules_ctx: list[dict],
+                  lint_cache: dict[str, dict]) -> None:
+    """Gắn kết quả 4 phép chấm vào bản ghi MỘT LƯỢT (sửa tại chỗ).
+
+    events = sự kiện tool của lượt (kể cả subagent);
+    writes = [(file ghi, chuỗi đã-tra trước lần ghi)];
+    rules_ctx = luật đã nạp vào ngữ cảnh tính đến hết lượt.
+    """
     record["vi_pham"] = (
         check_bao_mat(events)
         + check_format(events, lint_cache)
-        + check_tra_truoc_viet(events)
+        + check_tra_truoc_viet(writes, record.get("skills", []), rules_ctx)
         + check_ea(events)
     )

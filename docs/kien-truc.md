@@ -4,47 +4,49 @@ Tài liệu này ghi cách hiện thực; quyết định thiết kế (intent 8
 
 ## Nguồn dữ liệu của LLMops
 
-- **Transcript JSONL của Claude Code** (`~/.claude/projects/<slug dự án>/*.jsonl`): mỗi phiên một file, mỗi dòng một sự kiện (message, tool_use, tool_result). Đây là sự kiện máy ghi — không phải model tự khai.
-- Hai slug đang quét: `-Users-nguyenquan-Projects-AI-Brain` và `-Users-nguyenquan-Projects-AI-Brain-QN-OS` (khai ở `llmops/config.py`).
-- Đợt 2 sẽ bổ sung nguồn thứ hai: sự kiện hook (PreToolUse/PostToolUse/Stop) do chính harness cài — vừa ép luật vừa phát vết giàu hơn.
+- **Transcript JSONL của Claude Code** (`~/.claude/projects/<slug dự án>/*.jsonl`): mỗi phiên một file, mỗi dòng một sự kiện — máy ghi, không phải model tự khai. Hai slug đang quét khai ở `llmops/config.py`.
+- **Thư mục con của phiên** `<phiên>/subagents/`: mỗi subagent một cặp `agent-*.jsonl` + `agent-*.meta.json`; nối với lượt cha qua `toolUseId`.
+- Các trường giàu tín hiệu đã dùng: `entrypoint`/`version`/`permissionMode` (cửa vào) · attachment `nested_memory` (CLAUDE.md nạp giữa phiên, kèm toàn văn) · `compactMetadata` + `isCompactSummary` (nén ngữ cảnh: token vứt + bản tóm tắt) · attachment `hook_success`/`async_hook_response` với `hookEvent` (pre/post/stop, cả `PostToolUseFailure`) · `attributionSkill` + attachment `invoked_skills` (skill chạy trong lượt).
 
-## Đường ống v0
+## Đơn vị vết = LƯỢT
+
+Một lượt = một lần Giám đốc gõ lệnh, tới khi Claude dừng lại chờ. Ranh giới cắt theo dòng `type=user` không meta / không sidechain / nội dung là chuỗi người gõ. Subagent nhúng làm bản ghi con của lượt; reads/writes/skill của subagent gộp vào lượt cha khi chấm.
+
+## Luật tra-trước-viết — sống ở vault, không sống ở config
+
+- Luật khai thành bảng kẹp giữa cặp dấu `<!-- tra-truoc-viet:start/end -->` trong CLAUDE.md của vault (`QN OS/CLAUDE.md` = luật chung; CLAUDE.md vùng nào giữ luật vùng đó, vd `07 EA Artifacts/CLAUDE.md`). Một file hai độc giả: người đọc thấy bảng thường, máy bóc theo cặp dấu.
+- Quy ước ô nguồn: mỗi token backtick là một điều kiện AND · `HOẶC` tách phương án · `skill:tên` = lượt chạy skill đó tính là đã nạp chuẩn.
+- `llmops/luat.py` bóc luật từ HAI phía: (a) ngữ cảnh thật của lượt (khối claudeMd đầu phiên + `nested_memory`, tích lũy cả phiên) và (b) vault hiện hành. Từ đó verdict 3 trạng thái: **đạt** · **vi phạm** (luật nạp mà tra thiếu — lỗi vùng LLM agent) · **luật chưa nạp** (luật hiện hành nhưng không vào ngữ cảnh — lỗi vùng System prompt, sửa cấu hình nạp chứ không sửa model). "Tra" tính đến TRƯỚC lần ghi đầu vào mỗi (file × luật); tra sau khi viết không tính.
+
+## Đường ống
 
 ```
-collector.py  đọc transcript MỘT LẦN → mỗi phiên sinh cả hai:
-              · trường CHẤM: sự kiện gọn {ts, tool, text, file_path} + file đã ghi
-              · trường SƠ ĐỒ: model · tool hay dùng · lượt suy nghĩ · bộ nhớ nạp · skill…
-checks.py     chấm 4 phép: bảo mật · format (gọi lint_van_ban) · tra-trước-viết
-              · mã EA (gọi gates/ea_lint — mã hệ/bộ giải pháp phải có trong artifact D)
-              → traces/luot-viec.jsonl (mỗi dòng một phiên, có đủ hai nhóm trường)
-dashboard.py  → dashboard/index.html (tự chứa, mở local)
+collector.py  đọc transcript + subagents MỘT LẦN → traces/luot-viec.jsonl
+              (mỗi dòng MỘT LƯỢT: dữ liệu từng ô sơ đồ + hooks + nén ngữ cảnh
+               + luật đã nạp + gate verdict + 4 phép chấm + subagent nhúng)
+checks.py     4 phép chấm mức lượt: bảo mật · format (lint_van_ban) ·
+              tra-trước-viết (qua luat.py) · mã EA (gates/ea_lint theo artifact D)
+dashboard.py  → dashboard/index.html (tự chứa, mở local, make serve → :9831)
 ```
 
-## Dashboard — sơ đồ vẽ tay bóc log
+## Dashboard — bàn khám nghiệm theo lượt
 
-Tab chính "Tổng quan" là sơ đồ VẼ TAY chép bố cục + phong cách từ `qnos-agent/docs/architecture.html` (khung đỏ Harness · cam Loop · xanh LLM Ops · tím hero · chữ Comic Sans · nét giấy nhàu). Tên phần giữ tiếng Anh (Working Memory, Retrieval Gate, Trace…) — thuật ngữ phổ biến, dễ hiểu hơn dịch. Mỗi `<text>` có `id` là chỗ JS đổ số của phiên đang chọn ở bộ chọn phiên đầu trang.
+- **Mục đích:** Giám đốc cầm một lỗi, lần ngược ra lượt gây lỗi, khoanh vùng nguyên nhân trên sơ đồ để chọn giải pháp đúng vùng.
+- **Cửa chính:** ô tìm trên thanh đầu — dán câu văn sai, máy quét nội dung các lần Edit/Write của mọi lượt đã gom (kể cả trong subagent) → bấm kết quả nhảy thẳng vào lượt.
+- **Điều hướng ba tầng:** nav phiên → dải lượt ngang (vạch xanh = có ghi file · đỏ = có cờ) → sơ đồ đổ số của MỘT lượt đang chọn; bấm subagent trong ô Agentic Tools thì sơ đồ đổi chủ thể (breadcrumb + nút quay ra).
+- **Sơ đồ:** bản vẽ tọa độ tĩnh 1300×900, giữ bố cục ba khung (đỏ Harness · cam Loop · xanh LLM Ops). Khác bản phiên cũ: thêm ô **Hooks** (pre/post/stop + lần báo lỗi) trong khung Loop · **Reply đổi thành Result** (file ghi, đoạn cũ so đoạn mới) · Gateway chỉ nói cửa vào (`entrypoint · version · permissionMode`) · Deterministic = 4 phép chấm. Tên ô cố định, số liệu đứng SAU tên.
+- **Luật gắn nhãn (đã chốt):** theo CƠ CHẾ — mỗi sự kiện đúng một nhà (mọi tool call ở Agentic Tools); ô vay mượn không giữ log, chỉ hiện chỉ số suy ra (Retrieval Gate = verdict của luat.py). LLM-as-judge · Gate · Release vẽ mờ "chưa lắp" (Đợt 2–3).
 
-Ánh xạ phần sơ đồ ↔ số bóc từ log:
-- Gateway = số câu lệnh · Ephemeral Run = User message / Chat history · Working Memory = mục nạp + file đọc.
-- LLM agent = model thật + lượt suy nghĩ · Agentic Tools = 3 tool nhiều nhất + tổng · Reply = số lần trả lời.
-- Retrieval Gate (hero) map thành **cổng nạp bộ nhớ thật của Claude Code**: memory được nhắc + skill tự kích hoạt (Claude Code không có cổng model-rẻ như qnos).
-- 3 kho nhớ: Procedural (tên skill) · Semantic (nhắc / ghi mới) · Episodic (compact/summary) · trụ transcript = số sự kiện.
-- LLM Ops: Trace + Deterministic (số vi phạm) + Observe (tokens · thời lượng · vi phạm) hiện số thật; LLM-as-judge · Gate · Release vẽ MỜ + nhãn "chưa lắp" (Đợt 3).
+## Giới hạn hiện tại — biết mà không giấu
 
-Đã bỏ theo chỉ đạo so với bản gốc: 3 tool ví dụ · cửa Voice/Telegram/Web · nhánh Consolidation + Summarizer · hero cards + footer · cost (chạy subscription).
-
-## Giới hạn v0 — biết mà không giấu
-
-- "Lượt việc" v0 = một phiên; chưa cắt phiên dài thành từng lượt lệnh riêng.
-- Phép chấm "tra trước khi viết" là heuristic theo thứ tự sự kiện trong phiên — phát hiện, không phán quyết; người xem dashboard kết luận.
-- Phép chấm format lint TRẠNG THÁI HIỆN TẠI của file (không phải trạng thái lúc phiên kết thúc) — file đã được phiên sau sửa sạch thì không còn tính lỗi.
+- Phiên trước ngày khối luật vào vault chấm ra "luật chưa nạp" (đúng sự thật lịch sử), không ra "vi phạm".
+- Phép format lint TRẠNG THÁI HIỆN TẠI của file — file đã được phiên sau sửa sạch thì không còn tính lỗi.
 - Vi phạm bảo mật chỉ khoanh vùng; Giám đốc chỉ định trực tiếp là ngoại lệ hợp lệ mà máy không phân biệt được.
-- Chip System prompt không kèm số: transcript không ghi danh sách CLAUDE.md được nạp — không bịa.
-- "memory tự nhắc" thường 0 vì memory chủ yếu vào từ đầu phiên qua MEMORY.md, ít khi nhắc giữa chừng.
-- Thời lượng là giờ-treo-máy: phiên để qua đêm hiện "X giờ (phiên kéo dài)".
+- Log mỗi ô có trần số mục (khai ở `collector.CAP`) — log đầy đủ vẫn nằm trong transcript gốc.
+- Tra cứu của subagent gộp vào cuối chuỗi reads của lượt cha tại điểm gọi — đủ đúng cho chấm "trước/sau", chưa xếp xen kẽ tuyệt đối khi nhiều agent chạy song song.
 
 ## Quy ước code
 
 - Python thuần stdlib, không thư viện ngoài; hàm chấm là hàm thuần để bộ đề trong `evals/deterministic/` kiểm được.
-- Đường dẫn/hằng số chỉ khai ở `llmops/config.py`.
+- Đường dẫn/hằng số chỉ khai ở `llmops/config.py`; riêng LUẬT không khai ở config — luật sống trong CLAUDE.md vault.
 - Nhãn hiển thị trên dashboard bằng tiếng Việt đầy đủ, không mã tự chế.

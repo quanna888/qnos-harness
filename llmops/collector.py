@@ -1,11 +1,14 @@
-"""Bộ gom vết — đọc bản ghi phiên Claude Code, đúc thành vết theo lượt việc.
+"""Bộ gom vết — đọc bản ghi phiên Claude Code, đúc thành vết theo LƯỢT.
 
-Nguồn: transcript JSONL mà Claude Code tự ghi cho mỗi phiên (mọi tool call,
-mọi file đọc/ghi đều nằm trong đó — sự kiện thật, không phải model tự khai).
-Một lần quét sinh cả hai thứ:
-  - trường CHẤM cho llmops.checks (danh sách sự kiện + file đã ghi);
-  - trường SƠ ĐỒ cho dashboard (model · tool hay dùng · số lượt · bộ nhớ nạp…).
-Đầu ra: traces/luot-viec.jsonl — mỗi dòng một phiên.
+Một lượt = một lần Giám đốc gõ lệnh, tới khi Claude dừng lại chờ. Mỗi lượt
+thành MỘT dòng trong traces/luot-viec.jsonl, chứa:
+  - dữ liệu đổ vào từng ô của sơ đồ (System prompt · Chat history · Tools ·
+    Hooks · Result · ba trụ bộ nhớ …) — luật gắn nhãn: theo cơ chế, mỗi sự
+    kiện đúng một nhà;
+  - luật tra-trước-viết ĐÃ NẠP vào ngữ cảnh tính đến lượt đó (bóc từ chính
+    vết — CLAUDE.md đầu phiên + nested_memory), để máy chấm phân biệt
+    "vi phạm" với "luật chưa nạp";
+  - subagent của lượt nhúng làm bản ghi con (đọc từ <phiên>/subagents/).
 
 Chạy: python3 -m llmops.collector [--days 7]
 """
@@ -13,14 +16,14 @@ Chạy: python3 -m llmops.collector [--days 7]
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import re
 import time
 from collections import Counter
-from datetime import datetime
 from pathlib import Path
 
-from llmops import checks
+from llmops import checks, luat
 from llmops.config import (
     DEFAULT_DAYS,
     SKIP_CMDS,
@@ -32,12 +35,16 @@ from llmops.config import (
 
 _CMD_RE = re.compile(r"<command-name>/?([^<]+)</command-name>")
 
+# Trần số mục giữ lại mỗi ô (log đầy đủ vẫn nằm trong transcript gốc)
+CAP = {"tools": 250, "agent": 60, "sys": 20, "chat": 6, "proc": 20,
+       "sem": 30, "epi": 3, "result": 120, "hook_fail": 20}
 
-def _iter_lines(path: Path):
+
+def _iter_rows(path: Path):
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.strip()
-            if not line:
+            if not line or line[0] != "{":
                 continue
             try:
                 yield json.loads(line)
@@ -45,203 +52,264 @@ def _iter_lines(path: Path):
                 continue
 
 
-def _tool_event(ts: str, block: dict) -> dict | None:
-    """Một tool call trong transcript → một sự kiện gọn cho bộ chấm."""
-    name = block.get("name") or ""
-    inp = block.get("input") or {}
-    if not name:
-        return None
-    parts = []
-    for key in ("file_path", "path", "pattern", "command", "skill", "notebook_path"):
-        val = inp.get(key)
-        if isinstance(val, str) and val:
-            parts.append(val)
-    event = {"ts": ts, "tool": name, "text": " | ".join(parts)}
-    if name in WRITE_TOOLS and isinstance(inp.get("file_path"), str):
-        event["file_path"] = inp["file_path"]
-    return event
+def _t(s, n=300) -> str:
+    return " ".join(str(s or "").split())[:n]
 
 
-def _fmt_tokens(n: int) -> str:
-    if n >= 1_000_000:
-        return f"{n / 1_000_000:.1f}M"
-    if n >= 1_000:
-        return f"{n / 1_000:.0f}k"
-    return str(n)
+def _blocks(row: dict) -> list[dict]:
+    c = (row.get("message") or {}).get("content")
+    return [b for b in c if isinstance(b, dict)] if isinstance(c, list) else []
 
 
-def _minutes(first_ts: str | None, last_ts: str | None) -> int:
-    try:
-        t0 = datetime.fromisoformat((first_ts or "").replace("Z", "+00:00"))
-        t1 = datetime.fromisoformat((last_ts or "").replace("Z", "+00:00"))
-        return max(0, int((t1 - t0).total_seconds() // 60))
-    except ValueError:
-        return 0
+def _is_prompt(row: dict) -> bool:
+    """Mốc cắt lượt: một câu Giám đốc thật sự gõ."""
+    if row.get("type") != "user" or row.get("isMeta") or row.get("isSidechain"):
+        return False
+    c = (row.get("message") or {}).get("content")
+    if not isinstance(c, str) or not c.strip():
+        return False
+    return not c.strip().startswith(("<", "Caveat:"))
 
 
-def extract_session(path: Path) -> dict:
-    """Một file transcript → bản ghi phiên: meta + sự kiện tool + trường sơ đồ."""
-    events: list[dict] = []
-    first_ts = last_ts = None
-    first_prompt = ""
-    n_user = n_think = n_reply = n_compact = 0
-    mem_recall = mem_write = 0
-    tokens_out = 0
-    models: Counter = Counter()
-    tools: Counter = Counter()
-    skills: list[str] = []
-    read_files: set[str] = set()
-    prompts: list[str] = []   # log data: câu lệnh Giám đốc gõ
-    replies: list[str] = []   # log data: dòng đầu mỗi lần trả lời
-    tools_detail: list[dict] = []  # log data: {t: tool, x: nhãn, p: đường dẫn file để trỏ tới}
-
-    for row in _iter_lines(path):
-        ts = row.get("timestamp") or ""
-        if ts:
-            first_ts = first_ts or ts
-            last_ts = ts
-        rtype = row.get("type")
-        msg = row.get("message") or {}
-        content = msg.get("content")
-
-        if rtype == "user":
-            if isinstance(content, str):
-                if content.startswith("<") or "Caveat:" in content:
-                    mem_recall += content.count("Recalled memories")
-                    n_compact += content.count("Compacted")
-                    for cmd in _CMD_RE.findall(content):
-                        if cmd.strip() not in SKIP_CMDS:
-                            skills.append(cmd.strip())
-                else:
-                    n_user += 1
-                    mem_recall += content.count("Recalled memories")
-                    clean = " ".join(content.split())
-                    if not first_prompt:
-                        first_prompt = clean[:110]
-                    if len(prompts) < 40:
-                        prompts.append(clean[:160])
-            elif isinstance(content, list):
-                for block in content:
-                    if isinstance(block, dict) and block.get("type") == "text":
-                        mem_recall += str(block.get("text", "")).count("Recalled memories")
-        elif rtype == "assistant":
-            model = msg.get("model")
-            if model and "synthetic" not in str(model):
-                models[model] += 1
-            usage = msg.get("usage") or {}
-            tokens_out += usage.get("output_tokens", 0)
-            has_tool = has_text = False
-            first_text = ""
-            for block in content or []:
-                if not isinstance(block, dict):
-                    continue
-                btype = block.get("type")
-                if btype == "tool_use":
-                    has_tool = True
-                    name = block.get("name", "")
-                    inp = block.get("input") or {}
-                    tools[name] += 1
-                    if name == "Skill" and inp.get("skill"):
-                        skills.append(str(inp["skill"]))
-                    if name == "Read" and isinstance(inp.get("file_path"), str):
-                        read_files.add(inp["file_path"])
-                    if name in WRITE_TOOLS and "/memory/" in str(inp.get("file_path", "")):
-                        mem_write += 1
-                    if len(tools_detail) < 60:
-                        fp = next((inp[k] for k in ("file_path", "notebook_path", "path")
-                                   if isinstance(inp.get(k), str)), "")
-                        label = fp or str(inp.get("command") or inp.get("pattern") or inp.get("skill") or "")
-                        tools_detail.append({"t": name, "x": label[:130], "p": fp})
-                    event = _tool_event(ts, block)
-                    if event:
-                        events.append(event)
-                elif btype == "text":
-                    has_text = True
-                    first_text = first_text or str(block.get("text", ""))
-            n_think += 1
-            if has_text and not has_tool:
-                n_reply += 1
-                line = first_text.strip().split("\n", 1)[0][:160]
-                if line and len(replies) < 30:
-                    replies.append(line)
-        elif rtype == "summary":
-            n_compact += 1
-
-    skill_names = sorted(set(skills))
-    # log data từng vùng — bấm ô trên dashboard xem danh sách + trỏ tới file thật.
-    # Lưu đường dẫn ĐẦY ĐỦ (không cắt basename) để dashboard tạo link file://.
-    reads_list = [e["text"].split(" | ")[0]
-                  for e in events if e["tool"] == "Read" and e.get("text")][:40]
-    mem_files = [e["file_path"] for e in events
-                 if e.get("file_path") and "/memory/" in e["file_path"]][:30]
-    return {
-        "phien": path.stem,
-        "nguon": path.parent.name,
-        "log_path": str(path),
-        "bat_dau": first_ts,
-        "ket_thuc": last_ts,
-        "cau_lenh_user": n_user,
-        "mo_ta": first_prompt,
-        "su_kien": events,
-        # trường sơ đồ (dashboard đọc)
-        "model": (models.most_common(1)[0][0] if models else "?").replace("claude-", ""),
-        "n_think": n_think,
-        "n_reply": n_reply,
-        "n_read": len(read_files),
-        "tools_top": tools.most_common(3),
-        "tools_total": sum(tools.values()),
-        "tools_khac": max(0, len(tools) - 3),
-        "mem_recall": mem_recall,
-        "mem_write": mem_write,
-        "skills_n": len(skill_names),
-        "skills": ", ".join(skill_names[:2]) + ("…" if len(skill_names) > 2 else ""),
-        "n_compact": n_compact,
-        "tokens_out": _fmt_tokens(tokens_out),
-        "phut": _minutes(first_ts, last_ts),
-        # log data chi tiết (bấm ô để xem + trỏ tới file)
-        "chi_tiet": {
-            "prompts": prompts, "tools": tools_detail, "replies": replies,
-            "reads": reads_list, "skills": skill_names, "mem_files": mem_files,
-        },
-    }
-
-
-def collect(days: int = DEFAULT_DAYS) -> list[dict]:
-    """Gom mọi phiên có hoạt động trong `days` ngày gần nhất, kèm kết quả chấm."""
-    cutoff = time.time() - days * 86400
-    records: list[dict] = []
-    lint_cache: dict[str, dict] = {}
-    for tdir in TRANSCRIPT_DIRS:
-        if not tdir.is_dir():
+def _sub_meta(session_path: Path) -> dict:
+    """toolUseId → {file, loai, mo_ta} từ <phiên>/subagents/*.meta.json."""
+    out = {}
+    sub_dir = session_path.parent / session_path.stem / "subagents"
+    for mp in glob.glob(str(sub_dir / "*.meta.json")):
+        try:
+            d = json.load(open(mp, encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
             continue
-        for path in sorted(tdir.glob("*.jsonl")):
-            if path.stat().st_mtime < cutoff:
+        out[d.get("toolUseId")] = {
+            "file": Path(mp[: -len(".meta.json")] + ".jsonl"),
+            "loai": d.get("agentType") or "agent",
+            "mo_ta": d.get("description") or "",
+        }
+    return out
+
+
+class _Quet:
+    """Quét một dãy dòng bản ghi thành dữ liệu lượt (dùng cho cả lượt cha
+    lẫn subagent). Giữ reads theo THỨ TỰ để chấm được chữ "trước"."""
+
+    def __init__(self):
+        self.o = {k: [] for k in ("sys", "chat", "proc", "sem", "epi",
+                                  "tools", "agent", "result")}
+        self.hooks = {"pre": 0, "post": 0, "stop": 0, "fail": []}
+        self.tools_dem: Counter = Counter()
+        self.model = self.entry = self.ver = self.perm = ""
+        self.think = self.tok_in = self.tok_out = self.n_dong = 0
+        self.nen = None
+        self.reads: list[str] = []               # chuỗi tra cứu, đúng thứ tự
+        self.writes: list[tuple[str, int]] = []  # (đường dẫn, số reads lúc ghi)
+        self.skills: list[str] = []
+        self.events: list[dict] = []             # sự kiện tool cho các phép chấm
+        self.luat_texts: list[str] = []          # văn bản chứa khối luật mới nạp
+        self.sub_calls: list[str] = []           # toolUseId theo thứ tự gặp
+
+    def them_skill(self, name: str):
+        name = (name or "").strip()
+        if name and name not in SKIP_CMDS and name not in self.skills:
+            self.skills.append(name)
+
+    def quet_dong(self, row: dict) -> None:
+        self.n_dong += 1
+        ts = (row.get("timestamp") or "")[11:19]
+        self.entry = self.entry or row.get("entrypoint") or ""
+        self.ver = self.ver or row.get("version") or ""
+        self.perm = self.perm or row.get("permissionMode") or ""
+        if row.get("attributionSkill"):
+            self.them_skill(row["attributionSkill"])
+            self.o["proc"].append({"ts": ts, "n": "skill " + row["attributionSkill"], "c": ""})
+
+        a = row.get("attachment") or {}
+        at = a.get("type")
+        if at == "nested_memory":
+            noi_dung = a.get("content") or {}
+            text = noi_dung.get("content") if isinstance(noi_dung, dict) else ""
+            self.o["sys"].append({"ts": ts, "n": "luật nạp vào",
+                                  "c": a.get("displayPath") or a.get("path") or ""})
+            if isinstance(text, str) and text:
+                self.luat_texts.append(text)
+        elif at == "hook_additional_context":
+            txt = a.get("content")
+            txt = " ".join(txt) if isinstance(txt, list) else str(txt or "")
+            if "Previous session" in txt:
+                self.o["epi"].append({"ts": ts, "n": "tóm tắt phiên trước", "c": _t(txt, 900)})
+        elif at == "invoked_skills":
+            for s in (a.get("skills") or []):
+                self.them_skill(str(s.get("name")))
+                self.o["proc"].append({"ts": ts, "n": "skill " + str(s.get("name")), "c": ""})
+        elif at == "compact_file_reference":
+            self.o["chat"].append({"ts": ts, "n": "file giữ lại qua lần nén",
+                                   "c": a.get("displayPath") or ""})
+        elif at in ("hook_success", "async_hook_response"):
+            ev = a.get("hookEvent") or ""
+            if ev.startswith("PreToolUse"):
+                self.hooks["pre"] += 1
+            elif ev.startswith("PostToolUse"):
+                self.hooks["post"] += 1
+                if ev == "PostToolUseFailure" and len(self.hooks["fail"]) < CAP["hook_fail"]:
+                    self.hooks["fail"].append({"ts": ts, "n": a.get("hookName") or ev,
+                                               "c": _t(a.get("stdout") or a.get("stderr"), 200)})
+            elif ev in ("Stop", "SessionStart"):
+                self.hooks["stop"] += 1
+
+        md = row.get("compactMetadata")
+        if md:
+            self.nen = {"truoc": md.get("preTokens", 0), "sau": md.get("postTokens", 0),
+                        "vut": md.get("cumulativeDroppedTokens", 0), "boi": md.get("trigger", "")}
+        if row.get("isCompactSummary"):
+            c = (row.get("message") or {}).get("content")
+            txt = c if isinstance(c, str) else " ".join(b.get("text", "") for b in _blocks(row))
+            if txt:
+                self.o["chat"].append({"ts": ts, "n": "BẢN TÓM TẮT thay cho ngữ cảnh cũ",
+                                       "c": _t(txt, 2500)})
+
+        m = row.get("message") or {}
+        c = m.get("content")
+        if row.get("type") == "user" and isinstance(c, str) and c.strip().startswith("<"):
+            if luat.MARK_START in c:
+                self.luat_texts.append(c)
+            if "Recalled memories" in c or "MEMORY.md" in c:
+                self.o["sem"].append({"ts": ts, "n": "bộ nhớ nạp vào", "c": _t(c, 700)})
+            for cmd in _CMD_RE.findall(c):
+                self.them_skill(cmd)
+        if row.get("type") == "assistant":
+            self.model = self.model or (m.get("model") or "")
+            u = m.get("usage") or {}
+            self.tok_in += u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0)
+            self.tok_out += u.get("output_tokens", 0)
+
+        for b in _blocks(row):
+            bt = b.get("type")
+            if bt == "thinking":
+                self.think += 1
+                self.o["agent"].append({"ts": ts, "n": "suy nghĩ", "c": _t(b.get("thinking"), 500)})
+            elif bt == "tool_use":
+                self.quet_tool(ts, b)
+
+    def quet_tool(self, ts: str, b: dict) -> None:
+        name = b.get("name") or ""
+        inp = b.get("input") or {}
+        self.tools_dem[name] += 1
+        fp = inp.get("file_path") or inp.get("path") or ""
+        parts = []
+        for key in ("file_path", "path", "pattern", "command", "skill", "prompt"):
+            val = inp.get(key)
+            if isinstance(val, str) and val:
+                parts.append(val)
+        text = " | ".join(parts)
+        event = {"ts": ts, "tool": name, "text": text}
+        if name in WRITE_TOOLS and fp:
+            event["file_path"] = fp
+        self.events.append(event)
+        self.o["tools"].append({"ts": ts, "n": name, "c": _t(fp or text, 200)})
+        if name == "Skill":
+            self.them_skill(inp.get("skill") or "")
+        if name in ("Agent", "Task"):
+            self.sub_calls.append(b.get("id"))
+        if name in WRITE_TOOLS and fp:
+            self.writes.append((fp, len(self.reads)))
+            self.o["result"].append({"ts": ts, "n": fp.rsplit("/", 1)[-1], "c": fp,
+                                     "cu": _t(inp.get("old_string"), 600),
+                                     "moi": _t(inp.get("new_string") or inp.get("content"), 800)})
+            if "/memory/" in fp:
+                self.o["sem"].append({"ts": ts, "n": "ghi bộ nhớ", "c": fp.rsplit("/", 1)[-1]})
+        elif text:
+            self.reads.append(text)
+
+    def ket_qua(self) -> dict:
+        o = {k: v[:CAP.get(k, 100)] for k, v in self.o.items()}
+        return {"o": o, "hooks": self.hooks, "tools_dem": self.tools_dem.most_common(),
+                "model": self.model.replace("claude-", ""), "entry": self.entry,
+                "ver": self.ver, "perm": self.perm, "think": self.think,
+                "tok_in": self.tok_in, "tok_out": self.tok_out,
+                "nen": self.nen, "n_dong": self.n_dong, "skills": self.skills}
+
+
+def _writes_pairs(q: _Quet) -> list[tuple[str, str]]:
+    return [(fp, "\n".join(q.reads[:idx])) for fp, idx in q.writes]
+
+
+def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
+    """Một file transcript → danh sách bản ghi lượt (đã chấm)."""
+    rows = list(_iter_rows(path))
+    idx = [i for i, r in enumerate(rows) if _is_prompt(r)]
+    if not idx:
+        return []
+    metas = _sub_meta(path)
+    luat_texts: list[str] = []   # tích lũy cả phiên — luật đã vào ngữ cảnh thì còn đó
+    records = []
+
+    for k, i in enumerate(idx):
+        j = idx[k + 1] if k + 1 < len(idx) else len(rows)
+        q = _Quet()
+        for row in rows[i:j]:
+            q.quet_dong(row)
+
+        # subagent: nhúng bản ghi con + gộp reads/writes/skills/luật vào lượt cha
+        subs = []
+        for call_id in q.sub_calls:
+            m = metas.get(call_id)
+            if not m or not m["file"].exists():
                 continue
-            record = extract_session(path)
-            if not record["su_kien"] and record["cau_lenh_user"] == 0:
-                continue
-            checks.annotate(record, lint_cache)
-            records.append(record)
-    records.sort(key=lambda r: r.get("ket_thuc") or "", reverse=True)
+            sq = _Quet()
+            for row in _iter_rows(m["file"]):
+                sq.quet_dong(row)
+            q.reads.extend(sq.reads)
+            q.writes.extend((fp, len(q.reads)) for fp, _ in sq.writes)
+            for s in sq.skills:
+                q.them_skill(s)
+            q.events.extend(sq.events)
+            q.luat_texts.extend(sq.luat_texts)
+            sub_rec = sq.ket_qua()
+            sub_rec.update({"loai": m["loai"], "mo_ta": m["mo_ta"],
+                            "ghi": [fp.rsplit("/", 1)[-1] for fp, _ in sq.writes]})
+            subs.append(sub_rec)
+
+        luat_texts.extend(q.luat_texts)
+        rules_ctx = luat.rules_from_text("\n".join(luat_texts))
+
+        seg0 = rows[i]
+        rec = q.ket_qua()
+        rec.update({
+            "phien": path.stem[:8], "phien_full": path.stem, "stt": k + 1,
+            "ts": seg0.get("timestamp") or "", "gio": (seg0.get("timestamp") or "")[11:16],
+            "prompt": _t((seg0.get("message") or {}).get("content"), 1200),
+            "ghi": [fp.rsplit("/", 1)[-1] for fp, _ in q.writes],
+            "ghi_abs": sorted({fp for fp, _ in q.writes}),
+            "n_luat_ctx": len(rules_ctx), "subs": subs,
+        })
+        rec["gate"] = luat.cham_gate(_writes_pairs(q), q.skills,
+                                     rules_ctx, luat.rules_hien_hanh())
+        checks.annotate_luot(rec, q.events, _writes_pairs(q), rules_ctx, lint_cache)
+        records.append(rec)
     return records
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Gom vết phiên Claude Code")
-    parser.add_argument("--days", type=int, default=DEFAULT_DAYS)
-    args = parser.parse_args()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--days", type=int, default=DEFAULT_DAYS)
+    args = ap.parse_args()
+    cutoff = time.time() - args.days * 86400
 
-    records = collect(args.days)
+    paths = []
+    for d in TRANSCRIPT_DIRS:
+        paths += [Path(p) for p in glob.glob(str(d / "*.jsonl"))
+                  if Path(p).stat().st_mtime >= cutoff]
+    paths.sort(key=lambda p: p.stat().st_mtime)
+
     TRACES_DIR.mkdir(exist_ok=True)
+    lint_cache: dict = {}
+    n_luot = n_vi_pham = 0
     with open(TRACE_FILE, "w", encoding="utf-8") as f:
-        for record in records:
-            slim = dict(record)
-            slim["su_kien"] = len(record["su_kien"])
-            f.write(json.dumps(slim, ensure_ascii=False) + "\n")
-
-    n_viol = sum(len(r["vi_pham"]) for r in records)
-    print(f"✓ {len(records)} phiên ({args.days} ngày) → {TRACE_FILE}")
-    print(f"  vi phạm bắt được: {n_viol}")
+        for p in paths:
+            for rec in boc_phien(p, lint_cache):
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                n_luot += 1
+                n_vi_pham += bool(rec["vi_pham"])
+    print(f"{len(paths)} phiên · {n_luot} lượt · {n_vi_pham} lượt có vi phạm → {TRACE_FILE}")
 
 
 if __name__ == "__main__":

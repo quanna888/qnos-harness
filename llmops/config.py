@@ -11,6 +11,7 @@ HOME = Path.home()
 
 # Vault QN OS — nơi harness phục vụ
 VAULT_ROOT = HOME / "Projects" / "AI Brain"
+VAULT_QN_OS = VAULT_ROOT / "QN OS"
 LINTER = VAULT_ROOT / "QN OS" / "05 Skills" / "lint-van-ban" / "lint_van_ban.py"
 # Artifact D = nguồn sự thật danh mục hệ thống + Bộ giải pháp (cho ea_lint)
 EA_D_PATH = VAULT_ROOT / "QN OS" / "07 EA Artifacts" / "(C) D — Applications Map.md"
@@ -43,8 +44,8 @@ EXEMPT_SEGMENTS = [
 # Dấu hiệu chạm vùng cấm (so khớp chữ thường)
 SENSITIVE_MARKERS = ["98 ignore", "credentials.json"]
 
-# Nguồn phải TRA trước khi sửa artifact EA (so khớp chữ thường)
-TRA_SOURCES = ["d — applications map", "entity-names"]
+# Luật tra-trước-viết KHÔNG khai ở đây — luật sống trong CLAUDE.md của vault
+# (khối tra-truoc-viet), máy chấm bóc từ vết lượt qua llmops/luat.py.
 
 # Tool ghi file / đọc-tra trong transcript
 WRITE_TOOLS = {"Edit", "Write", "NotebookEdit"}

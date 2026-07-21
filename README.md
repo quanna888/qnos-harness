@@ -7,10 +7,12 @@ Bản thiết kế đã duyệt (quyết định thắng code): `AI Brain/QN OS/
 ## Bắt đầu từ đâu
 
 ```bash
-make dashboard   # gom vết 7 ngày + chấm 3 phép kiểm + mở dashboard (file://)
+make dashboard   # gom vết 7 ngày theo LƯỢT + chấm 4 phép kiểm + mở dashboard (file://)
 make serve       # như trên nhưng phục vụ tại http://localhost:9831
 make eval        # chạy bộ đề máy
 ```
+
+Dashboard = bàn khám nghiệm theo lượt: dán câu văn sai vào ô tìm → nhảy đến lượt đã viết nó; sơ đồ kiến trúc hiện trạng thái của một lượt để khoanh vùng nguyên nhân (luật tra-trước-viết sống trong CLAUDE.md của vault, máy chấm phân biệt "vi phạm" với "luật chưa nạp"). Chi tiết: [docs/kien-truc.md](docs/kien-truc.md).
 
 ## Cấu trúc
 
