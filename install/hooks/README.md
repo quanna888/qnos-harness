@@ -31,8 +31,8 @@ Lệnh cài đọc manifest (cái-gì-cài-đi-đâu) và ghi file trạng thái
 
 | Hook | Matcher | Hành vi | Exit code | Trạng thái |
 |------|---------|---------|-----------|------------|
-| `chan-sua-de-file-goc` | `Write\|Edit` | Chặn sửa ĐÈ file đang tồn tại trong `99 Templates/` (template gốc) và file máy-sinh có `do_not_edit: true` / `generated_from:` trong frontmatter. Tạo file mới không chặn. | 2 (chặn) | Đợt 2 — chưa build |
-| `nhac-vung-cam-doc` | `Read` | Nhắc luật khi đọc `98 Ignore/` (thùng rác mềm — không nạp context từ đây). Không chặn cứng: Giám đốc chỉ định trực tiếp là ngoại lệ hợp lệ mà máy không phân biệt được. | 0 (nhắc) | Đợt 2 — chưa build |
+| `chan-sua-de-file-goc` | `Write\|Edit` | Chặn sửa ĐÈ file đang tồn tại trong `99 Templates/` (template gốc) và file máy-sinh có `do_not_edit: true` / `generated_from:` trong frontmatter. Tạo file mới không chặn. | 2 (chặn) | Có sẵn |
+| `nhac-vung-cam-doc` | `Read` | Nhắc luật khi đọc `98 Ignore/` (thùng rác mềm — không nạp context từ đây). Không chặn cứng: Giám đốc chỉ định trực tiếp là ngoại lệ hợp lệ mà máy không phân biệt được. | 0 (nhắc) | Có sẵn |
 
 ## Hook PostToolUse
 
@@ -47,7 +47,7 @@ Hai hook trên chung một script: `lint_on_write.py` chạy hai gate nối ti�
 
 | Hook | Sự kiện | Hành vi | Exit code | Trạng thái |
 |------|---------|---------|-----------|------------|
-| `tong-kiem-ket-phien` | `Stop` | Chạy lại hai gate lint với MỌI file `(C)` đã đổi trong phiên. Còn lỗi máy → chặn kết phiên. | 2 (chặn) | Đợt 2 — chưa build |
+| `tong-kiem-ket-phien` | `Stop` | Chạy lại hai gate lint với MỌI file `(C)` đã đổi trong phiên. Còn lỗi máy → chặn kết phiên. | 2 (chặn) | Có sẵn |
 
 ## Ranh giới phạm vi chặn
 
