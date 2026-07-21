@@ -2,76 +2,40 @@
 
 Claude Code gọi hook này sau mỗi Write/Edit, đưa JSON qua stdin (có tool_input.file_path).
 Nếu file là (C) không thuộc thư mục miễn (Notes/Journals/Reviews/Templates/ADR/98 Ignore):
-  1. chạy lint_van_ban (chuẩn văn bản chung)
-  2. nếu là file EA (không phải artifact D): chạy ea_lint (mã hệ / bộ giải pháp)
+  1. chạy lint_van_ban (chuẩn văn bản chung) — id hook: lint-khi-ghi
+  2. nếu là file EA (không phải artifact D): chạy ea_lint — id hook: ea-lint-khi-ghi
 Có lỗi → in ra stderr + exit 2: Claude Code đưa lỗi về cho model xử lý ngay trong phiên
 (vòng tự sửa). Không lỗi / không thuộc diện / hook tự lỗi → exit 0 (fail open, không cản việc).
 
+Hai id hook chung một script này — tắt riêng phần EA: QNOS_DISABLED_HOOKS=ea-lint-khi-ghi.
+Thân kiểm sống ở gate_calls.py (dùng chung với hook tổng kiểm kết phiên).
 Đây là bản MÁY-SINH: sửa ở qnos-harness rồi chạy `make install` lại, KHÔNG sửa trong vault.
 """
 
 from __future__ import annotations
 
-import json
-import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from gates import ea_lint
+from install.hooks import gate_calls, hook_gate
 from llmops import checks
-from llmops.config import EA_D_PATH, EA_DIR_SEGMENT, LINTER
 
-
-def _is_wayfinder(fp: str) -> bool:
-    """File wayfinder (map / ticket) có frontmatter `wayfinder:` — khuôn riêng
-    (status open/closed, ngày, ghi vết quyết định là ĐẶC THÙ), nằm ngoài chuẩn văn bản (C)."""
-    try:
-        with open(fp, encoding="utf-8") as fh:
-            if fh.readline().strip() != "---":
-                return False
-            for _ in range(30):
-                line = fh.readline()
-                if not line or line.strip() == "---":
-                    return False
-                if line.startswith("wayfinder:"):
-                    return True
-    except OSError:
-        pass
-    return False
+HOOK_ID = "lint-khi-ghi"
 
 
 def main() -> None:
-    try:
-        data = json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
+    if not hook_gate.enabled(HOOK_ID):
         sys.exit(0)
 
-    fp = (data.get("tool_input") or {}).get("file_path", "")
+    fp = (hook_gate.read_stdin().get("tool_input") or {}).get("file_path", "")
     if not fp or not checks.lintable(fp) or not Path(fp).exists():
         sys.exit(0)
-    if _is_wayfinder(fp):
+    if gate_calls.is_wayfinder(fp):
         sys.exit(0)
 
-    errors: list[str] = []
-
-    try:
-        proc = subprocess.run([sys.executable, str(LINTER), fp],
-                              capture_output=True, text=True, timeout=60)
-        if proc.returncode != 0:
-            lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
-            errors += ["  " + ln.strip() for ln in lines[1:]]  # bỏ dòng tiêu đề "✗ <file>"
-    except (OSError, subprocess.SubprocessError):
-        pass
-
-    if EA_DIR_SEGMENT in fp and Path(fp).name != EA_D_PATH.name:
-        try:
-            for f in ea_lint.lint_file(fp):
-                errors.append(f"  [{f['loai']}] {f['chi_tiet']}")
-        except (OSError, ValueError):
-            pass
-
+    errors = gate_calls.lint_errors(fp, ea=hook_gate.enabled("ea-lint-khi-ghi"))
     if errors:
         name = Path(fp).name
         print(f"Hàng rào chuẩn văn bản chặn: «{name}» còn lỗi lint máy. "

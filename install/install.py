@@ -1,12 +1,15 @@
-"""Bộ vật hóa — cài hook + agent + skill của harness vào vault .claude/.
+"""Bộ vật hóa — cài bộ hook + agent + skill của harness vào vault .claude/ theo manifest.
 
 Materialized: nguồn ở qnos-harness; lệnh này SINH bản vào vault, KHÔNG sửa trong vault.
   - hook  → merge vào .claude/settings.json (giữ permissions + hook khác, idempotent)
   - agent → chép agents/ea-writer.md → .claude/agents/ea-writer.md
   - skill → chép skills/sua-artifact-EA/ → .claude/skills/sua-artifact-EA/
-Chỉ đụng đúng file của harness, không động ea-reviewer / skill khác của vault.
+  - trạng thái cài → .claude/qnos-harness.install-state.json (lệnh gỡ đối chiếu từ đây)
+Chỉ đụng đúng mục của harness, không động ea-reviewer / skill khác / hook khác của vault.
 
 Chạy: make install   ·   gỡ: make uninstall
+Danh sách hook + quyền + phạm vi: install/hooks/README.md (bản gốc quyết định là ticket
+thiết kế trong vault, thư mục Harness vận hành vault).
 """
 
 from __future__ import annotations
@@ -21,10 +24,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from llmops.config import VAULT_ROOT
 
 REPO = Path(__file__).resolve().parents[1]
-HOOK_SCRIPT = REPO / "install" / "hooks" / "lint_on_write.py"
-HOOK_CMD = f'{sys.executable} "{HOOK_SCRIPT}"'
+HOOKS_DIR = REPO / "install" / "hooks"
 SETTINGS = VAULT_ROOT / ".claude" / "settings.json"
-MARKER = "lint_on_write.py"
+STATE = VAULT_ROOT / ".claude" / "qnos-harness.install-state.json"
+
+# Manifest hook: (id hiển thị, sự kiện, matcher, file script, timeout giây).
+# File script cũng là MARKER gỡ bản cũ trong settings — mỗi script một tên duy nhất.
+HOOK_MANIFEST = [
+    ("chan-sua-de-file-goc", "PreToolUse", "Write|Edit", "chan_sua_de_file_goc.py", 30),
+    ("nhac-vung-cam-doc", "PreToolUse", "Read", "nhac_vung_cam_doc.py", 15),
+    ("lint-khi-ghi · ea-lint-khi-ghi", "PostToolUse", "Write|Edit", "lint_on_write.py", 90),
+    ("tong-kiem-ket-phien", "Stop", "*", "tong_kiem_ket_phien.py", 180),
+]
 
 # (nguồn ở harness, đích trong vault) — chỉ những file harness sở hữu
 FILES = [
@@ -34,25 +45,30 @@ FILES = [
 ]
 
 
-def _install_hook(remove: bool) -> None:
+def _install_hooks(remove: bool) -> None:
     if not SETTINGS.exists():
         print(f"✗ không thấy {SETTINGS}")
         raise SystemExit(1)
     data = json.loads(SETTINGS.read_text(encoding="utf-8"))
     hooks = data.setdefault("hooks", {})
-    post = hooks.setdefault("PostToolUse", [])
-    post[:] = [h for h in post if MARKER not in json.dumps(h)]  # gỡ bản cũ (idempotent)
-    if not remove:
-        post.append({
-            "matcher": "Write|Edit",
-            "hooks": [{"type": "command", "command": HOOK_CMD, "timeout": 90}],
-        })
-    if not post:
-        hooks.pop("PostToolUse", None)
+    for hook_id, event, matcher, script, timeout in HOOK_MANIFEST:
+        arr = hooks.setdefault(event, [])
+        arr[:] = [h for h in arr if script not in json.dumps(h)]  # gỡ bản cũ (idempotent)
+        if not remove:
+            arr.append({
+                "matcher": matcher,
+                "hooks": [{"type": "command",
+                           "command": f'{sys.executable} "{HOOKS_DIR / script}"',
+                           "timeout": timeout}],
+            })
+            print(f"✓ cài hook {hook_id} ({event} · {matcher})")
+        else:
+            print(f"✓ gỡ hook {hook_id}")
+        if not arr:
+            hooks.pop(event, None)
     if not hooks:
         data.pop("hooks", None)
     SETTINGS.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(("✓ gỡ hook lint" if remove else "✓ cài hook lint (Write|Edit → lint máy)") + f" · {SETTINGS}")
 
 
 def _materialize_files(remove: bool) -> None:
@@ -72,10 +88,27 @@ def _materialize_files(remove: bool) -> None:
         print(f"✓ vật hóa {dst.name} → {dst}")
 
 
+def _write_state(remove: bool) -> None:
+    if remove:
+        if STATE.exists():
+            STATE.unlink()
+            print(f"✓ xóa trạng thái cài {STATE.name}")
+        return
+    state = {
+        "nguon": str(REPO),
+        "hooks": [{"id": h[0], "event": h[1], "matcher": h[2], "script": h[3]}
+                  for h in HOOK_MANIFEST],
+        "files": [str(dst) for _, dst in FILES],
+    }
+    STATE.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"✓ ghi trạng thái cài → {STATE}")
+
+
 def main() -> None:
     remove = "--remove" in sys.argv
-    _install_hook(remove)
+    _install_hooks(remove)
     _materialize_files(remove)
+    _write_state(remove)
 
 
 if __name__ == "__main__":

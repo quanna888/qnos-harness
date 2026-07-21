@@ -1,0 +1,39 @@
+"""Cổng bật/tắt hook theo mức chạy — dùng chung cho mọi hook, đọc biến môi trường.
+
+QNOS_HOOK_PROFILE   = minimal | standard (mặc định) | strict
+QNOS_DISABLED_HOOKS = danh sách id hook bị tắt, phân cách dấu phẩy
+Quy ước chép từ everything-claude-code (ECC_HOOK_PROFILE / ECC_DISABLED_HOOKS), đổi tiền tố.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+
+_RANK = {"minimal": 0, "standard": 1, "strict": 2}
+
+# id hook → mức chạy tối thiểu để hook bật (khai ở install/hooks/README.md mục Tùy biến)
+_MIN_PROFILE = {
+    "chan-sua-de-file-goc": 0,   # an toàn — bật ở mọi mức
+    "lint-khi-ghi": 1,
+    "ea-lint-khi-ghi": 1,
+    "tong-kiem-ket-phien": 1,
+    "nhac-vung-cam-doc": 2,      # chỉ nhắc — mức strict mới bật
+}
+
+
+def enabled(hook_id: str) -> bool:
+    disabled = {t.strip() for t in os.environ.get("QNOS_DISABLED_HOOKS", "").split(",") if t.strip()}
+    if hook_id in disabled:
+        return False
+    profile = os.environ.get("QNOS_HOOK_PROFILE", "standard").strip().lower()
+    return _RANK.get(profile, 1) >= _MIN_PROFILE.get(hook_id, 1)
+
+
+def read_stdin() -> dict:
+    """Đọc JSON Claude Code đưa qua stdin; đầu vào hỏng trả dict rỗng (fail open)."""
+    try:
+        return json.load(sys.stdin)
+    except (json.JSONDecodeError, ValueError):
+        return {}

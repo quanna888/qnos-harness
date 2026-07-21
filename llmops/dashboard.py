@@ -77,6 +77,13 @@ nav.off{display:none}
 .zoom span{font-size:11px;color:var(--ink3);min-width:40px;text-align:center}
 nav .grp{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;
          color:var(--ink3);padding:2px 10px 6px}
+.ntools{padding:2px 4px 8px;display:flex;flex-direction:column;gap:6px;
+        border-bottom:1px solid var(--line);margin-bottom:6px}
+.ntools input{width:100%;background:var(--panel);border:1px solid var(--line2);
+              border-radius:6px;color:var(--ink);padding:4px 8px;font-size:12px}
+.ntools input:focus{outline:2px solid var(--accent);border-color:transparent}
+.nrow{display:flex;gap:5px;flex-wrap:wrap}
+.ncnt{font-size:10.5px;color:var(--ink3)}
 .sess{display:block;width:100%;text-align:left;background:none;border:0;
       color:var(--ink2);padding:7px 10px;border-radius:6px;font-size:12.5px;
       cursor:pointer;margin-bottom:2px}
@@ -503,16 +510,42 @@ function veStrip(){
   bars.querySelectorAll('.bar').forEach(b=>b.onclick=()=>{sel.l=+b.dataset.i;sel.sub=null;defMode=false;ve()});
 }
 
+let navSt={q:'',co:false,ghi:false,sort:'moi'};
+const NAV_SORTS=[['moi','mới nhất'],['cu','cũ nhất'],['luot','nhiều lượt'],['co','nhiều cờ']];
 function veNav(){
+  const list=S.map((s,i)=>({s,i,
+      nv:s.luot.filter(l=>l.vi_pham&&l.vi_pham.length).length,
+      nGhi:s.luot.filter(l=>l.ghi&&l.ghi.length).length,
+      ts:s.luot[0].ts||''}))
+    .filter(x=>{
+      if(navSt.q&&!((x.s.title||'')+' '+x.s.id8).toLowerCase().includes(navSt.q))return false;
+      if(navSt.co&&!x.nv)return false;
+      if(navSt.ghi&&!x.nGhi)return false;
+      return true});
+  list.sort({moi:(a,b)=>b.ts.localeCompare(a.ts),cu:(a,b)=>a.ts.localeCompare(b.ts),
+             luot:(a,b)=>b.s.luot.length-a.s.luot.length,co:(a,b)=>b.nv-a.nv}[navSt.sort]);
   document.getElementById('nav').innerHTML='<div class="grp">Phiên ('+S.length+')</div>'
-   +S.map((s,i)=>{const nv=s.luot.filter(l=>l.vi_pham&&l.vi_pham.length).length;
-    return '<button class="sess'+(i===sel.s?' on':'')+'" data-i="'+i+'">'
+   +'<div class="ntools"><input type="search" id="navq" placeholder="tìm phiên (tên / mã)…" value="'+esc(navSt.q)+'">'
+   +'<div class="nrow"><button class="tgl'+(navSt.co?' on':'')+'" id="nfco">cờ</button>'
+   +'<button class="tgl'+(navSt.ghi?' on':'')+'" id="nfghi">ghi file</button>'
+   +'<button class="tgl on" id="nsort">↕ '+NAV_SORTS.find(x=>x[0]===navSt.sort)[1]+'</button></div>'
+   +'<div class="ncnt">hiện '+list.length+'/'+S.length+' phiên</div></div>'
+   +(list.map(({s,i,nv})=>'<button class="sess'+(i===sel.s?' on':'')+'" data-i="'+i+'">'
      +esc(s.title||s.id8)
      +'<small>'+esc(s.id8)+' · '+esc(s.ngay)+' · '+s.luot.length+' lượt'
-     +(nv?' · <span class="vp">'+nv+' cờ</span>':'')+'</small></button>'}).join('');
+     +(nv?' · <span class="vp">'+nv+' cờ</span>':'')+'</small></button>').join('')
+    ||'<div class="empty">Không phiên nào khớp.</div>');
   document.querySelectorAll('.sess').forEach(b=>b.onclick=()=>{
     sel={s:+b.dataset.i,l:null,sub:null};box=null;defMode=false;searching=false;
     document.getElementById('search').value='';ve()});
+  const q=document.getElementById('navq');
+  q.oninput=e=>{navSt.q=e.target.value.toLowerCase();veNav();
+    const q2=document.getElementById('navq');q2.focus();q2.setSelectionRange(q2.value.length,q2.value.length)};
+  document.getElementById('nfco').onclick=()=>{navSt.co=!navSt.co;veNav()};
+  document.getElementById('nfghi').onclick=()=>{navSt.ghi=!navSt.ghi;veNav()};
+  document.getElementById('nsort').onclick=()=>{
+    const i=NAV_SORTS.findIndex(x=>x[0]===navSt.sort);
+    navSt.sort=NAV_SORTS[(i+1)%NAV_SORTS.length][0];veNav()};
 }
 
 /* ---- menu panel phải (hộp chọn thả xuống) ---- */
