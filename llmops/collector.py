@@ -176,7 +176,9 @@ class _Quet:
             for cmd in _CMD_RE.findall(c):
                 self.them_skill(cmd)
         if row.get("type") == "assistant":
-            self.model = self.model or (m.get("model") or "")
+            model = m.get("model") or ""
+            if model and "synthetic" not in model:   # dòng máy sinh khi API thử lại — không phải model thật
+                self.model = self.model or model
             u = m.get("usage") or {}
             self.tok_in += u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0)
             self.tok_out += u.get("output_tokens", 0)
@@ -239,6 +241,11 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
     if not idx:
         return []
     metas = _sub_meta(path)
+    # Tiêu đề phiên do Claude Code tự đặt (customTitle) — lấy bản mới nhất
+    phien_title = ""
+    for row in rows:
+        if row.get("customTitle"):
+            phien_title = row["customTitle"]
     luat_texts: list[str] = []   # tích lũy cả phiên — luật đã vào ngữ cảnh thì còn đó
     records = []
 
@@ -274,7 +281,8 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
         seg0 = rows[i]
         rec = q.ket_qua()
         rec.update({
-            "phien": path.stem[:8], "phien_full": path.stem, "stt": k + 1,
+            "phien": path.stem[:8], "phien_full": path.stem, "phien_title": phien_title,
+            "stt": k + 1,
             "ts": seg0.get("timestamp") or "", "gio": (seg0.get("timestamp") or "")[11:16],
             "prompt": _t((seg0.get("message") or {}).get("content"), 1200),
             "ghi": [fp.rsplit("/", 1)[-1] for fp, _ in q.writes],

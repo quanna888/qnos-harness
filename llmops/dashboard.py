@@ -63,6 +63,12 @@ h1{font-size:15px;font-weight:650}
               border-radius:4px;font-size:11px;padding:1px 7px;cursor:pointer;margin-left:8px}
 .body{flex:1;display:grid;grid-template-columns:216px 1fr 430px;min-height:0}
 nav{border-right:1px solid var(--line);overflow-y:auto;padding:12px 8px}
+nav.off{display:none}
+.tgl{background:none;border:1px solid var(--line2);color:var(--ink2);
+     border-radius:4px;font-size:11px;padding:2px 8px;cursor:pointer;white-space:nowrap}
+.tgl.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.zoom{display:flex;gap:4px;align-items:center;margin-left:auto}
+.zoom span{font-size:11px;color:var(--ink3);min-width:40px;text-align:center}
 nav .grp{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;
          color:var(--ink3);padding:2px 10px 6px}
 .sess{display:block;width:100%;text-align:left;background:none;border:0;
@@ -72,7 +78,7 @@ nav .grp{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;
 .sess.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .sess small{display:block;color:var(--ink3);font-size:10.5px;font-weight:400}
 .sess .vp{color:var(--bad);font-weight:600}
-.mid{display:flex;flex-direction:column;min-width:0}
+.mid{display:flex;flex-direction:column;min-width:0;min-height:0}
 .strip{padding:8px 16px;border-bottom:1px solid var(--line)}
 .striph{font-size:11px;color:var(--ink3);margin-bottom:5px;display:flex;gap:14px;flex-wrap:wrap}
 .striph .b{color:var(--accent)}.striph .r{color:var(--bad)}
@@ -83,13 +89,26 @@ nav .grp{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;
 .bar.w{background:var(--accent);height:70%}
 .bar.f{background:var(--bad);height:100%}
 .bar.on{outline:2px solid var(--ink);outline-offset:1px}
-.canvas{flex:1;overflow:auto;padding:12px 16px;background:var(--canvas)}
+.canvas{flex:1;overflow:auto;padding:12px 16px;background:var(--canvas);min-height:0}
+.canvas.fit{overflow:hidden}
+.canvas.fit svg{width:100%;height:100%;max-width:1300px;margin:0 auto}
 svg{width:1300px;height:900px;display:block}
 .hit{fill:transparent;cursor:pointer}
 .hit:hover{fill:var(--accent);fill-opacity:.13}
 .hit.on{fill:var(--accent);fill-opacity:.18;stroke:var(--accent);stroke-width:2}
 .dim{opacity:.42}
-.side{border-left:1px solid var(--line);overflow-y:auto;padding:14px;background:var(--panel)}
+.sidecol{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--panel)}
+.sidecol.off{display:none}
+#sidemenu{padding:8px 12px;border-bottom:1px solid var(--line)}
+#sidemenu select{width:100%;background:var(--bg);border:1px solid var(--line2);color:var(--ink);
+  border-radius:6px;padding:5px 8px;font-size:12.5px}
+.side{flex:1;overflow-y:auto;padding:14px;background:var(--panel)}
+.scard .kv{display:grid;grid-template-columns:112px 1fr;gap:2px 10px;font-size:12px}
+.scard .kv span{color:var(--ink3)}
+.lenh{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);
+  border-radius:6px;padding:5px 8px;margin-bottom:4px;cursor:pointer;font-size:12px;color:var(--ink2)}
+.lenh:hover{border-color:var(--accent)}
+.lenh b{color:var(--ink3);font-weight:600;font-size:10.5px}
 .side h3{font-size:13.5px;margin-bottom:3px}
 .side .sub{font-size:11.5px;color:var(--ink3);margin-bottom:10px}
 .li{border:1px solid var(--line);border-radius:6px;padding:7px 9px;margin-bottom:6px;
@@ -357,9 +376,16 @@ function muc(it){
 
 function veSide(){
   const el=document.getElementById('side');
+  veMenu();
   if(defMode){ el.innerHTML=DEFS; return }
   const c=cur(), l=curLuot();
-  if(!c){el.innerHTML='<div class="empty">Chọn phiên bên trái, bấm một vạch trên dải lượt — hoặc dán câu văn sai vào ô tìm phía trên.</div>';return}
+  if(!c){
+    const s=S[sel.s];
+    if(s){ el.innerHTML=moTaPhien(s);
+      el.querySelectorAll('.lenh').forEach(b=>b.onclick=()=>{
+        sel.l=+b.dataset.l;sel.sub=null;ve()});
+      return }
+    el.innerHTML='<div class="empty">Chọn phiên bên trái, bấm một vạch trên dải lượt — hoặc dán câu văn sai vào ô tìm phía trên.</div>';return}
   if(!box){el.innerHTML='<h3>Lượt '+l.stt+(sel.sub!=null?' › subagent':'')+'</h3>'
     +'<div class="sub">'+esc(c.gio||l.gio)+'</div>'
     +'<div class="li"><div class="c">'+esc(sel.sub!=null?c.mo_ta:l.prompt)+'</div></div>'
@@ -420,11 +446,71 @@ function veStrip(){
 function veNav(){
   document.getElementById('nav').innerHTML='<div class="grp">Phiên ('+S.length+')</div>'
    +S.map((s,i)=>{const nv=s.luot.filter(l=>l.vi_pham&&l.vi_pham.length).length;
-    return '<button class="sess'+(i===sel.s?' on':'')+'" data-i="'+i+'">'+esc(s.id8)
-     +'<small>'+esc(s.ngay)+' · '+s.luot.length+' lượt'
+    return '<button class="sess'+(i===sel.s?' on':'')+'" data-i="'+i+'">'
+     +esc(s.title||s.id8)
+     +'<small>'+esc(s.id8)+' · '+esc(s.ngay)+' · '+s.luot.length+' lượt'
      +(nv?' · <span class="vp">'+nv+' cờ</span>':'')+'</small></button>'}).join('');
   document.querySelectorAll('.sess').forEach(b=>b.onclick=()=>{
-    sel={s:+b.dataset.i,l:null,sub:null};box=null;defMode=false;ve()});
+    sel={s:+b.dataset.i,l:null,sub:null};box=null;defMode=false;searching=false;
+    document.getElementById('search').value='';ve()});
+}
+
+/* ---- menu panel phải (hộp chọn thả xuống) ---- */
+const MENU_NHOM=[
+  ['Harness',['gateway','um','sys','chat','working']],
+  ['Loop',['agent','tools','hooks','result','gate']],
+  ['Memory',['proc','sem','epi','db']],
+  ['LLM Ops',['trace','det','judge','obs','release']],
+];
+function veMenu(){
+  let opts='<option value="__tq">— Tổng quan lượt / phiên —</option>';
+  for(const [vung,keys] of MENU_NHOM){
+    opts+='<optgroup label="'+vung+'">'+keys.map(k=>'<option value="'+k+'"'
+      +(box===k&&!defMode?' selected':'')+'>'+TEN[k]+'</option>').join('')+'</optgroup>';
+  }
+  opts+='<option value="__def"'+(defMode?' selected':'')+'>ⓘ định nghĩa các ô</option>';
+  document.getElementById('sidemenu').innerHTML='<select>'+opts+'</select>';
+  document.querySelector('#sidemenu select').onchange=e=>{
+    const k=e.target.value; searching=false;
+    if(k==='__def'){defMode=true}
+    else if(k==='__tq'){defMode=false;box=null}
+    else{defMode=false;box=k}
+    veSoDo();veSide();
+  };
+}
+
+/* ---- thẻ mô tả phiên (khi chọn phiên, chưa chọn lượt) ---- */
+function moTaPhien(s){
+  const luot=s.luot, n=luot.length;
+  const nGhi=luot.filter(l=>l.ghi&&l.ghi.length).length;
+  const co={}; luot.forEach(l=>(l.vi_pham||[]).forEach(v=>co[v.loai]=(co[v.loai]||0)+1));
+  const models=[...new Set(luot.map(l=>l.model).filter(Boolean))];
+  const nSub=luot.reduce((x,l)=>x+(l.subs?l.subs.length:0),0);
+  const tokOut=luot.reduce((x,l)=>x+(l.tok_out||0),0);
+  const nNen=luot.filter(l=>l.nen).length;
+  const fileDem={};
+  luot.forEach(l=>(l.ghi||[]).forEach(f=>fileDem[f]=(fileDem[f]||0)+1));
+  const topFile=Object.entries(fileDem).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const gioCuoi=(luot[n-1].ts||'').slice(11,16);
+  return '<div class="scard"><h3>'+esc(s.title||('Phiên '+s.id8))+'</h3>'
+   +'<div class="sub">'+esc(s.id8)+' · '+esc(s.ngay)+' · '+esc(luot[0].gio)+' → '+esc(gioCuoi)+'</div>'
+   +'<div class="li"><div class="kv">'
+   +'<span>Lượt</span><div>'+n+' — trong đó '+nGhi+' lượt có ghi file</div>'
+   +'<span>Cờ</span><div>'+(Object.keys(co).length?Object.entries(co).map(([k2,v])=>v+' '+k2).join(' · '):'0')+'</div>'
+   +'<span>Model</span><div>'+esc(models.join(' · ')||'—')+'</div>'
+   +'<span>Subagent</span><div>'+nSub+'</div>'
+   +'<span>Nén ngữ cảnh</span><div>'+(nNen?nNen+' lần':'không')+'</div>'
+   +'<span>Token ra</span><div>'+k(tokOut)+'</div>'
+   +'<span>Cửa vào</span><div>'+esc(luot[0].entry||'—')+(luot[0].ver?' · v'+luot[0].ver:'')+'</div>'
+   +'</div></div>'
+   +(topFile.length?'<div class="li"><div class="h"><b>File ghi nhiều nhất</b></div><div class="c">'
+     +topFile.map(([f,d])=>esc(f)+' × '+d).join('\n')+'</div></div>':'')
+   +'<div class="sub" style="margin-top:10px">Các lệnh của phiên — bấm để nhảy vào lượt:</div>'
+   +luot.filter(l=>l.prompt).slice(0,12).map(l=>
+     '<button class="lenh" data-l="'+(l.stt-1)+'"><b>Lượt '+l.stt
+     +(l.vi_pham&&l.vi_pham.length?' · cờ':'')+'</b> '+esc((l.prompt||'').slice(0,90))+'</button>').join('')
+   +(n>12?'<div class="empty">… còn '+(n-12)+' lượt nữa trên dải lượt phía trên.</div>':'')
+   +'</div>';
 }
 
 function veCrumb(){
@@ -477,8 +563,44 @@ document.getElementById('search').addEventListener('input',e=>{
   const hits=timKiem(e.target.value);
   if(hits===null){searching=false;veSide();return}
   searching=true;veSearch(hits,e.target.value)});
-document.getElementById('defbtn').onclick=()=>{defMode=!defMode;searching=false;veSide()};
-ve();
+
+/* ---- tắt/mở hai panel ---- */
+function capNhatCot(){
+  const navOn=!document.getElementById('nav').classList.contains('off');
+  const sideOn=!document.getElementById('sidecol').classList.contains('off');
+  document.querySelector('.body').style.gridTemplateColumns=
+    (navOn?'216px ':'')+'1fr'+(sideOn?' 430px':'');
+}
+document.getElementById('navbtn').onclick=function(){
+  const nav=document.getElementById('nav');
+  nav.classList.toggle('off');
+  this.textContent=nav.classList.contains('off')?'▶ hiện phiên':'◀ ẩn phiên';
+  capNhatCot();
+};
+document.getElementById('sidebtn').onclick=function(){
+  const col=document.getElementById('sidecol');
+  col.classList.toggle('off');
+  this.textContent=col.classList.contains('off')?'◀ hiện panel phải':'ẩn panel phải ▶';
+  capNhatCot();
+};
+
+/* ---- phóng to / thu nhỏ sơ đồ ---- */
+let zoomFit=true, zoomMuc=1;
+function apDungZoom(){
+  const canvas=document.getElementById('canvas'), sv=canvas.querySelector('svg');
+  const fitbtn=document.getElementById('fitbtn');
+  if(zoomFit){canvas.classList.add('fit');sv.style.width='';sv.style.height='';
+    fitbtn.classList.add('on');document.getElementById('zpct').textContent='vừa'}
+  else{canvas.classList.remove('fit');
+    sv.style.width=Math.round(1300*zoomMuc)+'px';sv.style.height=Math.round(900*zoomMuc)+'px';
+    fitbtn.classList.remove('on');
+    document.getElementById('zpct').textContent=Math.round(zoomMuc*100)+'%'}
+}
+document.getElementById('fitbtn').onclick=()=>{zoomFit=!zoomFit;apDungZoom()};
+document.getElementById('zin').onclick=()=>{zoomFit=false;zoomMuc=Math.min(2.5,zoomMuc+0.2);apDungZoom()};
+document.getElementById('zout').onclick=()=>{zoomFit=false;zoomMuc=Math.max(0.4,zoomMuc-0.2);apDungZoom()};
+
+ve();apDungZoom();
 """
 
 
@@ -506,7 +628,8 @@ def _load_sessions() -> list[dict]:
                 continue
             r = json.loads(line)
             s = by_phien.setdefault(r["phien_full"], {
-                "id8": r["phien"], "ngay": (r.get("ts") or "")[:10], "luot": []})
+                "id8": r["phien"], "ngay": (r.get("ts") or "")[:10],
+                "title": r.get("phien_title") or "", "luot": []})
             s["luot"].append(r)
     sessions = list(by_phien.values())
     sessions.sort(key=lambda s: (s["luot"][0].get("ts") or ""))
@@ -526,19 +649,24 @@ def render(sessions: list[dict]) -> str:
     return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8">
 <title>LLMops — bàn khám nghiệm theo lượt</title><style>{CSS}</style></head><body>
 <header><h1>Bàn khám nghiệm theo lượt</h1>
+<button class="tgl" id="navbtn">◀ ẩn phiên</button>
 <input id="search" type="search" placeholder="Dán câu văn sai vào đây — tìm lượt đã viết ra nó (≥ 6 ký tự)">
-<button class="defbtn" id="defbtn">ⓘ định nghĩa các ô</button>
-<span class="crumb" id="crumb"></span></header>
+<span class="crumb" id="crumb"></span>
+<button class="tgl" id="sidebtn">ẩn panel phải ▶</button></header>
 <div class="body">
   <nav id="nav"></nav>
   <div class="mid">
     <div class="strip"><div class="striph">
       <span>Dải lượt — bấm để chọn</span><span class="b">▮ có ghi file</span>
-      <span class="r">▮ có cờ</span><span id="stripinfo"></span></div>
+      <span class="r">▮ có cờ</span><span id="stripinfo"></span>
+      <span class="zoom"><button class="tgl on" id="fitbtn">⤢ vừa khung</button>
+        <button class="tgl" id="zout">−</button><span id="zpct">vừa</span>
+        <button class="tgl" id="zin">+</button></span></div>
       <div class="bars" id="bars"></div></div>
-    <div class="canvas">{svg}</div>
+    <div class="canvas fit" id="canvas">{svg}</div>
   </div>
-  <div class="side" id="side"><div class="empty">Chọn phiên bên trái — hoặc dán câu văn sai vào ô tìm phía trên.</div></div>
+  <div class="sidecol" id="sidecol"><div id="sidemenu"></div>
+    <div class="side" id="side"><div class="empty">Chọn phiên bên trái — hoặc dán câu văn sai vào ô tìm phía trên.</div></div></div>
 </div>
 <script>{js}</script></body></html>"""
 
