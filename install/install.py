@@ -25,7 +25,12 @@ from llmops.config import VAULT_ROOT
 
 REPO = Path(__file__).resolve().parents[1]
 HOOKS_DIR = REPO / "install" / "hooks"
-SETTINGS = VAULT_ROOT / ".claude" / "settings.json"
+# Vault có HAI điểm vào phiên (mở từ gốc AI Brain hoặc từ QN OS — trùng 2 slug transcript
+# mà llmops/config.py quét); Claude Code chỉ đọc project settings của cwd → cài cả hai.
+SETTINGS_TARGETS = [
+    VAULT_ROOT / ".claude" / "settings.json",
+    VAULT_ROOT / "QN OS" / ".claude" / "settings.json",
+]
 STATE = VAULT_ROOT / ".claude" / "qnos-harness.install-state.json"
 
 # Manifest hook: (id hiển thị, sự kiện, matcher, file script, timeout giây).
@@ -45,11 +50,14 @@ FILES = [
 ]
 
 
-def _install_hooks(remove: bool) -> None:
-    if not SETTINGS.exists():
-        print(f"✗ không thấy {SETTINGS}")
-        raise SystemExit(1)
-    data = json.loads(SETTINGS.read_text(encoding="utf-8"))
+def _install_hooks_into(settings: Path, remove: bool) -> None:
+    if settings.exists():
+        data = json.loads(settings.read_text(encoding="utf-8"))
+    elif remove:
+        return
+    else:
+        settings.parent.mkdir(parents=True, exist_ok=True)
+        data = {}
     hooks = data.setdefault("hooks", {})
     for hook_id, event, matcher, script, timeout in HOOK_MANIFEST:
         arr = hooks.setdefault(event, [])
@@ -61,14 +69,17 @@ def _install_hooks(remove: bool) -> None:
                            "command": f'{sys.executable} "{HOOKS_DIR / script}"',
                            "timeout": timeout}],
             })
-            print(f"✓ cài hook {hook_id} ({event} · {matcher})")
-        else:
-            print(f"✓ gỡ hook {hook_id}")
         if not arr:
             hooks.pop(event, None)
+        print(f"✓ {'gỡ' if remove else 'cài'} hook {hook_id} ({event} · {matcher}) → {settings}")
     if not hooks:
         data.pop("hooks", None)
-    SETTINGS.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    settings.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _install_hooks(remove: bool) -> None:
+    for settings in SETTINGS_TARGETS:
+        _install_hooks_into(settings, remove)
 
 
 def _materialize_files(remove: bool) -> None:
@@ -96,6 +107,7 @@ def _write_state(remove: bool) -> None:
         return
     state = {
         "nguon": str(REPO),
+        "settings": [str(p) for p in SETTINGS_TARGETS],
         "hooks": [{"id": h[0], "event": h[1], "matcher": h[2], "script": h[3]}
                   for h in HOOK_MANIFEST],
         "files": [str(dst) for _, dst in FILES],

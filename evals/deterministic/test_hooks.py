@@ -161,6 +161,19 @@ def test_tong_kiem_tat_duoc_bang_bien_moi_truong(tmp_path):
     assert proc.returncode == 0
 
 
+# ---- bộ cài: hook phải phủ MỌI điểm vào phiên của vault ---------------------
+# Ca hồi quy từ nghiệm thu Đợt 2: hook cài chỉ ở AI Brain/.claude nhưng phiên mở
+# từ cwd "QN OS" đọc QN OS/.claude → bộ hook không nổ. Bộ cài phải phủ cả hai.
+
+def test_install_phu_du_hai_diem_vao_phien():
+    from install.install import SETTINGS_TARGETS
+    from llmops.config import TRANSCRIPT_DIRS
+    assert len(SETTINGS_TARGETS) == len(TRANSCRIPT_DIRS) == 2
+    endings = sorted(str(p) for p in SETTINGS_TARGETS)
+    assert endings[0].endswith("AI Brain/.claude/settings.json")
+    assert endings[1].endswith("AI Brain/QN OS/.claude/settings.json")
+
+
 # ---- lint-khi-ghi: cổng bật/tắt (thân kiểm đã có bộ đề riêng ở test_checks) --
 
 def test_lint_khi_ghi_tat_duoc_bang_bien_moi_truong(tmp_path):
