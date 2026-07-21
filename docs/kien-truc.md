@@ -26,6 +26,9 @@ collector.py  đọc transcript + subagents MỘT LẦN → traces/luot-viec.jso
                + luật đã nạp + gate verdict + 4 phép chấm + subagent nhúng)
 checks.py     4 phép chấm mức lượt: bảo mật · format (lint_van_ban) ·
               tra-trước-viết (qua luat.py) · mã EA (gates/ea_lint theo artifact D)
+recap.py      sinh recap 2–3 câu mỗi phiên bằng Haiku (`claude -p`) lúc build —
+              cache traces/recap.json theo (phiên, số lượt); phiên không đổi
+              không tốn token lại; QNOS_RECAP=0 tắt sinh mới (chỉ dùng cache)
 dashboard.py  → dashboard/index.html (tự chứa, mở local, make serve → :9831)
 ```
 

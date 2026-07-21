@@ -21,6 +21,7 @@ import html
 import json
 
 from llmops.config import DASHBOARD_DIR, DASHBOARD_FILE, TRACE_FILE
+from llmops.recap import nap_recap
 
 CSS = """
 :root{
@@ -125,6 +126,8 @@ svg{width:1300px;height:900px;display:block}
 .tag.b{background:var(--bad-soft);color:var(--bad)}
 .tag.w{background:var(--warn-soft);color:var(--warn)}
 .tag.nghi{background:var(--hero-soft);color:var(--hero)}
+.li.recap{border-left:3px solid var(--accent);background:var(--accent-soft)}
+.li.recap .c{color:var(--ink)}
 .li.nghi{border-left:3px solid var(--hero)}
 .li.noi{border-left:3px solid var(--good)}
 .li.loi{border-color:var(--bad);background:var(--bad-soft)}
@@ -551,6 +554,7 @@ function moTaPhien(s){
   const gioCuoi=(luot[n-1].ts||'').slice(11,16);
   return '<div class="scard"><h3>'+esc(s.title||('Phiên '+s.id8))+'</h3>'
    +'<div class="sub">'+esc(s.id8)+' · '+esc(s.ngay)+' · '+esc(luot[0].gio)+' → '+esc(gioCuoi)+'</div>'
+   +(s.recap?'<div class="li recap"><div class="h"><b>Recap</b></div><div class="c">'+esc(s.recap)+'</div></div>':'')
    +'<div class="li"><div class="kv">'
    +'<span>Lượt</span><div>'+n+' — trong đó '+nGhi+' lượt có ghi file</div>'
    +'<span>Cờ</span><div>'+(Object.keys(co).length?Object.entries(co).map(([k2,v])=>v+' '+k2).join(' · '):'0')+'</div>'
@@ -730,6 +734,7 @@ def render(sessions: list[dict]) -> str:
 
 def main() -> None:
     sessions = _load_sessions()
+    nap_recap(sessions)
     DASHBOARD_DIR.mkdir(exist_ok=True)
     DASHBOARD_FILE.write_text(render(sessions), encoding="utf-8")
     n_luot = sum(len(s["luot"]) for s in sessions)
