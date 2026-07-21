@@ -305,7 +305,7 @@ DINH_NGHIA = [
     ]),
     ("LLM Ops", [
         ("trace", "Trace", "Lượt đã được gom thành vết.", "traces/luot-viec.jsonl"),
-        ("det", "Deterministic", "Kết quả 4 phép chấm máy trên lượt: bảo mật · format · tra trước khi viết · mã EA.", "llmops/checks.py"),
+        ("det", "Deterministic", "Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong, không cần nạp gì vào lượt (thanh tra đến sau). 4 phép: bảo mật · format · tra trước khi viết · mã EA; riêng phép tra-trước-viết đối chiếu với luật ĐÃ NẠP đọc từ ô System prompt.", "llmops/checks.py — chạy lúc make dashboard"),
         ("judge", "LLM-as-judge", "Giám khảo đọc lạnh — chưa lắp (Đợt 2).", "—"),
         ("obs", "Observe & Diagnose", "Tổng hợp cờ của lượt thành chẩn đoán khoanh vùng.", "suy ra từ vi_pham"),
         ("release", "Gate · Release", "Cổng release bộ luật/skill — chưa lắp (Đợt 3).", "—"),
@@ -457,7 +457,7 @@ function veSide(){
   else if(box==='working'){note='Ô gộp — tổng của User message + System prompt + Chat history, không có dữ liệu riêng.'}
   else if(box==='db') items=[{n:c.n_dong+' dòng bản ghi',c:'lượt này chiếm bấy nhiêu dòng trong transcript gốc'}];
   else if(box==='det'){const vp=sel.sub!=null?[]:(l.vi_pham||[]);
-    note='4 phép chấm: bảo mật · format · tra trước khi viết · mã EA.';
+    note='Máy chấm OFFLINE của harness (llmops/checks.py) — chạy trên vết SAU khi lượt xong, không phụ thuộc lượt nạp gì. 4 phép: bảo mật · format · tra trước khi viết · mã EA.';
     items=vp.map(v=>({n:v.loai,c:v.chi_tiet+(v.duong_dan?' — '+v.duong_dan.split('/').pop():'')}));
     if(!vp.length) note+=' Lượt này 0 cờ.'}
   else if(box==='obs'){const vp=sel.sub!=null?[]:(l.vi_pham||[]);
