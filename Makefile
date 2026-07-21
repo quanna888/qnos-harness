@@ -12,7 +12,7 @@ serve: trace      ## sinh dashboard + phục vụ tại http://localhost:$(PORT)
 	$(PY) -m llmops.dashboard
 	@lsof -nP -iTCP:$(PORT) -sTCP:LISTEN -t | xargs kill 2>/dev/null || true
 	@echo "→ http://localhost:$(PORT)"
-	@cd dashboard && $(PY) -m http.server $(PORT)
+	@$(PY) -m llmops.serve $(PORT)
 
 eval:             ## chạy bộ đề máy
 	$(PY) -m pytest evals/deterministic -q
