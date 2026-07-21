@@ -46,7 +46,12 @@ CSS = """
   --pink:#c29bff;--pink-soft:#2a1f3d;--grey-soft:#26262a;
   --blue:#74b3f0;--hero:#c29bff;--hero-soft:#2a1f3d;
 }}
-*{box-sizing:border-box;margin:0}
+*{box-sizing:border-box;margin:0;scrollbar-color:var(--line2) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:var(--ink3)}
+::-webkit-scrollbar-corner{background:transparent}
 body{background:var(--bg);color:var(--ink);
      font:14px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
      display:flex;flex-direction:column;height:100vh;overflow:hidden}
