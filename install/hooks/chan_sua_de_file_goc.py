@@ -67,6 +67,9 @@ def main() -> None:
               file=sys.stderr)
         sys.exit(2)
 
+    # Marker để vết: hook thoát 0 im lặng thì Claude Code KHÔNG ghi attachment —
+    # "đã kiểm và cho qua" sẽ không phân biệt được với "không chạy" trên dashboard.
+    print(f"[qnos-harness] {HOOK_ID}: đã kiểm «{name}» — cho qua")
     sys.exit(0)
 
 

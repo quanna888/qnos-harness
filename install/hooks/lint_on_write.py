@@ -36,11 +36,13 @@ def main() -> None:
         sys.exit(0)
 
     errors = gate_calls.lint_errors(fp, ea=hook_gate.enabled("ea-lint-khi-ghi"))
+    name = Path(fp).name
     if errors:
-        name = Path(fp).name
         print(f"Hàng rào chuẩn văn bản chặn: «{name}» còn lỗi lint máy. "
               f"Sửa các lỗi sau rồi ghi lại:\n" + "\n".join(errors), file=sys.stderr)
         sys.exit(2)
+    # Marker để vết: thoát 0 im lặng thì không có attachment nào ghi lại lần kiểm này
+    print(f"[qnos-harness] {HOOK_ID}: «{name}» sạch lint máy")
     sys.exit(0)
 
 

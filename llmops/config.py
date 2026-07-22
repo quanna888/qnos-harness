@@ -24,6 +24,8 @@ TRANSCRIPT_DIRS = [
 ]
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# Hợp đồng agent (frontmatter tools/model) — nguồn cho máy chấm hợp đồng 7 mục
+AGENTS_DIR = REPO_ROOT / "agents"
 TRACES_DIR = REPO_ROOT / "traces"
 TRACE_FILE = TRACES_DIR / "luot-viec.jsonl"
 DASHBOARD_DIR = REPO_ROOT / "dashboard"

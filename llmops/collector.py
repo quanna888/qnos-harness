@@ -23,7 +23,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from llmops import checks, luat
+from llmops import checks, hop_dong, luat
 from llmops.config import (
     DEFAULT_DAYS,
     SKIP_CMDS,
@@ -41,12 +41,18 @@ CAP = {"tools": 250, "agent": 90, "sys": 20, "chat": 6, "proc": 20,
 
 
 def _script_label(cmd: str) -> str:
-    """Nhãn gọn cho script hook: tên file, hoặc '(inline)' khi code nhét thẳng vào lệnh."""
+    """Nhãn gọn cho script hook: tên file script, hoặc '(inline)' khi code nhét thẳng
+    vào lệnh. Ưu tiên token có đuôi file script — token đầu tiên có `/` thường là
+    đường dẫn trình thông dịch (python3.14, node), không phải script."""
     c = (cmd or "").strip()
     for inline in ("node -e", "python3 -c", "python -c", "sh -c", "bash -c"):
         if c.startswith(inline):
             return inline + " (inline)"
-    for tok in c.replace('"', " ").split():
+    tokens = c.replace('"', " ").split()
+    for tok in tokens:
+        if tok.rsplit(".", 1)[-1] in ("py", "js", "sh", "mjs", "ts"):
+            return tok.rsplit("/", 1)[-1]
+    for tok in tokens:
         if "/" in tok:
             return tok.rsplit("/", 1)[-1]
     return _t(c, 40)
@@ -158,6 +164,26 @@ class _Quet:
         elif at == "compact_file_reference":
             self.o["chat"].append({"ts": ts, "n": "file giữ lại qua lần nén",
                                    "c": a.get("displayPath") or ""})
+        elif at == "hook_blocking_error":
+            # Lần hook CHẶN — Claude Code ghi loại attachment riêng, command + stderr
+            # nằm gộp trong chuỗi blockingError dạng: [<lệnh>]: <thông điệp chặn>
+            ev = a.get("hookEvent") or ""
+            be = a.get("blockingError")
+            text = be.get("blockingError") if isinstance(be, dict) else str(be or "")
+            cmd_part, _, err_part = text.partition("]:")
+            if ev.startswith("PreToolUse"):
+                self.hooks["pre"] += 1
+            elif ev.startswith("PostToolUse"):
+                self.hooks["post"] += 1
+            elif ev == "Stop":
+                self.hooks["stop"] += 1
+            self.hook_runs.append({
+                "ten": a.get("hookName") or ev, "ev": ev, "ts": ts,
+                "ms": 0, "exit": 2, "err": _t(err_part or text, 300),
+                "script": _script_label(cmd_part.strip("[ ")),
+                "tool": self.tool_ten.get(a.get("toolUseID"), ""),
+                "bat_thuong": True,
+            })
         elif at in ("hook_success", "async_hook_response"):
             ev = a.get("hookEvent") or ""
             if ev.startswith("PreToolUse"):
@@ -341,6 +367,8 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
         rec["gate"] = luat.cham_gate(_writes_pairs(q), q.skills,
                                      rules_ctx, luat.rules_hien_hanh())
         checks.annotate_luot(rec, q.events, _writes_pairs(q), rules_ctx, lint_cache)
+        rec["hop_dong"] = hop_dong.cham(rec)
+        rec["hop_dong_tt"] = hop_dong.tom_tat(rec["hop_dong"])
         records.append(rec)
     return records
 

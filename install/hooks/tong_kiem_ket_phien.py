@@ -61,14 +61,19 @@ def main() -> None:
 
     ea = hook_gate.enabled("ea-lint-khi-ghi")
     loi_theo_file: list[str] = []
+    n_kiem = 0
     for fp in changed_files(tp):
         if not checks.lintable(fp) or not Path(fp).exists() or gate_calls.is_wayfinder(fp):
             continue
+        n_kiem += 1
         errors = gate_calls.lint_errors(fp, ea=ea)
         if errors:
             loi_theo_file.append(f"«{Path(fp).name}»:\n" + "\n".join(errors))
 
     if not loi_theo_file:
+        # Marker để vết: thoát 0 im lặng thì không có attachment — máy chấm mục
+        # "tiêu chí dừng" cần thấy lần chạy này để phân biệt đạt với không-chạy
+        print(f"[qnos-harness] {HOOK_ID}: kết phiên qua cổng — đã khám {n_kiem} file (C)")
         sys.exit(0)
 
     if data.get("stop_hook_active"):
