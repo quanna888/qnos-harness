@@ -23,7 +23,7 @@ install:          ## vật hóa hook lint vào vault .claude/settings.json (merg
 uninstall:        ## gỡ hook lint khỏi vault
 	$(PY) -m install.install --remove
 
-release:          ## bộ đề xanh + Giám đốc duyệt rồi mới vật hóa bản mới (Đợt 3)
-	@echo "Đợt 3 — release gate chưa build"
+release:          ## bộ đề xanh + Giám đốc xác nhận → vật hóa bản mới vào vault (YES=1 khi đã duyệt trước)
+	$(PY) -m install.release $(if $(YES),--yes,)
 
 .PHONY: trace dashboard serve eval install uninstall release
