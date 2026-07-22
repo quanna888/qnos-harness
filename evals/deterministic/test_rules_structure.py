@@ -23,7 +23,7 @@ def _frontmatter_block(text: str) -> str:
 def test_moi_file_rules_vault_vung_deu_co_paths():
     files = sorted((REPO / "rules" / "vault").glob("*.md")) + \
             sorted((REPO / "rules" / "vung").glob("*.md"))
-    assert len(files) >= 13, "thiếu file luật (4 vault + 9 vùng)"
+    assert len(files) == 12, "phải đúng 12 file luật (4 vault + 8 vùng — 05 Skills đã giải thể)"
     for f in files:
         fm = _frontmatter_block(f.read_text(encoding="utf-8"))
         assert "paths:" in fm, f"{f.name}: rule cấp project không có paths sẽ KHÔNG nạp"

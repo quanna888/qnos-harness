@@ -16,7 +16,8 @@ objective: "Luật SoT hai cấp của vault QN OS — mỗi loại nội dung m
 | Kiến trúc năng lực & hệ thống TTCN | `07 EA Artifacts/` (D = SoT danh sách hệ thống) | Wikilink; bảng khác join qua ID của D |
 | Chiến lược đã cam kết | `02 Chess Moves/` | Trích dẫn tên file + mục, không chép nội dung |
 | Việc phải làm · trạng thái vận hành | `03 Projects/` (từng project) · `_Backlog` của EA | Không rải TODO vào tài liệu trạng thái |
-| Cách làm cho Claude · mẫu tài liệu | `05 Skills/` · `99 Templates/` | Gọi tới, không nhân bản |
+| Cách làm cho Claude (skill · agent · luật · máy kiểm) | repo `qnos-harness` — vật hóa vào `QN OS/.claude/` qua release gate | Gọi bản vật hóa, không sửa tay |
+| Mẫu tài liệu | `99 Templates/` | Duplicate, không sửa gốc |
 | Ghi chép theo thời gian (note, journal, review) | `00 Notes/` · `01 Journals/` · `04 Reviews/` | Là ảnh chụp lịch sử — được phép "trùng" vì có ngày |
 
 **Bốn luật cấp Vault:**
@@ -27,7 +28,7 @@ objective: "Luật SoT hai cấp của vault QN OS — mỗi loại nội dung m
 
 ## Cấp repo — bộ vai ba chân
 
-**Repo** = 9 thư mục cấp một (trừ `98 Ignore/`) + **từng project trong `03 Projects/`**. Mỗi repo đủ ba vai:
+**Repo** = 8 thư mục cấp một (trừ `98 Ignore/`; thư mục skill cũ đã giải thể về repo qnos-harness) + **từng project trong `03 Projects/`**. Mỗi repo đủ ba vai:
 
 | Vai | File | Nằm đâu | CẤM chứa |
 |---|---|---|---|

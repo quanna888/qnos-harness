@@ -1,0 +1,9 @@
+# Workflow: radar tín hiệu hằng ngày — brief xong thì sync đầu việc.
+name: signal-daily
+description: Quét Email/Telegram/Meeting → sinh Signal Brief → sync open_items vào Action Items — All.md
+triggers: ["signal brief", "quét signal", "brief hôm nay"]
+steps:
+  - skill: signal-brief
+    on_error: stop        # brief hỏng thì đừng sync — state chưa cập nhật, sync sẽ render dữ liệu cũ
+  - skill: action-items-sync
+    on_error: continue    # sync lỗi vẫn giữ brief; báo lỗi ở tổng kết để user biết block ⚡ đang cũ

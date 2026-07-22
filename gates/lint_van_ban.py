@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Lint máy cho chuẩn văn bản vault QN OS — kiểm lớp CƠ HỌC của file (C).
+
+Dùng:  python3 lint_van_ban.py <file.md> [<file2.md> ...]
+Exit 0 = sạch lỗi máy; exit 1 = có lỗi. Đây là "Lượt 0" của quy trình soát
+(xem "QN OS/(C) Chuẩn văn bản.md" mục 6) — chạy TRƯỚC lượt cấu trúc và lượt đọc lạnh.
+"""
+import io
+import re
+import sys
+
+STATUS_OK = re.compile(r"^(nháp|chờ duyệt|đã chốt)( v[\d.]+)?$")
+# Ticket wayfinder (`wayfinder: ticket`) dùng bộ từ RIÊNG cho `status`: nó ghi trạng thái
+# CÔNG VIỆC (câu hỏi đã giải chưa), không phải độ chín văn bản. Giao thức chọn ticket ở
+# frontier và truy vấn Dataview trong file map đều lọc theo open/closed — ép về bộ từ chuẩn
+# văn bản sẽ làm bảng frontier rỗng mà không báo lỗi. Đây là miễn trừ CÓ CHỦ ĐÍCH, không
+# phải sót: đừng "sửa" ticket về nháp/chờ duyệt/đã chốt.
+TICKET_STATUS_OK = {"open", "closed"}
+LOAI_OK = {"danh-muc-tra-cuu", "so-song", "khung-phuong-phap", "nguyen-tac-tham-chieu", "adr", "bao-cao"}
+BANNED_HISTORY = [
+    "Giám đốc chốt", "giám đốc chốt", "đã sửa theo", "trước là ", "nay là ",
+    "re-based", "(sửa Q", "đã chốt vào", "ĐÃ chốt",
+]
+DATE_RE = re.compile(r"\b20\d{2}-\d{2}-\d{2}\b")
+BARE_HASH = re.compile(r"(?<![\w#])#\d+\b")
+# Thư mục ghi chép theo thời gian ngoài 00 Notes / 01 Journals / 04 Reviews:
+# nội dung là ảnh chụp một mốc thời gian nên ĐƯỢC phép có ngày và câu lịch sử.
+TIMELOG_SEGMENTS = ("/06 Iteration Logs/", "/11 Iteration Logs/")
+# Độ dài phần sau dấu # của mã màu hex hợp lệ (#RGB · #RGBA · #RRGGBB · #RRGGBBAA)
+HEX_COLOR_LENS = (3, 4, 6, 8)
+WIKILINK = re.compile(r"\[\[([^\]|]+)\|([^\]]+)\]\]")
+# Ô "chỉ số": được mang dấu +/− (kể cả minus unicode −) — số có dấu vẫn là số trần
+CELL_NUM_ONLY = re.compile(r"^[+\-−±]?\d+(\.\d+)?$")
+# Markup đậm/nghiêng bọc TRỌN ô — chỉ là trình bày, bỏ trước khi so khuôn cột
+CELL_EMPH = re.compile(r"^\*{1,2}(.*?)\*{1,2}$")
+# Ô trống / placeholder chưa điền — không tham gia so khuôn
+CELL_EMPTY = ("", "—", "-", "_")
+
+
+def parse_frontmatter(lines):
+    if not lines or lines[0].strip() != "---":
+        return {}, 0
+    fm, end = {}, 0
+    for i, ln in enumerate(lines[1:], start=1):
+        if ln.strip() == "---":
+            end = i
+            break
+        m = re.match(r"^(\w[\w-]*):\s*[\"']?(.*?)[\"']?\s*$", ln)
+        if m:
+            fm[m.group(1)] = m.group(2)
+    return fm, end
+
+
+def in_callout(lines, idx):
+    return lines[idx].lstrip().startswith(">")
+
+
+QUOTED = re.compile(r"`[^`]*`|\"[^\"]*\"|«[^»]*»")
+
+
+def strip_mentions(ln):
+    """Bỏ phần TRÍCH DẪN (code span, ngoặc kép) — nhắc đến một pattern lỗi không phải là mắc lỗi."""
+    return QUOTED.sub("", ln)
+
+
+def tables(lines):
+    """Trả về list (start, end) các bảng markdown."""
+    out, i = [], 0
+    while i < len(lines):
+        if lines[i].lstrip().startswith("|") and i + 1 < len(lines) and re.match(r"^\s*\|[\s:|-]+\|\s*$", lines[i + 1]):
+            j = i
+            while j < len(lines) and lines[j].lstrip().startswith("|"):
+                j += 1
+            out.append((i, j))
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def split_row(row):
+    return [c.strip() for c in row.strip().strip("|").split("|")]
+
+
+def lint(path):
+    errs = []
+    text = io.open(path, encoding="utf-8").read()
+    lines = text.splitlines()
+    fm, fm_end = parse_frontmatter(lines)
+
+    # 0. File MÁY SINH (dashboard từ script) — miễn lint toàn phần: nguồn sự thật
+    # là DB + script sinh, sửa tay sẽ bị lần chạy sau ghi đè; chuẩn văn bản áp cho
+    # tài liệu người viết. Nhận diện bằng frontmatter do script tự khai.
+    if "generated_from" in fm or fm.get("do_not_edit") in ("true", "True"):
+        return None
+
+    # 1. frontmatter
+    for field in ("objective", "status", "loai"):
+        if field not in fm:
+            errs.append((1, f"frontmatter thiếu trường `{field}`"))
+    is_ticket = fm.get("wayfinder") == "ticket"
+    if "status" in fm:
+        if is_ticket:
+            if fm["status"] not in TICKET_STATUS_OK:
+                errs.append((1, f"status «{fm['status'][:60]}» ngoài bộ từ đóng của ticket wayfinder (open | closed)"))
+        elif not STATUS_OK.match(fm["status"]):
+            errs.append((1, f"status «{fm['status'][:60]}» ngoài bộ từ đóng (nháp | chờ duyệt | đã chốt [vX])"))
+    if "loai" in fm and fm["loai"] not in LOAI_OK:
+        errs.append((1, f"loai «{fm['loai']}» không hợp lệ ({' | '.join(sorted(LOAI_OK))})"))
+    if "objective" in fm and ("[[" in fm["objective"] or "**" in fm["objective"]):
+        errs.append((1, "objective chứa wikilink/markdown — phải là câu văn sạch"))
+    is_adr = fm.get("loai") == "adr"
+    is_timelog = any(seg in path for seg in TIMELOG_SEGMENTS)
+
+    # 2. mở đầu 3 câu + callout
+    body = "\n".join(lines[fm_end + 1:])
+    for marker in ("**File này là gì:**", "**Dùng khi nào:**", "**Đứng đâu:**"):
+        if marker not in body:
+            errs.append((fm_end + 1, f"thiếu câu mở đầu {marker}"))
+    if not is_adr and "[!note]- Luật vận hành" not in body:
+        errs.append((fm_end + 1, "thiếu callout gập `> [!note]- Luật vận hành (cho Claude)`"))
+
+    for idx in range(fm_end + 1, len(lines)):
+        raw = lines[idx]
+        ln = strip_mentions(raw)
+        no = idx + 1
+        # 3. inline dataview
+        if "= this." in ln:
+            errs.append((no, "dòng `= this.*` (inline Dataview) — chuẩn đã khai tử"))
+        # 4. alias wikilink (cho phép alias == tên file để bỏ tiền tố thư mục)
+        for m in WIKILINK.finditer(ln):
+            target, alias = m.group(1).rstrip("\\"), m.group(2).rstrip("\\")
+            basename = target.split("/")[-1]
+            if alias.strip() != basename.strip():
+                errs.append((no, f"alias wikilink «{alias[:40]}» ≠ tên file «{basename[:40]}» — cấm alias"))
+        # 5. lịch sử trong thân bài (miễn: ADR, thư mục ghi chép theo thời gian, dòng callout)
+        if not is_adr and not is_timelog and not in_callout(lines, idx):
+            for phrase in BANNED_HISTORY:
+                if phrase in ln:
+                    errs.append((no, f"cụm lịch sử/quyết định trong thân bài: «{phrase}»"))
+                    break
+            if DATE_RE.search(ln):
+                errs.append((no, "ngày tháng trong thân bài (chỉ ADR và thư mục ghi chép theo thời gian được phép)"))
+        # 6. mã # trần (bỏ qua mã màu hex #RGB / #RGBA / #RRGGBB / #RRGGBBAA)
+        if not in_callout(lines, idx):
+            for m in BARE_HASH.finditer(ln):
+                if len(m.group(0)) - 1 in HEX_COLOR_LENS:
+                    continue  # là mã màu hex, không phải mã tham chiếu trần
+                errs.append((no, f"mã trần dạng #N: «{m.group(0)}» — ghi số + tên"))
+                break
+
+    # 7. nhất quán cột: ô chỉ-số lẫn ô số+chữ trong cùng cột.
+    # So khuôn SAU khi bỏ markup đậm/nghiêng bọc ô (trình bày ≠ nội dung);
+    # ô placeholder ("_" · "—" · "-") không so; dòng tổng/footer (ô đầu in đậm
+    # trọn ô, vd "**Tổng**") là dòng khác vai — không đem so với dòng dữ liệu.
+    def cell_norm(c):
+        m = CELL_EMPH.match(c)
+        return m.group(1).strip() if m else c
+
+    for start, end in tables(lines):
+        rows = [split_row(r) for r in lines[start:end]]
+        if len(rows) < 3:
+            continue
+        ncol = len(rows[0])
+        body_rows = [r for r in rows[2:] if len(r) == ncol and not CELL_EMPH.match(r[0])]
+        for col in range(ncol):
+            cells = [cell_norm(r[col]) for r in body_rows]
+            cells = [c for c in cells if c not in CELL_EMPTY]
+            if len(cells) < 2:
+                continue
+            num_only = [c for c in cells if CELL_NUM_ONLY.match(c)]
+            if num_only and len(num_only) < len(cells):
+                errs.append((start + 1, f"cột «{rows[0][col][:25]}»: {len(num_only)} ô chỉ có số trần ({num_only[0]}…) lẫn ô số+tên — cùng cột phải cùng format"))
+
+    # 8. kiểm chéo: ô cột "Năng lực IT (C)" phải khớp nguyên văn tên L0 của bản đồ C
+    import os
+    cmap_path = os.path.join(os.path.dirname(os.path.abspath(path)), "(C) C — IT Capability Map.md")
+    if "Năng lực IT (C)" in text and os.path.exists(cmap_path):
+        l0 = {}
+        for row in io.open(cmap_path, encoding="utf-8").read().splitlines():
+            m = re.match(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|", row)
+            if m and m.group(1).isdigit():
+                l0[m.group(1)] = m.group(2).strip().strip("*").strip()
+        if l0:
+            for start, end in tables(lines):
+                header = split_row(lines[start])
+                if "Năng lực IT (C)" not in header:
+                    continue
+                col = header.index("Năng lực IT (C)")
+                for k, row in enumerate(lines[start + 2:end], start=start + 2):
+                    cells = split_row(row)
+                    if len(cells) != len(header) or cells[col] in ("", "—", "-"):
+                        continue
+                    for part in cells[col].split("·"):
+                        m = re.match(r"^(\d+)\.?\s+(.+)$", part.strip())
+                        if not m:
+                            errs.append((k + 1, f"ô Năng lực IT (C) «{part.strip()[:40]}» không theo dạng 'số + tên'"))
+                        elif m.group(1) not in l0 or m.group(2).strip() != l0[m.group(1)]:
+                            expect = l0.get(m.group(1), "?")
+                            errs.append((k + 1, f"tên L0 «{m.group(2).strip()[:45]}» lệch bản đồ C (đúng: «{expect[:45]}»)"))
+
+    # 9. màu trạng thái dùng trong thân mà legend chỉ nằm trong callout cho máy.
+    # Legend nhận diện theo HÌNH DẠNG (không phụ thuộc ngôn ngữ): một dòng thân
+    # KHÔNG phải callout (kể cả DÒNG BẢNG — legend thường nằm trong ô "Cách đọc")
+    # có ≥2 màu KHÁC nhau, mỗi màu kèm ngay sau là chữ giải nghĩa. Ô dữ liệu (màu
+    # đứng cuối ô, theo sau là "|" hay ")") hoặc dòng dùng-gộp "🟥/🟨" không có chữ
+    # theo sau nên không bị nhận nhầm là legend.
+    COLOR = ("🟢", "🟩", "🟨", "🟥")
+    # Bộ màu vận hành (On Track / At Risk / Blocked) — được ĐẾM khi nhận diện dòng
+    # legend, nhưng không kích hoạt yêu cầu legend (chỉ COLOR mới kích hoạt).
+    LEGEND_EXTRA = ("🟡", "🔴")
+
+    def legend_colors(ln):
+        return sum(1 for c in COLOR + LEGEND_EXTRA if re.search(re.escape(c) + r"\s*[=:—-]?\s*\w", ln))
+
+    visible = [lines[i] for i in range(fm_end + 1, len(lines)) if not in_callout(lines, i)]
+    used = {c for c in COLOR for ln in visible if c in ln}
+    color_used = bool(used)
+    # File chỉ dùng 1 màu → một dòng legend 1 màu là đủ; từ 2 màu trở lên → đòi ≥2
+    need = min(2, len(used))
+    has_legend = any(legend_colors(ln) >= need for ln in visible) if used else True
+    if color_used and not has_legend:
+        errs.append((fm_end + 1, "dùng màu trạng thái (🟢/🟩/🟨/🟥) trong thân nhưng thân KHÔNG có dòng legend giải nghĩa (legend chỉ nằm trong callout cho máy) — đưa legend vào mục Cách đọc / thân bài"))
+
+    # 10. loai danh-muc-tra-cuu phải có mục tiêu đề "Quy tắc cấp mã / cập nhật"
+    if fm.get("loai") == "danh-muc-tra-cuu":
+        has_rule = any(
+            ln.lstrip().startswith("#") and "Quy tắc" in ln and ("cập nhật" in ln or "cấp mã" in ln)
+            for ln in lines[fm_end + 1:]
+        )
+        if not has_rule:
+            errs.append((fm_end + 1, "loai danh-muc-tra-cuu thiếu mục tiêu đề 'Quy tắc cấp mã / cập nhật' (khung mục bắt buộc của loại)"))
+    return errs
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        sys.exit(2)
+    total = 0
+    for path in sys.argv[1:]:
+        errs = lint(path)
+        name = path.split("/")[-1]
+        if errs is None:
+            print(f"◌ {name} — file máy sinh (do_not_edit/generated_from), miễn lint")
+            continue
+        if errs:
+            print(f"\n✗ {name} — {len(errs)} lỗi máy:")
+            for no, msg in errs:
+                print(f"  dòng {no}: {msg}")
+            total += len(errs)
+        else:
+            print(f"✓ {name} — sạch lỗi máy")
+    sys.exit(1 if total else 0)
+
+
+if __name__ == "__main__":
+    main()

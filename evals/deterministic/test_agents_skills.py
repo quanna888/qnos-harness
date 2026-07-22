@@ -23,10 +23,13 @@ def _frontmatter(text: str) -> dict:
     return fm
 
 
+THO_7_MUC = {"ea-writer", "nghien-cuu", "tham-luan-writer", "bao-cao-writer"}
+
+
 def test_moi_agent_du_hop_dong_7_muc_va_frontmatter():
-    files = sorted((REPO / "agents").glob("*.md"))
-    assert {f.stem for f in files} >= {"ea-writer", "nghien-cuu",
-                                       "tham-luan-writer", "bao-cao-writer"}
+    files = [f for f in sorted((REPO / "agents").glob("*.md"))
+             if f.stem in THO_7_MUC]  # rubric + agent ngoài đội thợ có khuôn riêng
+    assert {f.stem for f in files} == THO_7_MUC
     for f in files:
         text = f.read_text(encoding="utf-8")
         fm = _frontmatter(text)
@@ -71,7 +74,8 @@ def test_manifest_cai_du_nguon_ton_tai():
     from install.install import FILES
     for src, dst in FILES:
         assert src.exists(), f"manifest trỏ nguồn không tồn tại: {src}"
-        assert "/QN OS/.claude/" in str(dst) or dst.name == "CLAUDE.md"
+        assert "/QN OS/.claude/" in str(dst) \
+            or dst.name in {"CLAUDE.md", "(C) Chuẩn văn bản.md"}
     ten_dich = {dst.name for _, dst in FILES} | {dst.parent.name for _, dst in FILES}
     for can in ("nghien-cuu.md", "tham-luan-writer.md", "bao-cao-writer.md",
                 "viet-tham-luan", "viet-bao-cao"):

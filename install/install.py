@@ -41,16 +41,20 @@ def _load_hook_manifest() -> list[tuple[str, str, str, str, int]]:
             for h in data["hooks"]]
 
 
-def _load_files_manifest() -> list[tuple[Path, Path, bool]]:
+EXCLUDE_DIR_COPY = {".venv", "__pycache__"}
+EXCLUDE_FILE_COPY = {".state.json", "token.json", "credentials.json"}
+
+
+def _load_files_manifest() -> list[tuple[Path, Path, bool, bool]]:
     data = json.loads((MANIFESTS / "files.json").read_text(encoding="utf-8"))
-    return [(REPO / f["src"], VAULT_ROOT / f["dst"], bool(f.get("stamp")))
-            for f in data["files"]]
+    return [(REPO / f["src"], VAULT_ROOT / f["dst"], bool(f.get("stamp")),
+             bool(f.get("dir"))) for f in data["files"]]
 
 
 HOOK_MANIFEST = _load_hook_manifest()
 _FILES_STAMPED = _load_files_manifest()
-# Tương thích bộ đề: FILES = (nguồn, đích) không kèm cờ stamp
-FILES = [(src, dst) for src, dst, _ in _FILES_STAMPED]
+# Tương thích bộ đề: FILES = (nguồn, đích) không kèm cờ stamp/dir
+FILES = [(src, dst) for src, dst, _, _ in _FILES_STAMPED]
 
 
 def _stamp_generated_from(text: str, src: Path) -> str:
@@ -98,9 +102,42 @@ def _install_hooks(remove: bool) -> None:
         _install_hooks_into(settings, remove)
 
 
+def _copy_one(src: Path, dst: Path, stamp: bool) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    text = None
+    if src.suffix in {".md", ".yaml", ".json", ".sh", ".py", ".plist"}:
+        text = src.read_text(encoding="utf-8")
+    if stamp and src.suffix == ".md" and text is not None:
+        text = _stamp_generated_from(text, src)
+    if text is not None:
+        dst.write_text(text, encoding="utf-8")
+        dst.chmod(src.stat().st_mode)
+    else:
+        import shutil
+        shutil.copy2(src, dst)
+
+
 def _materialize_files(remove: bool) -> None:
     skills_root = VAULT_ROOT / "QN OS" / ".claude" / "skills"
-    for src, dst, stamp in _FILES_STAMPED:
+    for src, dst, stamp, is_dir in _FILES_STAMPED:
+        if is_dir:
+            if remove:
+                import shutil
+                if dst.exists():
+                    shutil.rmtree(dst)
+                    print(f"✓ gỡ thư mục {dst}")
+                continue
+            n = 0
+            for p in sorted(src.rglob("*")):
+                if not p.is_file():
+                    continue
+                if any(seg in EXCLUDE_DIR_COPY for seg in p.parts) \
+                        or p.name in EXCLUDE_FILE_COPY or p.suffix == ".log":
+                    continue
+                _copy_one(p, dst / p.relative_to(src), stamp)
+                n += 1
+            print(f"✓ vật hóa thư mục {src.name} ({n} file) → {dst}")
+            continue
         if remove:
             if dst.exists():
                 dst.unlink()
@@ -110,11 +147,7 @@ def _materialize_files(remove: bool) -> None:
                     and not any(dst.parent.iterdir()):
                 dst.parent.rmdir()
             continue
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        text = src.read_text(encoding="utf-8")
-        if stamp:
-            text = _stamp_generated_from(text, src)
-        dst.write_text(text, encoding="utf-8")
+        _copy_one(src, dst, stamp)
         print(f"✓ vật hóa {dst.name} → {dst}")
 
 

@@ -49,6 +49,13 @@ def diff_vat_hoa() -> list[str]:
     đang nằm trong vault; hook luôn cài lại theo manifest (idempotent)."""
     dong = []
     for src, dst in inst.FILES:
+        if src.is_dir():
+            n = sum(1 for p in src.rglob("*") if p.is_file()
+                    and not any(seg in inst.EXCLUDE_DIR_COPY for seg in p.parts)
+                    and p.name not in inst.EXCLUDE_FILE_COPY and p.suffix != ".log")
+            trang_thai = "MỚI     " if not dst.exists() else "ĐỒNG BỘ "
+            dong.append(f"{trang_thai} {dst}  (thư mục · {n} file)")
+            continue
         if not dst.exists():
             dong.append(f"MỚI      {dst}")
         elif src.read_bytes() != dst.read_bytes():

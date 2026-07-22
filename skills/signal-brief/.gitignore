@@ -1,0 +1,9 @@
+# Bí mật Gmail OAuth — TUYỆT ĐỐI không commit
+credentials.json
+token.json
+# venv riêng của skill (thư viện Google)
+.venv/
+__pycache__/
+# log runtime (mỗi lần chạy)
+last-run.log
+launchd.log

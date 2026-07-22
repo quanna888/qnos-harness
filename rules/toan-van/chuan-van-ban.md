@@ -1,0 +1,158 @@
+---
+objective: "Chuẩn chung cho mọi file (C) trong vault: 8 luật nền, cấu trúc phần đầu file, bảng phân loại văn bản và luật wikilink — để người mở file nào cũng hiểu ngay file đó là gì và tin được đến đâu."
+status: "đã chốt"
+loai: "khung-phuong-phap"
+---
+# (C) Chuẩn văn bản
+
+**File này là gì:** bộ chuẩn viết văn bản cho toàn bộ file `(C)` trong vault QN OS — gồm 8 luật nền, cấu trúc bắt buộc của phần đầu file, bảng phân loại 5 loại văn bản và luật dùng wikilink.
+
+**Dùng khi nào:** khi viết mới hoặc sửa lớn một file `(C)`, khi review một file bị chê khó hiểu, hoặc khi cần phân xử "viết thế này đúng hay sai chuẩn".
+
+**Đứng đâu:** đây là bản toàn văn (nguồn sự thật của chuẩn) — bản gốc sống ở repo qnos-harness (`rules/toan-van/chuan-van-ban.md`), bản trong vault là máy-sinh; bản rút gọn dạng luật thi hành là `QN OS/.claude/rules/vault-chuan-viet-c.md`. Sửa chuẩn: sửa cả hai bản gốc ở harness rồi phát hành qua `make release`.
+
+> [!note]- Luật vận hành (cho Claude)
+> File này là SoT của chuẩn văn bản. Bản rút gọn ở `QN OS/.claude/rules/vault-chuan-viet-c.md` (nguồn: repo qnos-harness, `rules/vault/chuan-viet-c.md`) phải khớp file này — sửa ở đây thì sửa nguồn bên harness rồi `make release`. Template khởi tạo từng loại văn bản sống ở `99 Templates/` (5 file `(C) Template — <loại>.md`), tạo file mới thì duplicate template, không viết tay từ đầu. Phạm vi áp: mọi file `(C)`; ngoại lệ: `00 Notes/` · `01 Journals/` · `04 Reviews/` (ghi chép theo thời gian, được phép có ngày và lịch sử) và ADR (log quyết định, được phép có ngày). Riêng các thư mục Iteration Logs của project (`06 Iteration Logs/` · `11 Iteration Logs/`): vẫn theo chuẩn phần đầu file, chỉ thân bài được phép có ngày và câu lịch sử như log theo mốc thời gian. File MÁY SINH (dashboard script đẻ ra, frontmatter có `do_not_edit: true`/`generated_from:`) miễn toàn phần — nguồn sự thật là DB + script sinh, đổi nội dung thì sửa script, không sửa tay file.
+
+## 1. Bộ 8 luật nền
+
+Mỗi luật là một nguyên tắc kèm một phép thử. Viết xong một đoạn, chạy phép thử; trả lời sai thì sửa đoạn đó.
+
+| # | Luật | Phát biểu | Phép thử | Gốc phương pháp |
+|---|---|---|---|---|
+| 1 | **Đúng vai** | Mỗi văn bản khai một loại, mỗi loại một việc; nội dung lạc vai phải chuyển về đúng nhà | "Đoạn này có phục vụ đúng vai của file không — nếu không, nhà nó ở đâu?" | Diátaxis |
+| 2 | **Một sự thật một nơi** | Mỗi fact, tên gọi, định nghĩa có đúng một file chủ; nơi khác chỉ trỏ, không chép | "Nếu fact này đổi, phải sửa mấy file?" (đúng = 1) | Single Source of Truth |
+| 3 | **Trạng thái, không nhật ký** | Thân bài chỉ phát biểu cái ĐANG đúng; lịch sử về ADR, thay đổi về git commit, việc chờ về backlog | "Câu này còn nguyên giá trị nếu đọc sau 6 tháng?" | Evergreen documentation |
+| 4 | **Người đọc lạnh** | Người mở file lần đầu, không có ngữ cảnh chat, vẫn hiểu — không mã tự chế, không alias cụt, không ẩn dụ trần, không tham chiếu trần | "Một trưởng phòng mới đọc có phải đoán chỗ nào không?" | Plain Language |
+| 5 | **Có gốc, có phương pháp** | Fact phải kiểm được nguồn; mọi loại nội dung phải viết theo một phương pháp luận có tên, nêu ngay tại mục — không có khung thì dừng lại tra cứu hoặc hỏi, cấm tự suy diễn cấu trúc; điều chưa tồn tại phải gắn nhãn dự kiến | "Mục này viết theo phương pháp nào — nêu tên được không?" | Verifiability + evidence-based writing |
+| 6 | **Cùng tầng, đúng trục** | Một danh sách hay bảng chỉ chứa hạng mục cùng tầng trừu tượng và cùng ngữ cảnh; tên của trục nào dùng ở trục đó | "Các mục ngang hàng có trả lời cùng một câu hỏi không?" | MECE |
+| 7 | **Tinh gọn** | Thứ đã chết thì xóa sạch; ý đã nói thì không lặp; câu không mang thông tin thì bỏ | "Xóa dòng này có mất thông tin đang dùng không?" | Lean documentation |
+| 8 | **Văn cho người phải tự nhiên** | Phần viết cho người đọc phải qua bộ lọc gỡ dấu hiệu văn máy (skill humanizer) trước khi chốt | "Có câu nào chỉ AI mới viết thế không?" | Wikipedia — Signs of AI writing |
+
+Luật câu chữ nền (kết luận trước · câu ngắn · thuật ngữ giải nghĩa tại chỗ · chọn format theo ngữ cảnh) đã có ở giao thức trả lời trong CLAUDE.md toàn cục của Claude — chuẩn này không lặp lại, chỉ áp dụng.
+
+## 2. Ca áp dụng của từng luật
+
+Các lỗi điển hình đã xảy ra trong vault, xếp theo luật cha. Đây là phần "tra khi bị bắt lỗi" — không phải luật mới.
+
+**Luật 1 — Đúng vai:**
+- Ô định danh trong danh mục tra cứu: tên + tối đa một mệnh đề định nghĩa ranh giới (hệ này giữ vai gì, khác hệ dễ nhầm chỗ nào); CẤM liệt kê chức năng — danh sách chức năng có nhà riêng (hồ sơ hệ thống, bản đồ quy trình). Lỗi điển hình: "Core Payment (rút · QR · thanh toán hóa đơn)" — liệt kê 3 chức năng vừa thừa trong ngữ cảnh cột, vừa thiếu vì khiến người đọc tưởng đó là toàn bộ.
+- Phát biểu yêu-cầu (năng lực hệ đích phải có) không nhúng tên hệ đang chạy; quan hệ yêu-cầu ↔ hệ hiện hữu sống ở view tích hợp riêng. Lỗi điển hình: giải thích một dòng requirement bằng chuyện hợp nhất dữ liệu từ các hệ hiện hữu — đó là nội dung của bản đồ tích hợp, không phải của sổ nhu cầu.
+- Luật không sống trong ADR: ADR chỉ ghi lý do quyết định; muốn có hiệu lực vận hành thì chép phần luật vào CLAUDE.md tương ứng.
+
+**Luật 2 — Một sự thật một nơi:**
+- Tên hệ thống, bộ giải pháp, slot năng lực: TRA nguồn trước khi viết — hệ/bộ tra [[(C) D — Applications Map]], slot khung ngân hàng tra artifact H trong `07 EA Artifacts/Bank To-be/`, alias tra `06 Ontology/entity-names.md`. Cấm viết từ trí nhớ. Lỗi điển hình: viết "Đối soát (CRS-02)" trong khi tên hệ ở danh mục là Reconciliation.
+- Tên chép từ nguồn phải chép NGUYÊN VĂN, không tự rút gọn — tên rút gọn tùy tiện là một dạng viết-từ-trí-nhớ. Lỗi điển hình: ô ghi "7 Core services" trong khi tên L0 ở bản đồ C là "Core services tinh gọn, resilient"; muốn có tên ngắn thì đăng ký tên ngắn tại file nguồn trước, rồi mọi nơi dùng tên ngắn đã đăng ký.
+- Mã chỉ gắn vào tên riêng đã tra được; không tra được thì giữ danh từ nghiệp vụ viết thường, không gắn mã.
+- Trạng thái xây của một hệ chỉ lấy từ màu ở [[(C) D — Applications Map]]; phần trăm trong dữ liệu vận hành là tiến độ CÔNG VIỆC, không dịch thành mức hoàn thiện hệ.
+
+**Luật 3 — Trạng thái, không nhật ký:**
+- Cấm trong thân bài: ngày tháng quyết định, "Giám đốc chốt", "đã sửa theo", "trước là X nay là Y", số phiên của một lần sửa. Câu "Nguyên tắc nội dung (Giám đốc chốt): cột A dựa trên..." viết thành "Cột A dựa trên..."; ai chốt, lúc nào — ghi ở ADR nếu cần truy vết.
+- Trường `status` trong frontmatter chỉ nhận giá trị từ bộ từ đóng (xem mục 3), không chứa đoạn văn changelog.
+
+**Luật 4 — Người đọc lạnh:**
+- Không tự chế ký hiệu tham chiếu (kiểu W2, P1, G3); số thứ tự chỉ đi kèm tên đầy đủ ("luật 5 — Khẳng định có gốc"), không đứng một mình ("luật 5" trơ).
+- Ẩn dụ (con hào, bánh đà, wedge...) không làm danh từ tải nghĩa chính; nếu dùng thì tách thành ghi chú riêng kèm nghĩa đen.
+- Nhắc tài liệu khác phải đủ tên file + tên mục + nội dung mục; cấm tham chiếu trần kiểu "mục 7", "bảng trên", "§3".
+- Ô bảng cũng là văn bản: mã trong ô phải kèm tên hoặc được giải nghĩa trong file. Lỗi điển hình: cột năng lực IT ghi "#7" trần trong khi cột domain bên cạnh ghi đủ "3.1 Thanh toán" — người đọc phải mở file khác mới hiểu; viết đúng là "7 Core services".
+
+**Luật 5 — Có gốc, có phương pháp:**
+- Mỗi câu khẳng định thuộc 1 trong 3 loại xuất xứ: quan sát trong phiên (viết thẳng) · ký ức (phải chạy lệnh kiểm trước khi viết) · mô hình khái niệm/dự kiến (phải gắn nhãn "quan hệ khái niệm" / "DRAFT", không viết như cấu trúc đang tồn tại).
+- Trước khi viết một LOẠI nội dung, xác định phương pháp viết loại đó và nêu tên khung ngay tại mục; chưa có khung → tra cứu (search, NotebookLM) hoặc hỏi Giám đốc trước, không tự chế cấu trúc. Khung tham chiếu khởi điểm:
+
+| Loại nội dung | Phương pháp viết |
+|---|---|
+| Mục tiêu chiến lược | Rumelt kernel (chẩn đoán → chính sách dẫn đường → hành động nhất quán) hoặc OKR — mỗi mục tiêu một đích đo được |
+| Triết lý / nguyên tắc vận hành | Chuẩn EA principles (Greefhorst & Proper): mỗi nguyên tắc = phát biểu + lý do + hàm ý, viết được thành phép thử |
+| Tiêu chí thành công | Điều kiện đo được, có ngưỡng số và thời điểm — không trộn với driver hay hành động |
+| Driver / động lực | Lực đẩy bên ngoài hoặc bên trong buộc phải hành động — không phải kết quả mong muốn |
+
+- Lỗi điển hình khi viết không theo khung: mục đặt tên "Triết lý vận hành" nhưng ruột là ba rào cản kèm cách giải — không có triết lý nào được phát biểu; mục "Drivers của việc chuyển dịch" nhưng ruột toàn tiêu chí thành công. Viết theo đúng khung của loại nội dung thì tiêu đề tự khớp với ruột.
+
+**Luật 6 — Cùng tầng, đúng trục:**
+- Một tập hệ thống được gom theo 4 ngữ cảnh (điều hành · kiến trúc · thương mại · kinh tế) — tên nhóm của trục nào chỉ dùng trong ngữ cảnh trục đó, cấm vay tên chéo trục. Bảng 4 trục: `06 Ontology/(C) Phương pháp đặt tên theo 3 góc nhìn.md`.
+- Không đặt tính năng nhỏ ngang hàng với tầng kiến trúc hay nhóm năng lực trong cùng một danh sách.
+
+**Luật 7 — Tinh gọn:**
+- Thứ đã bỏ (skill, binding, khái niệm) thì xóa sạch reference khỏi tài liệu; không giữ dòng "đã bỏ X" hay checkbox changelog cũ. Giữ lại duy nhất: câu mô tả kiến trúc hiện tại và bài học thật.
+
+**Luật 8 — Văn cho người phải tự nhiên:**
+- Áp cho: lớp mở đầu 3 câu và thân bài của file viết mới hoặc sửa lớn. Chạy skill humanizer trước khi chốt; các dấu hiệu phải gỡ: từ khoa trương, liệt kê bộ ba sáo, "đóng vai trò quan trọng", câu bị động chồng chất, mở bài vòng vo.
+
+## 3. Cấu trúc phần đầu file
+
+Mọi file `(C)` mở đầu theo đúng thứ tự sau:
+
+**a. Frontmatter — 3 trường:**
+
+```yaml
+---
+objective: "Một câu tiếng Việt thường — file để làm gì. Không wikilink, không markdown, không viết tắt."
+status: "nháp | chờ duyệt | đã chốt"   # được kèm phiên bản, ví dụ "nháp v0.4"
+loai: "danh-muc-tra-cuu | so-song | khung-phuong-phap | nguyen-tac-tham-chieu | adr | bao-cao"
+---
+```
+
+`objective` được Index đọc tự động bằng Dataview — vì vậy phải là câu văn sạch. Câu này trùng nội dung với câu "File này là gì" trong thân: sửa một nơi thì sửa nơi kia. Không dùng dòng `= this.objective` trong thân file.
+
+**b. Lớp cho người — đúng 3 câu, mỗi câu một ý:**
+
+- **File này là gì:** một câu định nghĩa, không wikilink.
+- **Dùng khi nào:** file trả lời câu hỏi gì, tình huống nào thì mở nó.
+- **Đứng đâu:** quan hệ với 1–2 file cha/anh em quan trọng nhất; mỗi wikilink kèm nửa câu giải thích file đó là gì.
+
+**c. Lớp cho Claude — callout gập được:**
+
+```markdown
+> [!note]- Luật vận hành (cho Claude)
+> Nội dung nén cho máy: file này là SoT của gì, sửa gì phải sửa đâu trước, quy tắc riêng.
+```
+
+Dấu trừ sau `[!note]` làm callout mặc định đóng trong Obsidian — người đọc chỉ thấy một dòng tiêu đề, Claude đọc text vẫn thấy đủ. Trong khối này được viết nén và wikilink dày.
+
+## 4. Bảng phân loại văn bản và khung mục bắt buộc
+
+Mỗi file `(C)` thuộc đúng một loại, khai ở trường `loai`. Khung mục dưới đây là mức tối thiểu và đúng thứ tự; được thêm mục tự do vào chỗ đánh dấu ⊕.
+
+| Loại (`loai`) | Bản chất | Khung mục bắt buộc |
+|---|---|---|
+| Danh mục tra cứu (`danh-muc-tra-cuu`) | Bảng SoT để tra, ví dụ [[(C) D — Applications Map]] | Mở đầu 3 câu + callout → Khái niệm: là gì · KHÔNG phải → Cách đọc bảng (giải nghĩa cột một nơi) → Các bảng danh mục ⊕ → Quy tắc cấp mã / cập nhật |
+| Sổ sống (`so-song`) | Nội dung lớn dần qua các phiên làm việc, ví dụ sổ nhu cầu kinh doanh | Mở đầu 3 câu + callout → Trạng thái hiệu lực (bảng xác nhận) → Nguyên tắc nội dung → Các mục nội dung ⊕ → Việc còn lại (chờ gì, ai đứng tên) |
+| Khung phương pháp (`khung-phuong-phap`) | Mô tả cách làm một việc, ví dụ phễu chọn vendor | Mở đầu 3 câu + callout → Tổng quan các bước (một bảng hoặc một hình) → Từng bước: đầu vào · việc làm · đầu ra · ai đứng tên ⊕ → Tiêu chí "xong" |
+| Nguyên tắc tham chiếu (`nguyen-tac-tham-chieu`) | Phát biểu chuẩn mực để ĐỐI CHIẾU khi quyết & thiết kế — nguyên tắc, kiến trúc tham chiếu, bộ tiêu chí; ví dụ [[(C) 01 — Target Architecture — Nguyên tắc & Định hướng]] | Mở đầu 3 câu + callout → Các nhóm phát biểu chuẩn (nguyên tắc / quyết định nền / tiêu chí / sơ đồ tham chiếu) ⊕ — mỗi phát biểu đủ bộ ba theo khung TOGAF Architecture Principles: phát biểu · vì sao (trỏ ADR nếu có) · hệ quả khi đối chiếu. KHÔNG có mục các-bước, KHÔNG có quy tắc cấp mã — có bước làm theo thì là khung phương pháp, có mã để tra thì là danh mục |
+| ADR (`adr`) | Log một quyết định — loại duy nhất được phép có ngày | Mở đầu 3 câu → Bối cảnh (vì sao phải quyết) → Quyết định (một câu chốt) → Trade-off (được gì, mất gì) |
+| Báo cáo (`bao-cao`) | Đọc một lần, gửi người khác | Mở đầu 3 câu → Kết luận trước (tóm tắt điều hành) → Thân bài ⊕ → Bảng thuật ngữ |
+
+Mỗi mục trong thân mở bằng câu chốt của mục đó, chi tiết xếp dưới.
+
+**Khuôn trước, dữ liệu sau (luật cho mọi bảng dữ liệu):** trước khi đổ dòng vào một bảng, phải khai KHUÔN của bảng — mỗi cột: tên · nghĩa · format ô (ví dụ "số + tên", "một mệnh đề định nghĩa ranh giới", "giá trị thuộc bộ từ đóng") — ở mục "Cách đọc bảng" hoặc chú thích ngay trên bảng. Ô đổ vào phải theo đúng format đã khai; muốn ô kiểu khác thì sửa khuôn trước. Đây là chốt chặn từ lúc viết: bảng có khuôn thì không sinh được ô lệch format, ký hiệu ngoài khuôn.
+
+## 5. Luật wikilink và tên gọi
+
+- **Cấm alias:** wikilink hiển thị nguyên tên file, kể cả tiền tố `(C)`. Cấm alias một-chữ-cái (`|I`, `|D`, `|H`) và alias rút gọn tùy tiện.
+- **Lần đầu phải đủ nghĩa:** lần đầu nhắc một file trong thân bài, wikilink kèm nửa câu giải thích file đó là gì; từ lần thứ hai trong cùng file được nhắc tên không cần giải thích lại.
+- **Tên thực thể:** hệ thống, bộ giải pháp, đơn vị, sản phẩm — dùng tên canonical theo `06 Ontology/entity-names.md`; nghĩa thuật ngữ nghiệp vụ theo `06 Ontology/domain-glossary.md`.
+
+## 6. Tiêu chí một file đạt chuẩn — soát BA lớp
+
+Nguyên tắc của quy trình soát: **không soát bằng danh sách ca lỗi đã biết** — danh sách liệt kê không bao giờ đủ, lỗi kế tiếp luôn là loại chưa liệt kê. Thay vào đó: lớp cơ học giao cho MÁY (kiểm được mãi mãi, không quên), phần còn lại quét theo TRỤC phổ quát (mọi lỗi mới đều rơi vào một trục). Các ca lỗi cụ thể trong mục 2 chỉ là VÍ DỤ minh họa cho luật, không phải danh sách để dò.
+
+**Lớp 0 — lint máy (bắt buộc chạy trước):** `python3 ~/Projects/qnos-harness/gates/lint_van_ban.py <file>` — kiểm tự động: frontmatter 3 trường + bộ từ đóng · alias wikilink · dòng `= this.*` · cụm lịch sử và ngày tháng trong thân · mã trần dạng "#N" · ô cùng cột lẫn số-trần với số-tên · tên năng lực L0 ở cột "Năng lực IT (C)" khớp NGUYÊN VĂN bảng L0 của bản đồ C (kiểm chéo file nguồn). Thêm: màu trạng thái build-status dùng trong thân phải có dòng legend nhìn thấy được ở thân (không chỉ nằm trong callout cho máy) · loại `danh-muc-tra-cuu` phải có mục tiêu đề "Quy tắc cấp mã / cập nhật". Lỗi máy phải về 0 trước khi sang lớp sau; phát hiện lớp lỗi cơ học mới → thêm phép kiểm vào linter, không thêm dòng checklist.
+
+**Lớp 1 — cấu trúc (cấp file):**
+
+- [ ] Mở đầu đúng 3 câu (là gì · dùng khi · đứng đâu), sau đó là callout gập cho Claude
+- [ ] Khung mục khớp loại đã khai ở trường `loai`; mỗi mục mở bằng câu chốt
+- [ ] Wikilink lần đầu có nửa câu giải thích
+- [ ] Phần viết cho người đã qua skill humanizer
+
+**Lớp 2 — đọc lạnh theo 4 trục quét:** người soát vào vai người mới, KHÔNG dùng ngữ cảnh ngoài file, quét đủ 4 trục — mỗi trục một câu hỏi phổ quát:
+
+1. **Trục phần tử:** từng câu, từng ô, từng ký hiệu — *"đứng một mình trong file này, có tự hiểu được không?"* (viết tắt chưa bung, ẩn dụ trần, tham chiếu trần...)
+2. **Trục ngang — so các phần tử ngang hàng:** *"những thứ cùng hàng/cùng cột/cùng danh sách có cùng format, cùng tầng thông tin không?"* (ô số trần lẫn ô số+tên, hạng mục lệch tầng trừu tượng...)
+3. **Trục dọc — so nhãn với ruột:** *"cái được hứa ở tầng trên có khớp cái nằm ở tầng dưới không?"* — tiêu đề ↔ nội dung mục, legend/định nghĩa cột ↔ dữ liệu thật trong bảng, `loai` ↔ khung mục, tên cột ↔ nội dung ô.
+4. **Trục toàn cục:** *"cả file có nhất quán và tinh gọn không?"* — một khái niệm một tên xuyên file, thuật ngữ giải nghĩa đúng một lần ở lần đầu, không ý nào lặp, không nội dung nào lạc vai file.
+
+Người viết tự soát sẽ mù lỗi trục 1 (tự hiểu ký hiệu của mình) — lớp 2 giao cho một phiên đọc riêng không mang ngữ cảnh của người viết (skill review văn bản), hoặc tối thiểu một lần đọc tách rời chỉ với file + chuẩn này. Khi phát hiện loại lỗi mới: xếp nó vào trục tương ứng và (nếu máy kiểm được) thêm vào linter — KHÔNG mở rộng checklist bằng cách liệt kê ca.
+
+**Ngưỡng đạt chuẩn — luật dừng của lớp 2:** tối đa HAI vòng đọc lạnh cho một file. Vòng 1 = soát chính, sửa hết findings; vòng 2 = một người đọc MỚI xác minh phần vừa sửa. Ở vòng 2 chỉ lỗi **nặng** mới phải sửa tiếp (sửa xong chạy lint là dừng, không mở vòng 3); lỗi nhẹ ghi nhận vào báo cáo làm phụ lục "ghi nhận, chưa sửa". Nặng = người đọc hiểu sai nội dung chính · fact sai · khuôn/legend vỡ so với dữ liệu thật; nhẹ = thuật ngữ phụ chưa bung, câu chữ chưa mượt, format lệch không gây hiểu sai. Lý do có luật dừng: mỗi người đọc lạnh mới luôn tìm thêm được lỗi tinh hơn — lặp đến "không còn finding nào" không hội tụ, trong khi lỗi nặng cạn ngay sau vòng đầu.

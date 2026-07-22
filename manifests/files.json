@@ -85,11 +85,6 @@
       "stamp": true
     },
     {
-      "src": "rules/vung/05-skills.md",
-      "dst": "QN OS/.claude/rules/vung-05-skills.md",
-      "stamp": true
-    },
-    {
       "src": "rules/vung/06-ontology.md",
       "dst": "QN OS/.claude/rules/vung-06-ontology.md",
       "stamp": true
@@ -118,6 +113,76 @@
       "src": "commands/release.md",
       "dst": "QN OS/.claude/commands/release.md",
       "stamp": true
+    },
+    {
+      "src": "agents/ea-reviewer.md",
+      "dst": "QN OS/.claude/agents/ea-reviewer.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/toan-van/chuan-van-ban.md",
+      "dst": "QN OS/(C) Chuẩn văn bản.md",
+      "stamp": true
+    },
+    {
+      "src": "skills/action-items-sync",
+      "dst": "QN OS/.claude/skills/action-items-sync",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "skills/fireflies-sync",
+      "dst": "QN OS/.claude/skills/fireflies-sync",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "skills/grill-with-ontology",
+      "dst": "QN OS/.claude/skills/grill-with-ontology",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "skills/review-van-ban",
+      "dst": "QN OS/.claude/skills/review-van-ban",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "skills/workflow-runner",
+      "dst": "QN OS/.claude/skills/workflow-runner",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "skills/html-anything",
+      "dst": "QN OS/.claude/skills/html-anything",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "skills/markitdown",
+      "dst": "QN OS/.claude/skills/markitdown",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "skills/signal-brief",
+      "dst": "QN OS/.claude/skills/signal-brief",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "skills/bo-ba-file",
+      "dst": "QN OS/.claude/skills/bo-ba-file",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "skills/viet-claude-md",
+      "dst": "QN OS/.claude/skills/viet-claude-md",
+      "stamp": true,
+      "dir": true
     }
   ]
 }

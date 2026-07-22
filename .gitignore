@@ -1,5 +1,10 @@
-__pycache__/
+**/credentials.json
+**/token.json
 *.pyc
 .DS_Store
-traces/*.jsonl
+__pycache__/
 dashboard/index.html
+skills/**/*.log
+skills/**/.state.json
+skills/**/.venv/
+traces/*.jsonl
