@@ -1,7 +1,7 @@
 """Hook PreToolUse (Write|Edit) — chặn sửa ĐÈ file gốc: template trong 99 Templates/
 và file máy-sinh (frontmatter `do_not_edit: true` / `generated_from:`).
 
-Ba ranh giới phạm vi (chốt ở ticket thiết kế trong vault, chép lại ở install/hooks/README.md):
+Ba ranh giới phạm vi (chốt ở ticket thiết kế trong vault, chép lại ở hooks/README.md):
   1. Chỉ bắt tool Write/Edit của model (sửa tay) — script sinh chạy qua Bash không thuộc phạm vi.
   2. `99 Templates/` chỉ chặn sửa đè file ĐANG TỒN TẠI; tạo template mới vẫn ghi được.
   3. `98 Ignore/` không nằm ở đây — thùng rác mềm chỉ bảo vệ chiều đọc (hook nhac_vung_cam_doc).
@@ -15,9 +15,9 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from install.hooks import hook_gate
+from hooks import hook_gate
 
 HOOK_ID = "chan-sua-de-file-goc"
 TEMPLATE_SEGMENT = "/99 Templates/"

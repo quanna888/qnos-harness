@@ -1,7 +1,7 @@
 """Bộ đề máy cho bộ hook — chạy script thật qua subprocess với stdin JSON giả.
 
 Mỗi hook kiểm cả hai vế: ca phải chặn/nhắc VÀ ca phải cho qua (ranh giới phạm vi
-trong install/hooks/README.md). Hàm thuần (changed_files) kiểm trực tiếp bằng import.
+trong hooks/README.md). Hàm thuần (changed_files) kiểm trực tiếp bằng import.
 """
 
 import json
@@ -12,11 +12,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from install.hooks import hook_gate
-from install.hooks.tong_kiem_ket_phien import changed_files
+from hooks import hook_gate
+from hooks.tong_kiem_ket_phien import changed_files
 
 REPO = Path(__file__).resolve().parents[2]
-HOOKS = REPO / "install" / "hooks"
+HOOKS = REPO / "hooks"
 
 
 def _run(script, payload, profile="standard", disabled=""):

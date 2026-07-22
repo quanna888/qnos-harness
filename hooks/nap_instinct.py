@@ -14,9 +14,9 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from install.hooks import hook_gate
+from hooks import hook_gate
 from llmops import vong_hoc
 
 HOOK_ID = "nap-instinct"

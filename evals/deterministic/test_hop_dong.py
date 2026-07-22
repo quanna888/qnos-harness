@@ -99,7 +99,7 @@ def test_script_label_uu_tien_ten_script_khong_lay_trinh_thong_dich():
     # Ca hồi quy: lệnh hook = <đường dẫn python3.14> "<đường dẫn script.py>" —
     # nhãn phải là tên script, không phải tên trình thông dịch.
     from llmops.collector import _script_label
-    cmd = '/opt/homebrew/opt/python@3.14/bin/python3.14 "/x/qnos-harness/install/hooks/tong_kiem_ket_phien.py"'
+    cmd = '/opt/homebrew/opt/python@3.14/bin/python3.14 "/x/qnos-harness/hooks/tong_kiem_ket_phien.py"'
     assert _script_label(cmd) == "tong_kiem_ket_phien.py"
     assert _script_label('node -e "code..."') == "node -e (inline)"
 
@@ -113,7 +113,7 @@ def test_collector_doc_duoc_attachment_hook_blocking_error():
                  "attachment": {"type": "hook_blocking_error", "hookName": "PostToolUse:Edit",
                                 "hookEvent": "PostToolUse", "toolUseID": "t1",
                                 "blockingError": {"blockingError":
-                                    '[/opt/python3.14 "/x/install/hooks/lint_on_write.py"]: Hàng rào chặn'}}})
+                                    '[/opt/python3.14 "/x/hooks/lint_on_write.py"]: Hàng rào chặn'}}})
     assert q.hooks["post"] == 1
     run = q.hook_runs[0]
     assert run["exit"] == 2 and run["script"] == "lint_on_write.py" and run["bat_thuong"]

@@ -82,7 +82,7 @@ def test_hook_nap_instinct_im_lang_khi_kho_rong(tmp_path, monkeypatch):
     import json as _json
     import os
     import subprocess
-    hook = Path(__file__).resolve().parents[2] / "install" / "hooks" / "nap_instinct.py"
+    hook = Path(__file__).resolve().parents[2] / "hooks" / "nap_instinct.py"
     env = {**os.environ, "QNOS_HOOK_PROFILE": "standard", "QNOS_DISABLED_HOOKS": ""}
     proc = subprocess.run([sys.executable, str(hook)], input=_json.dumps({}),
                           capture_output=True, text=True, timeout=60, env=env)

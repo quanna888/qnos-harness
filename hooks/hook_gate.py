@@ -13,7 +13,7 @@ import sys
 
 _RANK = {"minimal": 0, "standard": 1, "strict": 2}
 
-# id hook → mức chạy tối thiểu để hook bật (khai ở install/hooks/README.md mục Tùy biến)
+# id hook → mức chạy tối thiểu để hook bật (khai ở hooks/README.md mục Tùy biến)
 _MIN_PROFILE = {
     "chan-sua-de-file-goc": 0,   # an toàn — bật ở mọi mức
     "lint-khi-ghi": 1,

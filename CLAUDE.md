@@ -1,0 +1,32 @@
+# qnos-harness — luật làm việc trong repo
+
+Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vault chỉ nhận bản máy-sinh qua `make release`. Cấm sửa bản trong vault (`QN OS/.claude/` và các file mang `generated_from:`) — sửa ở đây rồi phát hành.
+
+## Bản đồ thư mục
+
+| Thư mục | Vai |
+|---|---|
+| `agents/` | Hợp đồng 7 mục của đội thợ (frontmatter `tools` + `model` là cưỡng chế cứng) |
+| `skills/` | Quy trình từng loại việc — thân cho model, frontmatter cho máy chấm |
+| `commands/` | Shim mỏng gọi máy trong phiên (`/hoc` …) — ruột ở Makefile/llmops, không chứa logic |
+| `rules/` | Bản gốc luật vault — MỌI file bắt buộc có frontmatter `paths:` (luật chung dùng `"**/*"`; rule cấp project không có `paths:` sẽ KHÔNG được nạp) |
+| `hooks/` | Script hook Claude Code (exit 2 = chặn; pass phải in marker `[qnos-harness] <id>: …`) |
+| `manifests/` | `hooks.json` + `files.json` — danh mục cài; sửa danh mục ở ĐÂY, không hard-code vào install.py |
+| `mcp-configs/` | Template MCP với placeholder env — TUYỆT ĐỐI không secret trong repo, không vật hóa |
+| `examples/` | Ca mẫu đã nghiệm thu — chỉ đọc tham chiếu, không cài đi đâu |
+| `workflows/` | Automation máy chạy: pre-commit chạy bộ đề, chuỗi trace → hoc → release |
+| `plugins/` | Tài liệu + marketplace đóng gói plugin (manifest chuẩn ở `.claude-plugin/`) |
+| `install/` | `install.py` (vật hóa theo manifest) + `release.py` (nghi thức 4 bước) |
+| `llmops/` · `evals/` · `gates/` · `instincts/` · `traces/` | Máy chấm, bộ đề, cổng kiểm, kho instinct, vết chạy |
+
+## Luật làm việc
+
+1. **Sửa luật vault** → sửa file trong `rules/` rồi `make release` (bộ đề xanh + Giám đốc duyệt); KHÔNG sửa bản vật hóa trong vault.
+2. **Chạy `make eval` trước khi commit** — pre-commit trong `workflows/` tự chặn commit đỏ.
+3. **Bài học kỹ thuật mới** (bug thật tìm được khi build) → thành ca hồi quy trong `evals/deterministic/` hoặc `evals/dataset/` ngay trong cùng đợt sửa.
+4. **Thêm/bớt hook hay file vật hóa** → sửa `manifests/*.json`; `install.py` chỉ đọc manifest.
+5. **SoT thiết kế là ticket trong vault** (`QN OS/03 Projects/Harness vận hành vault/`) — đổi thiết kế thì sửa ticket trước, sửa code sau; `docs/` chỉ chứa tài liệu kỹ thuật nội bộ repo.
+
+## Bảng lệnh
+
+`make install` vật hóa vào vault · `make trace` gom vết + chấm · `make dashboard` / `make serve` xem khám nghiệm · `make eval` bộ đề máy · `make hoc` chưng vòng học · `make release` phát hành qua cổng (`YES=1` chỉ khi Giám đốc đã duyệt trước trong chat).

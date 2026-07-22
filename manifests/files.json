@@ -1,0 +1,12 @@
+{
+  "_doc": "Manifest file vật hóa — install/install.py đọc file này. src tương đối gốc repo harness; dst tương đối gốc vault (AI Brain/). stamp=true: khi vật hóa, đóng dấu generated_from vào frontmatter để hook chan-sua-de-file-goc chặn sửa tay bản trong vault.",
+  "files": [
+    {"src": "agents/ea-writer.md", "dst": "QN OS/.claude/agents/ea-writer.md"},
+    {"src": "agents/nghien-cuu.md", "dst": "QN OS/.claude/agents/nghien-cuu.md"},
+    {"src": "agents/tham-luan-writer.md", "dst": "QN OS/.claude/agents/tham-luan-writer.md"},
+    {"src": "agents/bao-cao-writer.md", "dst": "QN OS/.claude/agents/bao-cao-writer.md"},
+    {"src": "skills/sua-artifact-EA/SKILL.md", "dst": "QN OS/.claude/skills/sua-artifact-EA/SKILL.md"},
+    {"src": "skills/viet-tham-luan/SKILL.md", "dst": "QN OS/.claude/skills/viet-tham-luan/SKILL.md"},
+    {"src": "skills/viet-bao-cao/SKILL.md", "dst": "QN OS/.claude/skills/viet-bao-cao/SKILL.md"}
+  ]
+}

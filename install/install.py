@@ -1,21 +1,22 @@
-"""Bộ vật hóa — cài bộ hook + agent + skill của harness vào vault .claude/ theo manifest.
+"""Bộ vật hóa — cài hook + agent + skill + rules của harness vào vault theo manifest.
 
 Materialized: nguồn ở qnos-harness; lệnh này SINH bản vào vault, KHÔNG sửa trong vault.
-  - hook  → merge vào .claude/settings.json (giữ permissions + hook khác, idempotent)
-  - agent → chép agents/ea-writer.md → .claude/agents/ea-writer.md
-  - skill → chép skills/sua-artifact-EA/ → .claude/skills/sua-artifact-EA/
-  - trạng thái cài → .claude/qnos-harness.install-state.json (lệnh gỡ đối chiếu từ đây)
+  - hook  → merge vào QN OS/.claude/settings.json (giữ permissions + hook khác, idempotent)
+  - file  → chép theo manifests/files.json; mục stamp=true được đóng dấu generated_from
+            vào frontmatter (hook chan-sua-de-file-goc chặn sửa tay bản trong vault)
+  - trạng thái cài → QN OS/.claude/qnos-harness.install-state.json (lệnh gỡ đối chiếu)
 Chỉ đụng đúng mục của harness, không động ea-reviewer / skill khác / hook khác của vault.
 
-Chạy: make install   ·   gỡ: make uninstall
-Danh sách hook + quyền + phạm vi: install/hooks/README.md (bản gốc quyết định là ticket
+Manifest sống ở manifests/hooks.json + manifests/files.json — sửa danh mục thì sửa JSON,
+không hard-code lại vào file này. Chạy: make install · gỡ: make uninstall.
+Danh sách hook + quyền + phạm vi: hooks/README.md (bản gốc quyết định là ticket
 thiết kế trong vault, thư mục Harness vận hành vault).
 """
 
 from __future__ import annotations
 
 import json
-import shutil
+import re
 import sys
 from pathlib import Path
 
@@ -24,7 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from llmops.config import VAULT_ROOT
 
 REPO = Path(__file__).resolve().parents[1]
-HOOKS_DIR = REPO / "install" / "hooks"
+HOOKS_DIR = REPO / "hooks"
+MANIFESTS = REPO / "manifests"
 # Điểm vào phiên chuẩn của vault = QN OS (Obsidian/Claudian và phiên terminal đều mở tại
 # đây; .claude ở gốc AI Brain đã giải thể). Claude Code chỉ đọc project settings của cwd.
 SETTINGS_TARGETS = [
@@ -32,31 +34,36 @@ SETTINGS_TARGETS = [
 ]
 STATE = VAULT_ROOT / "QN OS" / ".claude" / "qnos-harness.install-state.json"
 
-# Manifest hook: (id hiển thị, sự kiện, matcher, file script, timeout giây).
-# File script cũng là MARKER gỡ bản cũ trong settings — mỗi script một tên duy nhất.
-HOOK_MANIFEST = [
-    ("chan-sua-de-file-goc", "PreToolUse", "Write|Edit", "chan_sua_de_file_goc.py", 30),
-    ("nhac-vung-cam-doc", "PreToolUse", "Read", "nhac_vung_cam_doc.py", 15),
-    ("lint-khi-ghi · ea-lint-khi-ghi", "PostToolUse", "Write|Edit", "lint_on_write.py", 90),
-    ("tong-kiem-ket-phien", "Stop", "*", "tong_kiem_ket_phien.py", 180),
-    # SessionStart match theo NGUỒN mở phiên (startup/resume/clear), không phải "*"
-    ("nap-instinct", "SessionStart", "startup|resume|clear", "nap_instinct.py", 20),
-]
 
-# (nguồn ở harness, đích trong vault) — chỉ những file harness sở hữu
-CLAUDE_DIR = VAULT_ROOT / "QN OS" / ".claude"
-FILES = [
-    (REPO / "agents" / "ea-writer.md", CLAUDE_DIR / "agents" / "ea-writer.md"),
-    (REPO / "agents" / "nghien-cuu.md", CLAUDE_DIR / "agents" / "nghien-cuu.md"),
-    (REPO / "agents" / "tham-luan-writer.md", CLAUDE_DIR / "agents" / "tham-luan-writer.md"),
-    (REPO / "agents" / "bao-cao-writer.md", CLAUDE_DIR / "agents" / "bao-cao-writer.md"),
-    (REPO / "skills" / "sua-artifact-EA" / "SKILL.md",
-     CLAUDE_DIR / "skills" / "sua-artifact-EA" / "SKILL.md"),
-    (REPO / "skills" / "viet-tham-luan" / "SKILL.md",
-     CLAUDE_DIR / "skills" / "viet-tham-luan" / "SKILL.md"),
-    (REPO / "skills" / "viet-bao-cao" / "SKILL.md",
-     CLAUDE_DIR / "skills" / "viet-bao-cao" / "SKILL.md"),
-]
+def _load_hook_manifest() -> list[tuple[str, str, str, str, int]]:
+    data = json.loads((MANIFESTS / "hooks.json").read_text(encoding="utf-8"))
+    return [(h["id"], h["event"], h["matcher"], h["script"], h["timeout"])
+            for h in data["hooks"]]
+
+
+def _load_files_manifest() -> list[tuple[Path, Path, bool]]:
+    data = json.loads((MANIFESTS / "files.json").read_text(encoding="utf-8"))
+    return [(REPO / f["src"], VAULT_ROOT / f["dst"], bool(f.get("stamp")))
+            for f in data["files"]]
+
+
+HOOK_MANIFEST = _load_hook_manifest()
+_FILES_STAMPED = _load_files_manifest()
+# Tương thích bộ đề: FILES = (nguồn, đích) không kèm cờ stamp
+FILES = [(src, dst) for src, dst, _ in _FILES_STAMPED]
+
+
+def _stamp_generated_from(text: str, src: Path) -> str:
+    """Đóng dấu generated_from vào frontmatter bản vật hóa (thêm trường nếu chưa có)."""
+    marker = f"generated_from: qnos-harness/{src.relative_to(REPO)}"
+    if text.startswith("---\n"):
+        head, _, tail = text[4:].partition("\n---")
+        if "generated_from:" in head:
+            head = re.sub(r"generated_from:.*", marker, head, count=1)
+        else:
+            head = f"{marker}\n{head}"
+        return f"---\n{head}\n---{tail}"
+    return f"---\n{marker}\n---\n\n{text}"
 
 
 def _install_hooks_into(settings: Path, remove: bool) -> None:
@@ -92,8 +99,8 @@ def _install_hooks(remove: bool) -> None:
 
 
 def _materialize_files(remove: bool) -> None:
-    skills_root = CLAUDE_DIR / "skills"
-    for src, dst in FILES:
+    skills_root = VAULT_ROOT / "QN OS" / ".claude" / "skills"
+    for src, dst, stamp in _FILES_STAMPED:
         if remove:
             if dst.exists():
                 dst.unlink()
@@ -104,7 +111,10 @@ def _materialize_files(remove: bool) -> None:
                 dst.parent.rmdir()
             continue
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
+        text = src.read_text(encoding="utf-8")
+        if stamp:
+            text = _stamp_generated_from(text, src)
+        dst.write_text(text, encoding="utf-8")
         print(f"✓ vật hóa {dst.name} → {dst}")
 
 
