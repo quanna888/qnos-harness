@@ -147,7 +147,12 @@ class _Quet:
         at = a.get("type")
         if at == "nested_memory":
             noi_dung = a.get("content") or {}
-            text = noi_dung.get("content") if isinstance(noi_dung, dict) else ""
+            # rawContent = bản gốc trên đĩa. Bản desktop cắt HTML comment khỏi
+            # "content" nạp cho model → mất marker tra-truoc-viet, nhưng bảng
+            # luật vẫn vào ngữ cảnh — đọc rawContent để nhận đúng khối luật.
+            text = ""
+            if isinstance(noi_dung, dict):
+                text = noi_dung.get("rawContent") or noi_dung.get("content") or ""
             self.o["sys"].append({"ts": ts, "n": "luật nạp vào",
                                   "c": a.get("displayPath") or a.get("path") or ""})
             if isinstance(text, str) and text:
