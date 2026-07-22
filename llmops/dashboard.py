@@ -21,6 +21,7 @@ import html
 import json
 
 from llmops.config import DASHBOARD_DIR, DASHBOARD_FILE, TRACE_FILE
+from llmops.giam_khao import nap_giam_khao
 from llmops.recap import nap_recap
 
 CSS = """
@@ -210,7 +211,7 @@ SVG = """<svg viewBox="0 0 1300 900" xmlns="http://www.w3.org/2000/svg">
     <rect x="900" y="40" width="384" height="640" rx="14" fill="none" stroke="var(--blue)" stroke-width="2.4"/>
     <rect x="928" y="118" width="330" height="64" rx="10" fill="var(--paper)" stroke="var(--line2)" stroke-width="1.4"/>
     <rect x="922" y="216" width="176" height="92" rx="10" fill="var(--hero-soft)" stroke="var(--hero)" stroke-width="1.8"/>
-    <rect x="1104" y="216" width="164" height="92" rx="10" fill="var(--hero-soft)" stroke="var(--hero)" stroke-width="1.8" class="dim"/>
+    <rect x="1104" y="216" width="164" height="92" rx="10" fill="var(--hero-soft)" stroke="var(--hero)" stroke-width="1.8"/>
     <rect x="928" y="346" width="330" height="58" rx="10" fill="var(--paper)" stroke="var(--line2)" stroke-width="1.4"/>
     <path d="M1092 440 L1170 476 L1092 512 L1014 476 Z" fill="var(--paper)" stroke="var(--line2)" stroke-width="1.4" class="dim"/>
     <rect x="946" y="560" width="292" height="86" rx="10" fill="var(--paper)" stroke="var(--line2)" stroke-width="1.4" class="dim"/>
@@ -281,10 +282,9 @@ SVG = """<svg viewBox="0 0 1300 900" xmlns="http://www.w3.org/2000/svg">
     <text x="1010" y="250" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">Deterministic</text>
     <text x="1010" y="268" font-size="11" text-anchor="middle">4 phép chấm · hợp đồng 7 mục</text>
     <text x="1010" y="290" font-size="12.5" text-anchor="middle" font-weight="700" id="t_det">·</text>
-    <g class="dim">
-      <text x="1186" y="250" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">LLM-as-judge</text>
-      <text x="1186" y="268" font-size="11" text-anchor="middle">was it good?</text>
-      <text x="1186" y="290" font-size="12.5" text-anchor="middle" font-weight="700">chưa lắp</text></g>
+    <text x="1186" y="250" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">LLM-as-judge</text>
+    <text x="1186" y="268" font-size="11" text-anchor="middle">vai trò · thiếu dữ liệu</text>
+    <text x="1186" y="290" font-size="12.5" text-anchor="middle" font-weight="700" id="t_judge">·</text>
     <text x="1093" y="369" font-size="13" text-anchor="middle" font-weight="600">Observe &amp; Diagnose</text>
     <text x="1093" y="388" font-size="11" text-anchor="middle" id="t_obs">·</text>
     <g class="dim">
@@ -321,7 +321,7 @@ DINH_NGHIA = [
     ("LLM Ops", [
         ("trace", "Trace", "Lượt đã được gom thành vết.", "traces/luot-viec.jsonl"),
         ("det", "Deterministic", "Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong, không cần nạp gì vào lượt (thanh tra đến sau). 4 phép: bảo mật · format · tra trước khi viết · mã EA; riêng phép tra-trước-viết đối chiếu với luật ĐÃ NẠP đọc từ ô System prompt. Cộng máy chấm hợp đồng agent 7 mục: 5 mục đo từ vết (quy trình · bảo mật · format · tiêu chí dừng · chính sách tool), 2 mục chờ giám khảo (vai trò · xử lý thiếu dữ liệu).", "llmops/checks.py + llmops/hop_dong.py — chạy lúc make dashboard"),
-        ("judge", "LLM-as-judge", "Giám khảo đọc lạnh — chưa lắp (Đợt 2).", "—"),
+        ("judge", "LLM-as-judge", "Giám khảo đọc lạnh — lần gọi model riêng không mang ngữ cảnh người viết, chấm 2 mục hợp đồng máy không đo được (vai trò đúng chất · xử lý thiếu dữ liệu); điểm thay verdict chờ-giám-khảo trong bảng hợp đồng 7 mục. Chạy offline lúc build, cache theo lượt, chỉ chấm lượt có ghi file.", "llmops/giam_khao.py — claude -p, cache traces/giam-khao.json"),
         ("obs", "Observe & Diagnose", "Tổng hợp cờ của lượt thành chẩn đoán khoanh vùng.", "suy ra từ vi_pham"),
         ("release", "Gate · Release", "Cổng release bộ luật/skill — chưa lắp (Đợt 3).", "—"),
     ]),
@@ -355,7 +355,7 @@ function veSoDo(){
   const c=cur(), isSub=sel.sub!=null, l=curLuot();
   const ids=['t_gwname','t_gw','t_um','t_sys','t_ch','t_wm','t_tool1','t_tool2','t_tool3',
     't_toolx','t_model','t_think','t_result','t_hpre','t_hpost','t_hstop','t_hfail',
-    't_gate','t_proc','t_sem','t_epi','t_db','t_trace','t_det','t_obs'];
+    't_gate','t_proc','t_sem','t_epi','t_db','t_trace','t_det','t_obs','t_judge'];
   if(!c){ids.forEach(i=>setT(i,'—')); setT('t_um','User message — chưa chọn lượt');
     document.querySelectorAll('.hit').forEach(h=>h.classList.remove('on')); return}
   const o=c.o, s=S[sel.s];
@@ -388,6 +388,8 @@ function veSoDo(){
   const tt=isSub?null:(l.hop_dong_tt||null);
   setT('t_det', (vp.length?(vp.length+' cờ'):'0 cờ')
        +(tt&&tt.n_do?(' · '+tt.n_dat+'/'+tt.n_do+' mục đạt'):''));
+  const gk=isSub?null:(l.giam_khao||null);
+  setT('t_judge', gk?'đã chấm 2 mục':(l.ghi&&l.ghi.length?'chưa chấm':'không chấm'));
   setT('t_obs', vp.length?[...new Set(vp.map(v=>v.loai))].join(' · '):'chưa thấy dấu hiệu');
   document.querySelectorAll('.hit').forEach(h=>h.classList.toggle('on',h.dataset.k===box));
 }
@@ -488,7 +490,16 @@ function veSide(){
       :'Luật đã nạp mà vẫn dính cờ → lỗi vùng LLM agent / quy trình — siết skill hoặc hook.'}]
       :[{n:'chẩn đoán',c:'chưa thấy dấu hiệu bất thường'}]}
   else if(box==='trace') items=[{n:'đã gom vết',c:'lượt này là một dòng trong traces/luot-viec.jsonl'}];
-  else if(box==='judge'||box==='release') note='Ô vay từ kiến trúc tham chiếu — harness chưa lắp.';
+  else if(box==='judge'){
+    const gk=sel.sub!=null?null:(l.giam_khao||null);
+    note='Giám khảo đọc lạnh — chạy OFFLINE lúc build dashboard qua claude -p, chấm 2 mục hợp đồng máy không đo được; điểm cache theo lượt (traces/giam-khao.json), chỉ chấm lượt có ghi file.';
+    if(gk){const NH={dat:'ĐẠT',vi_pham:'VI PHẠM',khong_ap_dung:'KHÔNG ÁP DỤNG'};
+      items=[{n:NH[gk.vai_tro.verdict]+' — vai trò của agent',c:gk.vai_tro.ly_do},
+             {n:NH[gk.thieu_du_lieu.verdict]+' — xử lý khi thiếu dữ liệu',c:gk.thieu_du_lieu.ly_do},
+             {n:'model chấm',c:gk.model}];}
+    else if(l.ghi&&l.ghi.length) note+=' Lượt này CHƯA được chấm — chạy make dashboard lần nữa (mỗi lần chấm tối đa theo trần QNOS_GIAM_KHAO_MAX).';
+    else note+=' Lượt này không ghi file — không thuộc diện chấm.'}
+  else if(box==='release') note='Ô vay từ kiến trúc tham chiếu — harness chưa lắp (hạng mục 2 Đợt 3).';
   else items=o[box]||[];
 
   let h='<h3>'+esc(TEN[box])+'</h3><div class="sub">lượt '+l.stt+(sel.sub!=null?' · trong subagent':'')+'</div>';
@@ -777,6 +788,7 @@ def render(sessions: list[dict]) -> str:
 def main() -> None:
     sessions = _load_sessions()
     nap_recap(sessions)
+    nap_giam_khao(sessions)
     DASHBOARD_DIR.mkdir(exist_ok=True)
     DASHBOARD_FILE.write_text(render(sessions), encoding="utf-8")
     n_luot = sum(len(s["luot"]) for s in sessions)
