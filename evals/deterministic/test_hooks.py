@@ -172,7 +172,8 @@ def test_install_phu_diem_vao_phien():
         == ["$HOME/Projects/AI Brain/QN OS/.claude/settings.json"]
     assert str(STATE).startswith("$HOME/Projects/AI Brain/QN OS/.claude/")
     for _, dst in FILES:
-        assert "/QN OS/.claude/" in str(dst)
+        assert "/QN OS/.claude/" in str(dst) or dst.name == "CLAUDE.md", \
+            f"đích lạ ngoài .claude và không phải hub CLAUDE.md: {dst}"
 
 
 # ---- lint-khi-ghi: cổng bật/tắt (thân kiểm đã có bộ đề riêng ở test_checks) --

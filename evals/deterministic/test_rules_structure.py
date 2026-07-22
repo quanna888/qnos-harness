@@ -1,0 +1,66 @@
+"""Bộ đề cho rules/ Đợt 4 — bài học bước 0: rule cấp project KHÔNG có frontmatter
+`paths:` sẽ không được nạp (khác cấp user), nên mọi file rules/ bắt buộc khai paths;
+manifest phải phủ đủ và đóng dấu generated_from; máy chấm luat phải bóc được
+khối tra-trước từ chỗ ở mới .claude/rules/."""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from llmops import luat
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def _frontmatter_block(text: str) -> str:
+    m = re.match(r"^---\n(.*?)\n---", text, re.DOTALL)
+    return m.group(1) if m else ""
+
+
+def test_moi_file_rules_vault_vung_deu_co_paths():
+    files = sorted((REPO / "rules" / "vault").glob("*.md")) + \
+            sorted((REPO / "rules" / "vung").glob("*.md"))
+    assert len(files) >= 13, "thiếu file luật (4 vault + 9 vùng)"
+    for f in files:
+        fm = _frontmatter_block(f.read_text(encoding="utf-8"))
+        assert "paths:" in fm, f"{f.name}: rule cấp project không có paths sẽ KHÔNG nạp"
+
+
+def test_luat_chung_gate_glob_toan_cuc_luat_vung_gate_dung_thu_muc():
+    for f in (REPO / "rules" / "vault").glob("*.md"):
+        assert '"**/*"' in _frontmatter_block(f.read_text(encoding="utf-8")), \
+            f"{f.name}: luật chung phải gate **/*"
+    for f in (REPO / "rules" / "vung").glob("*.md"):
+        fm = _frontmatter_block(f.read_text(encoding="utf-8"))
+        assert re.search(r'- "[^"]+/\*\*"', fm), f"{f.name}: luật vùng phải gate <vùng>/**"
+
+
+def test_manifest_phu_du_rules_va_dong_dau():
+    data = json.loads((REPO / "manifests" / "files.json").read_text(encoding="utf-8"))
+    by_src = {e["src"]: e for e in data["files"]}
+    for f in list((REPO / "rules").rglob("*.md")):
+        src = str(f.relative_to(REPO))
+        assert src in by_src, f"manifest thiếu {src}"
+        assert by_src[src].get("stamp"), f"{src}: rules vật hóa phải đóng dấu generated_from"
+    assert by_src["rules/qn-os/CLAUDE.md"]["dst"] == "QN OS/CLAUDE.md"
+    assert by_src["rules/ai-brain/CLAUDE.md"]["dst"] == "CLAUDE.md"
+
+
+def test_luat_boc_duoc_khoi_tra_truoc_tu_cho_o_moi():
+    chuan = (REPO / "rules" / "vault" / "chuan-viet-c.md").read_text(encoding="utf-8")
+    ea = (REPO / "rules" / "vung" / "07-ea-artifacts.md").read_text(encoding="utf-8")
+    assert len(luat.rules_from_text(chuan)) == 3, "khối tra-trước luật chung phải ra 3 luật"
+    assert len(luat.rules_from_text(ea)) == 1, "khối tra-trước luật EA phải ra 1 luật"
+
+
+def test_stamp_generated_from_giu_nguyen_frontmatter():
+    from install.install import _stamp_generated_from
+    src = REPO / "rules" / "vault" / "goals.md"
+    out = _stamp_generated_from(src.read_text(encoding="utf-8"), src)
+    fm = _frontmatter_block(out)
+    assert "generated_from: qnos-harness/rules/vault/goals.md" in fm
+    assert "paths:" in fm, "đóng dấu không được phá khối paths"
+    assert out.count("---\n") >= 2

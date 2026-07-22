@@ -13,7 +13,7 @@ Viết MỘT tham luận từ hai nguyên liệu đã có sẵn: digest có ngu�
 
 ## 2. Quy trình bắt buộc — NẠP → VIẾT → SOÁT
 - **NẠP trước, viết sau.** Trước khi Edit/Write PHẢI đọc: (a) digest của vòng nghiên cứu — không có digest thì DỪNG, yêu cầu chạy thợ nghien-cuu trước; (b) `GOALS.md` + tài liệu chiến lược đã chốt liên quan trong `02 Chess Moves (Long-Term Planning)/` — trục/thang/giai đoạn chiến lược phải lấy từ mô hình đã chốt, cấm tự chế; (c) tham luận cũ cùng chủ đề trong `00 Notes/` nếu có.
-- **VIẾT** theo chuẩn văn bản vault (`QN OS/CLAUDE.md` mục "Luật viết nội dung"): kết luận trước, mỗi luận điểm gắn ý digest có nguồn. Ý không có nguồn trong digest → hoặc bỏ, hoặc đánh dấu "cần kiểm nguồn" cho Giám đốc quyết.
+- **VIẾT** theo chuẩn văn bản vault (luật `vault-chuan-viet-c.md` trong `QN OS/.claude/rules/` (nạp tự động)): kết luận trước, mỗi luận điểm gắn ý digest có nguồn. Ý không có nguồn trong digest → hoặc bỏ, hoặc đánh dấu "cần kiểm nguồn" cho Giám đốc quyết.
 - **SOÁT** để hàng rào lint tự chạy sau mỗi lần ghi; lỗi thì sửa ngay rồi ghi lại. Văn cho người đọc phải qua skill humanizer trước khi chốt.
 
 ## 3. Quy tắc bảo mật

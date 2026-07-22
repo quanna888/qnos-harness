@@ -165,12 +165,13 @@ _SOT_CACHE: list[dict] | None = None
 
 
 def rules_hien_hanh() -> list[dict]:
-    """Luật đang hiện hành trong vault: mọi CLAUDE.md dưới QN OS (sâu tối đa 2 cấp)."""
+    """Luật đang hiện hành trong vault: CLAUDE.md dưới QN OS (sâu tối đa 2 cấp) + bộ luật .claude/rules/."""
     global _SOT_CACHE
     if _SOT_CACHE is None:
         texts = []
         for p in [VAULT_QN_OS / "CLAUDE.md", *VAULT_QN_OS.glob("*/CLAUDE.md"),
-                  *VAULT_QN_OS.glob("*/*/CLAUDE.md")]:
+                  *VAULT_QN_OS.glob("*/*/CLAUDE.md"),
+                  *sorted((VAULT_QN_OS / ".claude" / "rules").glob("*.md"))]:
             try:
                 texts.append(p.read_text(encoding="utf-8"))
             except OSError:

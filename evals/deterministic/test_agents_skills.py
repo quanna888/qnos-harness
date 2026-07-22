@@ -71,7 +71,7 @@ def test_manifest_cai_du_nguon_ton_tai():
     from install.install import FILES
     for src, dst in FILES:
         assert src.exists(), f"manifest trỏ nguồn không tồn tại: {src}"
-        assert "/QN OS/.claude/" in str(dst)
+        assert "/QN OS/.claude/" in str(dst) or dst.name == "CLAUDE.md"
     ten_dich = {dst.name for _, dst in FILES} | {dst.parent.name for _, dst in FILES}
     for can in ("nghien-cuu.md", "tham-luan-writer.md", "bao-cao-writer.md",
                 "viet-tham-luan", "viet-bao-cao"):

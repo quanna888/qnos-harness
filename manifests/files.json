@@ -1,12 +1,108 @@
 {
   "_doc": "Manifest file vật hóa — install/install.py đọc file này. src tương đối gốc repo harness; dst tương đối gốc vault (AI Brain/). stamp=true: khi vật hóa, đóng dấu generated_from vào frontmatter để hook chan-sua-de-file-goc chặn sửa tay bản trong vault.",
   "files": [
-    {"src": "agents/ea-writer.md", "dst": "QN OS/.claude/agents/ea-writer.md"},
-    {"src": "agents/nghien-cuu.md", "dst": "QN OS/.claude/agents/nghien-cuu.md"},
-    {"src": "agents/tham-luan-writer.md", "dst": "QN OS/.claude/agents/tham-luan-writer.md"},
-    {"src": "agents/bao-cao-writer.md", "dst": "QN OS/.claude/agents/bao-cao-writer.md"},
-    {"src": "skills/sua-artifact-EA/SKILL.md", "dst": "QN OS/.claude/skills/sua-artifact-EA/SKILL.md"},
-    {"src": "skills/viet-tham-luan/SKILL.md", "dst": "QN OS/.claude/skills/viet-tham-luan/SKILL.md"},
-    {"src": "skills/viet-bao-cao/SKILL.md", "dst": "QN OS/.claude/skills/viet-bao-cao/SKILL.md"}
+    {
+      "src": "agents/ea-writer.md",
+      "dst": "QN OS/.claude/agents/ea-writer.md"
+    },
+    {
+      "src": "agents/nghien-cuu.md",
+      "dst": "QN OS/.claude/agents/nghien-cuu.md"
+    },
+    {
+      "src": "agents/tham-luan-writer.md",
+      "dst": "QN OS/.claude/agents/tham-luan-writer.md"
+    },
+    {
+      "src": "agents/bao-cao-writer.md",
+      "dst": "QN OS/.claude/agents/bao-cao-writer.md"
+    },
+    {
+      "src": "skills/sua-artifact-EA/SKILL.md",
+      "dst": "QN OS/.claude/skills/sua-artifact-EA/SKILL.md"
+    },
+    {
+      "src": "skills/viet-tham-luan/SKILL.md",
+      "dst": "QN OS/.claude/skills/viet-tham-luan/SKILL.md"
+    },
+    {
+      "src": "skills/viet-bao-cao/SKILL.md",
+      "dst": "QN OS/.claude/skills/viet-bao-cao/SKILL.md"
+    },
+    {
+      "src": "rules/qn-os/CLAUDE.md",
+      "dst": "QN OS/CLAUDE.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/ai-brain/CLAUDE.md",
+      "dst": "CLAUDE.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vault/chuan-viet-c.md",
+      "dst": "QN OS/.claude/rules/vault-chuan-viet-c.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vault/goals.md",
+      "dst": "QN OS/.claude/rules/vault-goals.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vault/sot-va-bo-vai.md",
+      "dst": "QN OS/.claude/rules/vault-sot-va-bo-vai.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vault/vung-dac-biet.md",
+      "dst": "QN OS/.claude/rules/vault-vung-dac-biet.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vung/00-notes.md",
+      "dst": "QN OS/.claude/rules/vung-00-notes.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vung/01-journals.md",
+      "dst": "QN OS/.claude/rules/vung-01-journals.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vung/02-chess-moves.md",
+      "dst": "QN OS/.claude/rules/vung-02-chess-moves.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vung/03-projects.md",
+      "dst": "QN OS/.claude/rules/vung-03-projects.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vung/04-reviews.md",
+      "dst": "QN OS/.claude/rules/vung-04-reviews.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vung/05-skills.md",
+      "dst": "QN OS/.claude/rules/vung-05-skills.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vung/06-ontology.md",
+      "dst": "QN OS/.claude/rules/vung-06-ontology.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vung/07-ea-artifacts.md",
+      "dst": "QN OS/.claude/rules/vung-07-ea-artifacts.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vung/99-templates.md",
+      "dst": "QN OS/.claude/rules/vung-99-templates.md",
+      "stamp": true
+    }
   ]
 }

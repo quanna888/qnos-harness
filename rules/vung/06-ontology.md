@@ -1,0 +1,32 @@
+---
+paths:
+  - "06 Ontology/**"
+objective: "Luật riêng của repo 06 Ontology — bản chủ ngữ nghĩa (định nghĩa khái niệm, tên gọi, schema) của toàn vault"
+status: active
+---
+
+# 06 Ontology — luật riêng (delta)
+
+> Luật chung toàn vault (SoT hai cấp · chuẩn viết file (C) · vùng đặc biệt · GOALS) nạp tự động từ các file `vault-*.md` cùng thư mục `QN OS/.claude/rules/` — file này chỉ ghi phần riêng của vùng.
+
+## Chủ quyền
+
+Repo này là **repo chủ** của: định nghĩa khái niệm · tên gọi canonical (`entity-names.md`) · schema dữ liệu tổ chức. Khi tên hoặc định nghĩa xung đột giữa các tài liệu trong vault → **ontology thắng**.
+
+## Bộ ba file của repo
+
+- **Index = `_registry.md`** (file có trước chuẩn tên — giữ tên, khai vai tại đây).
+- **README.md** = định hướng (repo là gì, đọc từ đâu). **CLAUDE.md** = file này.
+
+## Schema frontmatter riêng (miễn chuẩn `objective:` của vault)
+
+Object-types dùng schema Foundry: `id · apiName · displayName · pluralDisplayName · description · groups · status · visibility`. Trường mô-tả máy-đọc-được của repo này là `description:`.
+
+## Luật riêng
+
+1. **Bản chủ = các file .md + `runbook-body.html` (nguồn nội dung Sổ tay vận hành); bản sinh duy nhất = `(C) Sơ đồ ontology.html`** — hai tab: Sơ đồ + Sổ tay vận hành; deep-link `#s0`–`#s10` hoặc `#runbook` mở thẳng tab Sổ tay. SAU MỌI lần sửa nguồn phải chạy `python3 "(C) gen-so-do-ontology.py"` (offline, tự kiểm dangling link). Cấm sửa tay file HTML sinh ra.
+2. **Định nghĩa viết kiểu ontology:** trả lời "MỘT instance là gì" + ví dụ. KHÔNG lấy mô tả tài liệu (objective của artifact EA) làm định nghĩa khái niệm — hai tầng khác nhau (bài học gốc của ADR-016).
+3. **Ontology giữ SCHEMA, nguồn giữ DATA:** không chép danh sách instance vào repo này; instance sống ở nguồn (EA, Product Master, GSheet) qua `bindings.md`.
+4. **Mọi thay đổi đi qua Action Type** (`action-types.md`): sửa schema = phần A; cổng thẩm quyền nghiệp vụ = phần B; Ontology Owner = Giám đốc.
+5. **Phân xử status:** bảng trong `_registry.md` là bản chiếu; khi lệch với frontmatter của file object-types thì **frontmatter thắng**, sửa registry theo.
+6. **Ranh giới với EA (`07 EA Artifacts/`):** EA giữ kiến trúc (artifact); ontology giữ ngữ nghĩa. EA cần định nghĩa → wikilink sang đây; ontology cần facts kiến trúc → binding `EASource.*`, không chép.

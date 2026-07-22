@@ -5,7 +5,7 @@ description: Quy trình sửa / viết một artifact EA của TTCN (thư mục 
 
 # Sửa artifact EA — quy trình tra → viết → soát
 
-Skill này đóng khuôn cách sửa một artifact EA cho đúng, không drift. Nó KHÔNG chép lại luật EA — luật sống ở `QN OS/07 EA Artifacts/CLAUDE.md`; skill này chỉ bắt đi đúng thứ tự và nạp đúng nguồn.
+Skill này đóng khuôn cách sửa một artifact EA cho đúng, không drift. Nó KHÔNG chép lại luật EA — luật sống ở `QN OS/.claude/rules/vung-07-ea-artifacts.md`; skill này chỉ bắt đi đúng thứ tự và nạp đúng nguồn.
 
 Bản MÁY-SINH từ qnos-harness (`skills/sua-artifact-EA/SKILL.md`). Sửa ở đó rồi `make install`.
 
@@ -14,7 +14,7 @@ User muốn tạo mới hoặc sửa nội dung một artifact trong `QN OS/07 E
 
 ## Bước 1 — TRA (bắt buộc, trước khi viết)
 Đọc trước khi Edit/Write, KHÔNG viết tên/mã từ trí nhớ:
-1. `QN OS/07 EA Artifacts/CLAUDE.md` — luật EA (phong cách sạch · B vs C · nguồn sự thật · quy trình).
+1. `QN OS/.claude/rules/vung-07-ea-artifacts.md` — luật EA (phong cách sạch · B vs C · nguồn sự thật · quy trình); nạp tự động khi chạm file EA, đọc lại khi cần tra mục cụ thể.
 2. Nguồn sự thật theo việc đang làm (luật EA mục 7): `(C) D — Applications Map.md` (mã hệ + Bộ giải pháp), `QN OS/06 Ontology/entity-names.md` (tên chuẩn), `(C) H — To-be Bank System Landscape.md` (slot to-be).
 3. Chính artifact đang sửa (đọc trọn phần liên quan trước khi đổi).
 
@@ -22,7 +22,7 @@ User muốn tạo mới hoặc sửa nội dung một artifact trong `QN OS/07 E
 
 ## Bước 2 — VIẾT
 - Giao cho agent `ea-writer` (mang hợp đồng 7 mục) nếu là ca sửa gọn tự chứa; hoặc viết trực tiếp trong phiên nếu cần bàn khung với Giám đốc.
-- Theo chuẩn văn bản (`QN OS/CLAUDE.md` mục "Luật viết nội dung") + luật EA. Đi từng dòng chốt KHUNG với Giám đốc trước khi bóc chi tiết.
+- Theo chuẩn văn bản (luật `vault-chuan-viet-c.md` trong `QN OS/.claude/rules/` (nạp tự động)) + luật EA. Đi từng dòng chốt KHUNG với Giám đốc trước khi bóc chi tiết.
 - Thay đổi cấu trúc / cấp mã / mapping đơn vị: DỪNG, trình Giám đốc quyết, không tự chốt.
 
 ## Bước 3 — SOÁT
