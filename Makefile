@@ -17,6 +17,9 @@ serve: trace      ## sinh dashboard + phục vụ tại http://localhost:$(PORT)
 eval:             ## chạy bộ đề máy
 	$(PY) -m pytest evals/deterministic -q
 
+hoc:              ## chưng cất vòng học: lessons.md + vết → kho instinct, rồi xem kho
+	$(PY) -m llmops.vong_hoc --chung-cat
+
 install:          ## vật hóa hook lint vào vault .claude/settings.json (merge, idempotent)
 	$(PY) -m install.install
 

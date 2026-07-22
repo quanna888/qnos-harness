@@ -15,7 +15,7 @@ Giám đốc gõ lệnh → Claude chọn tool → PreToolUse hook → tool ch�
 - **PreToolUse** — chạy TRƯỚC khi tool thực thi. Được quyền chặn (exit code 2 → tool không chạy) hoặc chỉ nhắc (stderr, exit 0).
 - **PostToolUse** — chạy SAU khi tool xong. Không hủy được việc đã xảy ra; exit code 2 đưa nguyên văn lỗi về cho model xử lý ngay trong phiên (vòng tự sửa).
 - **Stop** — chạy khi Claude định kết thúc lượt trả lời. Exit code 2 chặn kết phiên, buộc model quay lại sửa.
-- **SessionStart / SessionEnd / PreCompact** — mốc vòng đời phiên; harness chưa dùng, dành cho đợt sau (nạp tri thức theo loại việc, lưu trạng thái trước khi nén ngữ cảnh).
+- **SessionStart** — chạy khi phiên mở; stdout của hook được đưa vào NGỮ CẢNH phiên — harness dùng để tiêm instinct từ kho vòng học. **SessionEnd / PreCompact** chưa dùng.
 
 Bản thiết kế các hook (danh sách, quyền, phạm vi) sống ở vault: `QN OS/03 Projects/Harness vận hành vault/(C) Ticket — Áp quy ước everything-claude-code vào Đợt 2 harness.md` — lệch nhau thì ticket thắng, file này sửa theo.
 
@@ -48,6 +48,7 @@ Hai hook trên chung một script: `lint_on_write.py` chạy hai gate nối ti�
 | Hook | Sự kiện | Hành vi | Exit code | Trạng thái |
 |------|---------|---------|-----------|------------|
 | `tong-kiem-ket-phien` | `Stop` | Chạy lại hai gate lint với MỌI file `(C)` đã đổi trong phiên. Còn lỗi máy → chặn kết phiên. | 2 (chặn) | Có sẵn |
+| `nap-instinct` | `SessionStart` | Tiêm instinct sống có tin cậy ≥ 0.7 từ kho vòng học (`instincts/kho-instinct.jsonl`) vào ngữ cảnh đầu phiên, tối đa 6. Kho rỗng → im lặng. | 0 (tiêm ngữ cảnh) | Có sẵn |
 
 ## Ranh giới phạm vi chặn
 

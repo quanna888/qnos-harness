@@ -207,6 +207,12 @@ class _Quet:
                 "bat_thuong": ev == "PostToolUseFailure" or bool(stderr)
                               or exit_code not in (0, "0", None),
             })
+            out = a.get("stdout") or ""
+            if "[qnos-harness] nap-instinct" in out:
+                # Instinct từ kho vòng học được tiêm vào ngữ cảnh đầu phiên —
+                # ghi vào ô Semantic để dashboard hiện nguồn gốc bài học
+                self.o["sem"].append({"ts": ts, "n": "instinct tiêm vào từ kho vòng học",
+                                      "c": _t(out, 700)})
 
         md = row.get("compactMetadata")
         if md:
@@ -332,7 +338,9 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
     for k, i in enumerate(idx):
         j = idx[k + 1] if k + 1 < len(idx) else len(rows)
         q = _Quet()
-        for row in rows[i:j]:
+        # Lượt ĐẦU gom cả các dòng trước câu lệnh đầu tiên — hook SessionStart
+        # (tiêm instinct, nạp tóm tắt phiên) nằm ở đó, bỏ là mất vết tiêm.
+        for row in rows[(0 if k == 0 else i):j]:
             q.quet_dong(row)
 
         # subagent: nhúng bản ghi con + gộp reads/writes/skills/luật vào lượt cha

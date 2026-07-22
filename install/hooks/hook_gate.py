@@ -19,6 +19,7 @@ _MIN_PROFILE = {
     "lint-khi-ghi": 1,
     "ea-lint-khi-ghi": 1,
     "tong-kiem-ket-phien": 1,
+    "nap-instinct": 1,           # tiêm bài học vòng học vào đầu phiên
     "nhac-vung-cam-doc": 2,      # chỉ nhắc — mức strict mới bật
 }
 

@@ -39,6 +39,8 @@ HOOK_MANIFEST = [
     ("nhac-vung-cam-doc", "PreToolUse", "Read", "nhac_vung_cam_doc.py", 15),
     ("lint-khi-ghi · ea-lint-khi-ghi", "PostToolUse", "Write|Edit", "lint_on_write.py", 90),
     ("tong-kiem-ket-phien", "Stop", "*", "tong_kiem_ket_phien.py", 180),
+    # SessionStart match theo NGUỒN mở phiên (startup/resume/clear), không phải "*"
+    ("nap-instinct", "SessionStart", "startup|resume|clear", "nap_instinct.py", 20),
 ]
 
 # (nguồn ở harness, đích trong vault) — chỉ những file harness sở hữu
