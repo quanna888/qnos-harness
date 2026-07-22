@@ -103,6 +103,21 @@
       "src": "rules/vung/99-templates.md",
       "dst": "QN OS/.claude/rules/vung-99-templates.md",
       "stamp": true
+    },
+    {
+      "src": "commands/hoc.md",
+      "dst": "QN OS/.claude/commands/hoc.md",
+      "stamp": true
+    },
+    {
+      "src": "commands/instinct-status.md",
+      "dst": "QN OS/.claude/commands/instinct-status.md",
+      "stamp": true
+    },
+    {
+      "src": "commands/release.md",
+      "dst": "QN OS/.claude/commands/release.md",
+      "stamp": true
     }
   ]
 }

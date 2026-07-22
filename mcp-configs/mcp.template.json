@@ -1,0 +1,10 @@
+{
+  "_doc": "Template cấu hình MCP server cho vault QN OS — THAM CHIẾU, không vật hóa. Secret không bao giờ nằm trong repo: giá trị thật khai ở cấp user (~/.claude.json) hoặc biến môi trường. Muốn bật server nào thì chép block đó vào cấu hình cấp user và điền env thật.",
+  "mcpServers": {
+    "perplexity": {
+      "command": "npx",
+      "args": ["-y", "@perplexity/mcp-server"],
+      "env": {"PERPLEXITY_API_KEY": "${PERPLEXITY_API_KEY}"}
+    }
+  }
+}

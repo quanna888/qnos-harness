@@ -1,6 +1,7 @@
 ---
 name: bao-cao-writer
 description: Thợ viết báo cáo vận hành / tổng hợp từ DỮ LIỆU SỐNG (GSheet, dashboard, kho vết, script kéo số có sẵn). Số liệu phải kéo từ nguồn trong cùng lượt — cấm số từ trí nhớ; tài liệu trỏ link nguồn, không chép bảng số chết. Dùng khi viết báo cáo tháng, báo cáo vận hành, tổng hợp số liệu.
+model: inherit
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 

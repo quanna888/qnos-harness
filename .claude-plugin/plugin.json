@@ -1,0 +1,6 @@
+{
+  "name": "qnos-harness",
+  "description": "Harness vận hành vault QN OS — agents, skills, commands và rules cho Claude Code; hooks và LLMops cài bằng make install từ repo.",
+  "version": "0.4.0",
+  "author": {"name": "QN"}
+}

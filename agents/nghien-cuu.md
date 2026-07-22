@@ -1,6 +1,7 @@
 ---
 name: nghien-cuu
 description: Thợ vòng nghiên cứu — gom nguồn (trong vault + web) rồi chưng cất thành DIGEST có dẫn nguồn cho thợ viết dùng. Dùng trước khi viết tham luận hoặc tài liệu cần dẫn chứng ngoài. Chỉ sản xuất digest, KHÔNG viết bài thay thợ viết.
+model: inherit
 tools: Read, Grep, Glob, WebSearch, WebFetch
 ---
 

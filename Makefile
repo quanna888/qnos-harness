@@ -26,7 +26,11 @@ install:          ## vật hóa hook lint vào vault .claude/settings.json (merg
 uninstall:        ## gỡ hook lint khỏi vault
 	$(PY) -m install.install --remove
 
+git-hooks:        ## cài pre-commit chạy bộ đề (chặn commit đỏ)
+	cp workflows/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+	@echo "✓ pre-commit đã cài"
+
 release:          ## bộ đề xanh + Giám đốc xác nhận → vật hóa bản mới vào vault (YES=1 khi đã duyệt trước)
 	$(PY) -m install.release $(if $(YES),--yes,)
 
-.PHONY: trace dashboard serve eval install uninstall release
+.PHONY: trace dashboard serve eval install uninstall release git-hooks

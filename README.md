@@ -24,7 +24,16 @@ Dashboard = bàn khám nghiệm theo lượt: dán câu văn sai vào ô tìm �
 | `gates/` | Máy kiểm chạy trên sản phẩm (lint, kiểm EA…) |
 | `llmops/` | Bộ gom vết · bộ chấm · dashboard |
 | `evals/` | Bộ đề máy `deterministic/` · bộ đề giám khảo `judged/` · ca hồi quy `dataset/` |
-| `install/` | Bộ vật hóa — sinh `.claude/` (hook, agent, skill) vào vault, gắn nhãn generated |
+| `commands/` | Shim mỏng gọi máy trong phiên (`/hoc` · `/instinct-status` · `/release`) |
+| `rules/` | BẢN GỐC luật vault — vật hóa về `QN OS/.claude/rules/` + 2 hub CLAUDE.md; mọi file bắt buộc có `paths:` |
+| `hooks/` | Script hook Claude Code (exit 2 = chặn, marker khi cho qua) |
+| `manifests/` | `hooks.json` + `files.json` — danh mục cài máy đọc, install.py chỉ đọc từ đây |
+| `mcp-configs/` | Template MCP placeholder env — không secret, không vật hóa |
+| `examples/` | Ca mẫu đã nghiệm thu — chỉ đọc tham chiếu |
+| `workflows/` | Automation máy chạy: pre-commit chặn commit đỏ (`make git-hooks`) |
+| `plugins/` + `.claude-plugin/` | Đóng gói plugin Claude Code (commands · agents · skills; hooks + rules vẫn qua make install/release) |
+| `install/` | Bộ vật hóa `install.py` + nghi thức phát hành `release.py` |
+| `instincts/` | Kho instinct vòng học (tiêm đầu phiên qua hook SessionStart) |
 | `traces/` | Vết chạy từng lượt việc (máy sinh, không commit) |
 
 Quan hệ với vault AI Brain theo hướng materialized: sửa gì cũng sửa ở repo này rồi `make install` sinh lại vào vault; vault chỉ nhận bản máy-sinh + sản phẩm đầu ra `(C)`.

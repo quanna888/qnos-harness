@@ -1,0 +1,8 @@
+{
+  "name": "qnos",
+  "owner": {"name": "QN"},
+  "plugins": [
+    {"name": "qnos-harness", "source": {"source": "local", "path": "~/Projects/qnos-harness"},
+     "description": "Harness vận hành vault QN OS"}
+  ]
+}
