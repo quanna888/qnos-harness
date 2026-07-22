@@ -47,8 +47,15 @@ HOOK_MANIFEST = [
 CLAUDE_DIR = VAULT_ROOT / "QN OS" / ".claude"
 FILES = [
     (REPO / "agents" / "ea-writer.md", CLAUDE_DIR / "agents" / "ea-writer.md"),
+    (REPO / "agents" / "nghien-cuu.md", CLAUDE_DIR / "agents" / "nghien-cuu.md"),
+    (REPO / "agents" / "tham-luan-writer.md", CLAUDE_DIR / "agents" / "tham-luan-writer.md"),
+    (REPO / "agents" / "bao-cao-writer.md", CLAUDE_DIR / "agents" / "bao-cao-writer.md"),
     (REPO / "skills" / "sua-artifact-EA" / "SKILL.md",
      CLAUDE_DIR / "skills" / "sua-artifact-EA" / "SKILL.md"),
+    (REPO / "skills" / "viet-tham-luan" / "SKILL.md",
+     CLAUDE_DIR / "skills" / "viet-tham-luan" / "SKILL.md"),
+    (REPO / "skills" / "viet-bao-cao" / "SKILL.md",
+     CLAUDE_DIR / "skills" / "viet-bao-cao" / "SKILL.md"),
 ]
 
 
