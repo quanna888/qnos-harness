@@ -103,6 +103,11 @@ def _install_hooks(remove: bool) -> None:
 
 
 def _copy_one(src: Path, dst: Path, stamp: bool) -> None:
+    # đích hoặc thư mục cha là symlink (kể cả symlink gãy sót từ đợt cũ)
+    # → gỡ trước; mkdir(exist_ok=True) đè symlink gãy sẽ nổ FileExistsError
+    for q in (dst, dst.parent):
+        if q.is_symlink():
+            q.unlink()
     dst.parent.mkdir(parents=True, exist_ok=True)
     text = None
     if src.suffix in {".md", ".yaml", ".json", ".sh", ".py", ".plist"}:
