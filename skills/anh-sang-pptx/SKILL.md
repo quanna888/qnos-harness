@@ -3,7 +3,7 @@ name: anh-sang-pptx
 description: Tái tạo slide/sơ đồ từ một ảnh (screenshot, infographic, sơ đồ kiến trúc) thành slide PPTX editable — chữ thành text box, khung/pill thành shape, hình minh họa cắt rời từng ảnh đặt đúng tọa độ gốc. Dùng khi user gửi ảnh và muốn thêm/dựng slide editable trong một deck PowerPoint. Trigger "chuyển ảnh thành slide", "tạo slide giống ảnh", "bóc tách ảnh thành pptx editable".
 type: workflow
 status: ready
-version: 0.1.0
+version: 0.1.1
 ---
 
 # anh-sang-pptx — Ảnh sang slide PPTX editable
@@ -86,6 +86,7 @@ prs.save(OUT)
 | Preview bằng template trắng | Đồ họa template thật lộ ra trong PowerPoint mà preview sạch | Preview từ chính deck |
 | Quên nền trắng phủ slide | Hình trang trí template hiện xuyên sơ đồ | `SlideKit` tự che |
 | Ghi file khi PowerPoint đang mở | User lưu bản cũ, mất slide mới | `lockfile_of` + báo user |
+| Lấy mode màu phần tử MẢNH (thanh dọc, vạch kẻ) bằng dải đo ước lượng | Dải lệch vài px ra nền → mode ra trắng, thanh màu biến mất | Soi một hàng pixel ngang qua phần tử (`px[x,y]` từng bước) xác nhận vị trí thật rồi mới đặt box lấy mode |
 
 ## Giới hạn
 
