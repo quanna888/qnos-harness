@@ -189,6 +189,12 @@
       "dst": "QN OS/.claude/skills/anh-sang-pptx",
       "stamp": true,
       "dir": true
+    },
+    {
+      "src": "skills/viet-sales-deck",
+      "dst": "QN OS/.claude/skills/viet-sales-deck",
+      "stamp": true,
+      "dir": true
     }
   ]
 }
