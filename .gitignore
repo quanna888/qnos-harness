@@ -8,3 +8,5 @@ skills/**/*.log
 skills/**/.state.json
 skills/**/.venv/
 traces/*.jsonl
+traces/ca-dem-marker.json
+traces/ca-dem.log
