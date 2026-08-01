@@ -52,7 +52,7 @@ def duong_bao_cao(now: datetime) -> Path:
 
 
 def viet_bao_cao(now: datetime, buoc: dict[str, str], co_do: list[str],
-                 thong_ke: dict) -> str:
+                 thong_ke: dict, diem_mu: list[str] | None = None) -> str:
     """Thân báo cáo sáng — file máy-sinh, hook chan-sua-de-file-goc bảo vệ."""
     dong_buoc = "\n".join(f"| {ten} | {kq} |" for ten, kq in buoc.items())
     if co_do:
@@ -61,6 +61,8 @@ def viet_bao_cao(now: datetime, buoc: dict[str, str], co_do: list[str],
             dong_co += f"\n- … còn {len(co_do) - TRAN_CO_DO} mục — xem log ca đêm trong traces/ của repo qnos-harness"
     else:
         dong_co = "SẠCH — không có cờ đỏ nào trong cửa sổ quét."
+    dong_mu = ("\n".join(f"- {d}" for d in diem_mu) if diem_mu
+               else "SẠCH — ba máy dò không thấy điểm mù nào.")
     tk = " · ".join(f"{k}={v}" for k, v in thong_ke.items()) or "không có"
     return f"""---
 do_not_edit: true
@@ -83,6 +85,12 @@ Thống kê: {tk}
 ## Cờ đỏ cần Giám đốc
 
 {dong_co}
+
+## Điểm mù — máy biết là mình không biết
+
+Nhánh «chưa đủ fact» của luật take vs fact; mỗi dòng bắt buộc mang tên file/nguồn cụ thể (ba máy dò: sổ sống nguội · nhãn treo · liên kết gãy).
+
+{dong_mu}
 """
 
 
@@ -168,12 +176,21 @@ def main() -> None:
     kq_lint, loi_lint = _lint_toan_vault()
     buoc["lint toàn vault file (C)"] = kq_lint
 
+    from llmops.diem_mu import quet as quet_diem_mu
+    try:
+        diem_mu = quet_diem_mu(now)
+        buoc["dò điểm mù (ba máy dò tất định)"] = f"{len(diem_mu)} dòng"
+    except Exception as e:  # máy dò hỏng không được làm sập cả ca
+        diem_mu = []
+        buoc["dò điểm mù (ba máy dò tất định)"] = f"lỗi: {e}"
+
     co_do = _co_do_tu_trace(now) + loi_lint
-    thong_ke = {"file_lint_do": len(loi_lint), "co_do_luot_24h": len(co_do) - len(loi_lint)}
+    thong_ke = {"file_lint_do": len(loi_lint), "co_do_luot_24h": len(co_do) - len(loi_lint),
+                "diem_mu": len(diem_mu)}
 
     bao_cao = duong_bao_cao(now)
     bao_cao.parent.mkdir(parents=True, exist_ok=True)
-    bao_cao.write_text(viet_bao_cao(now, buoc, co_do, thong_ke), encoding="utf-8")
+    bao_cao.write_text(viet_bao_cao(now, buoc, co_do, thong_ke, diem_mu), encoding="utf-8")
 
     MARKER_FILE.write_text(json.dumps(
         {"ngay": now.strftime("%Y-%m-%d"), "luc": now.isoformat(timespec="seconds"),

@@ -59,6 +59,13 @@ def test_bao_cao_la_file_may_sinh_va_du_muc():
     assert "# Ca đêm harness — 2026-08-02" in text
     assert "## Cờ đỏ cần Giám đốc" in text
     assert "vi phạm tra-trước-viết" in text
+    assert "## Điểm mù" in text
+
+
+def test_bao_cao_co_muc_diem_mu_khi_truyen_vao():
+    text = viet_bao_cao(NOW, buoc={}, co_do=[], thong_ke={},
+                        diem_mu=["[liên kết gãy] (C) x.md — trỏ [[y]] — không tồn tại"])
+    assert "[liên kết gãy] (C) x.md" in text
 
 
 def test_bao_cao_khong_co_do_ghi_sach():
