@@ -10,3 +10,4 @@ skills/**/.venv/
 traces/*.jsonl
 traces/ca-dem-marker.json
 traces/ca-dem.log
+traces/chung-transcript-cache.json

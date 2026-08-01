@@ -161,6 +161,10 @@ def main() -> None:
     buoc: dict[str, str] = {}
     buoc["gom vết + chấm (collector, không token)"] = _chay_module(["llmops.collector", "--days", "7"])
     buoc["chưng vòng học (hai kênh sẵn có)"] = _chay_module(["llmops.vong_hoc", "--chung-cat"])
+    if os.environ.get("QNOS_DEM_LLM", "1") != "0":
+        buoc["chưng transcript (model rẻ, có trần)"] = _chay_module(["llmops.chung_transcript"])
+    else:
+        buoc["chưng transcript (model rẻ, có trần)"] = "tắt bằng QNOS_DEM_LLM=0"
     kq_lint, loi_lint = _lint_toan_vault()
     buoc["lint toàn vault file (C)"] = kq_lint
 

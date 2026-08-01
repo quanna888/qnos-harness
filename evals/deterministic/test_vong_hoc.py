@@ -122,5 +122,5 @@ def test_luot_dau_gom_ca_hang_truoc_lenh(tmp_path):
 
 def test_kho_that_neu_co_thi_dong_nao_cung_du_truong():
     for i in vong_hoc.doc_kho():
-        assert i["nguon"] in ("tay", "vet") and i["trang_thai"] in ("song", "tat")
+        assert i["nguon"] in ("tay", "vet", "transcript") and i["trang_thai"] in ("song", "tat")
         assert 0 <= i["tin_cay"] <= 1 and i["noi_dung"] and i["id"]
