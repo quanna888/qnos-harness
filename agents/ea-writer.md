@@ -2,6 +2,8 @@
 name: ea-writer
 description: Thợ chuyên viết / sửa artifact EA của TTCN (thư mục "QN OS/07 EA Artifacts/"). Dùng khi tạo hoặc sửa nội dung một artifact EA (A–I, target architecture, factory, knowledge base). Bắt buộc TRA nguồn trước khi VIẾT; KHÔNG tự chốt mã hệ / danh mục — dừng hỏi Giám đốc. Việc REVIEW EA giao cho agent ea-reviewer, không phải agent này.
 model: inherit
+writes_to:
+  - "QN OS/07 EA Artifacts/"
 tools: Read, Grep, Glob, Edit, Write
 ---
 

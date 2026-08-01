@@ -2,6 +2,7 @@
   "_doc": "Manifest hook của harness — install/install.py đọc file này để merge vào QN OS/.claude/settings.json. Trường: id hiển thị · event · matcher · script (tên file trong hooks/, cũng là marker gỡ bản cũ) · timeout giây.",
   "hooks": [
     {"id": "chan-sua-de-file-goc", "event": "PreToolUse", "matcher": "Write|Edit", "script": "chan_sua_de_file_goc.py", "timeout": 30},
+    {"id": "hang-rao-vung-ghi", "event": "PreToolUse", "matcher": "Write|Edit", "script": "hang_rao_vung_ghi.py", "timeout": 15},
     {"id": "nhac-vung-cam-doc", "event": "PreToolUse", "matcher": "Read", "script": "nhac_vung_cam_doc.py", "timeout": 15},
     {"id": "lint-khi-ghi · ea-lint-khi-ghi", "event": "PostToolUse", "matcher": "Write|Edit", "script": "lint_on_write.py", "timeout": 90},
     {"id": "tong-kiem-ket-phien", "event": "Stop", "matcher": "*", "script": "tong_kiem_ket_phien.py", "timeout": 180},

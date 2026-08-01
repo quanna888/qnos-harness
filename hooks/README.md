@@ -33,6 +33,7 @@ Lệnh cài đọc manifest (cái-gì-cài-đi-đâu) và ghi file trạng thái
 |------|---------|---------|-----------|------------|
 | `chan-sua-de-file-goc` | `Write\|Edit` | Chặn sửa ĐÈ file đang tồn tại trong `99 Templates/` (template gốc) và file máy-sinh có `do_not_edit: true` / `generated_from:` trong frontmatter. Tạo file mới không chặn. | 2 (chặn) | Có sẵn |
 | `nhac-vung-cam-doc` | `Read` | Nhắc luật khi đọc `98 Ignore/` (thùng rác mềm — không nạp context từ đây). Không chặn cứng: Giám đốc chỉ định trực tiếp là ngoại lệ hợp lệ mà máy không phân biệt được. | 0 (nhắc) | Có sẵn |
+| `hang-rao-vung-ghi` | `Write\|Edit` | Agent có hợp đồng trong `agents/` chỉ được ghi trong vùng khai `writes_to:` của hợp đồng (nhận diện qua trường `agent_type` trong payload — chỉ có ở lần ghi từ subagent). Phiên chính, agent ngoài danh sách hợp đồng và thư mục tạm không chặn. Hợp đồng khai `writes_to: []` = agent chỉ đọc, chặn mọi lần ghi. | 2 (chặn) | Có sẵn |
 
 ## Hook PostToolUse
 
