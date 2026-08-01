@@ -60,6 +60,11 @@
       "stamp": true
     },
     {
+      "src": "rules/vault/take-vs-fact.md",
+      "dst": "QN OS/.claude/rules/vault-take-vs-fact.md",
+      "stamp": true
+    },
+    {
       "src": "rules/vung/00-notes.md",
       "dst": "QN OS/.claude/rules/vung-00-notes.md",
       "stamp": true
