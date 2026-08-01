@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Ca đêm tất định của harness (hạng mục 2 ticket Nhịp bảo trì đêm).
+         Cài: make dem-lich (copy vào ~/Library/LaunchAgents + bootstrap).
+         RunAtLoad = chạy bù lúc đăng nhập nếu máy tắt qua giờ lịch —
+         idempotent nhờ marker trong llmops/ca_dem.py, không sinh bản trùng. -->
+    <key>Label</key>
+    <string>com.qnos.ca-dem</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/homebrew/bin/python3</string>
+        <string>-m</string>
+        <string>llmops.ca_dem</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>$HOME/Projects/qnos-harness</string>
+    <key>StartCalendarInterval</key>
+    <dict><key>Hour</key><integer>2</integer><key>Minute</key><integer>17</integer></dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>$HOME/Projects/qnos-harness/traces/ca-dem.log</string>
+    <key>StandardErrorPath</key>
+    <string>$HOME/Projects/qnos-harness/traces/ca-dem.log</string>
+</dict>
+</plist>

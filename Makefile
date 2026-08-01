@@ -20,6 +20,15 @@ eval:             ## chạy bộ đề máy
 hoc:              ## chưng cất vòng học: lessons.md + vết → kho instinct, rồi xem kho
 	$(PY) -m llmops.vong_hoc --chung-cat
 
+dem:              ## ca đêm tất định: gom vết + chấm → chưng vòng học → lint toàn vault → báo cáo sáng
+	$(PY) -m llmops.ca_dem
+
+dem-lich:         ## cài lịch ca đêm 02:17 + chạy bù lúc đăng nhập (launchd user agent)
+	cp workflows/com.qnos.ca-dem.plist ~/Library/LaunchAgents/
+	launchctl bootout gui/$$(id -u)/com.qnos.ca-dem 2>/dev/null || true
+	launchctl bootstrap gui/$$(id -u) ~/Library/LaunchAgents/com.qnos.ca-dem.plist
+	@echo "✓ lịch ca đêm đã cài (02:17 hằng ngày + chạy bù lúc đăng nhập)"
+
 install:          ## vật hóa hook lint vào vault .claude/settings.json (merge, idempotent)
 	$(PY) -m install.install
 
@@ -33,4 +42,4 @@ git-hooks:        ## cài pre-commit chạy bộ đề (chặn commit đỏ)
 release:          ## bộ đề xanh + Giám đốc xác nhận → vật hóa bản mới vào vault (YES=1 khi đã duyệt trước)
 	$(PY) -m install.release $(if $(YES),--yes,)
 
-.PHONY: trace dashboard serve eval install uninstall release git-hooks
+.PHONY: trace dashboard serve eval install uninstall release git-hooks dem dem-lich

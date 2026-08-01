@@ -21,6 +21,7 @@ _MIN_PROFILE = {
     "ea-lint-khi-ghi": 1,
     "tong-kiem-ket-phien": 1,
     "nap-instinct": 1,           # tiêm bài học vòng học vào đầu phiên
+    "chay-bu-ca-dem": 1,         # lưới chạy bù ca đêm — kích tiến trình nền khi quá hạn
     "nhac-vung-cam-doc": 2,      # chỉ nhắc — mức strict mới bật
 }
 

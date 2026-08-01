@@ -6,6 +6,7 @@
     {"id": "nhac-vung-cam-doc", "event": "PreToolUse", "matcher": "Read", "script": "nhac_vung_cam_doc.py", "timeout": 15},
     {"id": "lint-khi-ghi · ea-lint-khi-ghi", "event": "PostToolUse", "matcher": "Write|Edit", "script": "lint_on_write.py", "timeout": 90},
     {"id": "tong-kiem-ket-phien", "event": "Stop", "matcher": "*", "script": "tong_kiem_ket_phien.py", "timeout": 180},
-    {"id": "nap-instinct", "event": "SessionStart", "matcher": "startup|resume|clear", "script": "nap_instinct.py", "timeout": 20}
+    {"id": "nap-instinct", "event": "SessionStart", "matcher": "startup|resume|clear", "script": "nap_instinct.py", "timeout": 20},
+    {"id": "chay-bu-ca-dem", "event": "SessionStart", "matcher": "startup", "script": "chay_bu_ca_dem.py", "timeout": 15}
   ]
 }
