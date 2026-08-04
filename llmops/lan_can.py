@@ -41,10 +41,11 @@ NGUON_LOAI_TRU = ["/.obsidian/", "/node_modules/", "/.venv/", "/.git/",
 # Vùng không xét làm ứng viên mồ côi. Ba nhóm, mỗi nhóm một lý do đứng-riêng-là-đúng-vai:
 #   · bộ miễn sẵn có của các máy dò khác (EXEMPT_SEGMENTS) + vùng máy
 #   · khuôn chờ duplicate: (PROJECT TEMPLATE)
-#   · log theo mốc thời gian và nội dung gác lại: Iteration Logs, Inbox, _Để sau
+#   · log theo mốc thời gian · bản đã gửi · nội dung gác lại: Iteration Logs,
+#     Inbox, Report (báo cáo đã gửi ra ngoài), _Để sau
 UNG_VIEN_LOAI_TRU = EXEMPT_SEGMENTS + [
     "/.claude/", "/tasks/", "/(PROJECT TEMPLATE)/",
-    "/06 Iteration Logs/", "/11 Iteration Logs/", "/00 Inbox/",
+    "/06 Iteration Logs/", "/11 Iteration Logs/", "/00 Inbox/", "/Report/",
     "/_Để sau (chi tiết triển khai)/",
 ]
 

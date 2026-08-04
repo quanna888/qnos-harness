@@ -56,7 +56,6 @@ việc cụ thể, ví dụ:>
 ├── 04 Reviews/                            ← review tuần/tháng/quý
 ├── 06 Ontology/                           ← SoT định nghĩa khái niệm & tên gọi
 ├── 07 EA Artifacts/                       ← SoT năng lực & hệ thống
-├── 97 Index/                              ← index bộ nhớ theo tier
 ├── 98 Ignore/                             ← thùng rác mềm — Claude KHÔNG tự đọc
 ├── 99 Templates/                          ← template để duplicate — KHÔNG sửa gốc
 └── tasks/                                 ← lessons.md — sổ bài học, kênh nhập tay vòng học

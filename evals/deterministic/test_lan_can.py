@@ -7,8 +7,32 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops.lan_can import (chi_muc_ten, co_objective, dao_chieu, giai_dich,
-                            loc_mo_coi, loc_co_lap, tim_dataview_folder)
+from llmops.lan_can import (_la_ung_vien, chi_muc_ten, co_objective, dao_chieu,
+                            giai_dich, loc_mo_coi, loc_co_lap,
+                            tim_dataview_folder)
+
+
+# --------------------------------------------- ai được xét làm ứng viên mồ côi
+
+def test_ung_vien_chi_gom_file_C_ngoai_vung_mien():
+    assert _la_ung_vien("/QN OS/02 Chess Moves (Long-Term Planning)/(C) A.md") is True
+    # không mang tiền tố (C)
+    assert _la_ung_vien("/QN OS/02 Chess Moves (Long-Term Planning)/README.md") is False
+
+
+def test_ung_vien_bo_bay_vung_dung_rieng_la_dung_vai():
+    """Bảy vùng miễn, mỗi vùng một lý do: ghi chép theo thời gian · vùng máy ·
+    khuôn chờ duplicate · log lặp · hộp thư đến · bản đã gửi · nội dung gác lại."""
+    for duong in [
+        "/QN OS/00 Notes/(C) A.md",
+        "/QN OS/.claude/skills/x/(C) A.md",
+        "/QN OS/03 Projects/(PROJECT TEMPLATE)/(C) A.md",
+        "/QN OS/03 Projects/P/06 Iteration Logs/(C) A.md",
+        "/QN OS/03 Projects/P/00 Inbox/(C) A.md",
+        "/QN OS/02 Chess Moves (Long-Term Planning)/Report/(C) A.md",
+        "/QN OS/07 EA Artifacts/_Để sau (chi tiết triển khai)/(C) A.md",
+    ]:
+        assert _la_ung_vien(duong) is False, duong
 
 
 # ------------------------------------------------- chỉ mục tên và giải đích
