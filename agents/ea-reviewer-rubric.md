@@ -29,7 +29,7 @@ Kiểm tra 3 điều kiện chọn việc:
 |---|---|---|
 | **Lặp lại đủ nhiều** | ✅ | EA artifacts được sửa liên tục (nhiều file thay đổi mỗi tuần); mỗi lần sửa đều có nguy cơ trôi chuẩn |
 | **Chuẩn phát biểu được** | ✅ | Chuẩn đã codify sẵn: `CLAUDE.md` (8 mục luật) + `entity-names.md` (tên canonical) |
-| **Kiểm chứng được** | ✅ | Quét thử tìm ngay vi phạm thật: "Bank" trong 6 file · ngày tháng/lịch sử quyết định trong 01/02/03/E · từ cấm "Opco" + nhãn Go-Global/🌍 (mô hình hai lớp đã bỏ) trong A và 00b |
+| **Kiểm chứng được** | ✅ | Quét thử tìm ngay vi phạm thật: tên riêng ngân hàng khách hàng còn sót trong 6 file · ngày tháng/lịch sử quyết định trong 01/02/03/E · từ cấm "Opco" + nhãn Go-Global/🌍 (mô hình hai lớp đã bỏ) trong A và 00b |
 
 ---
 
@@ -51,7 +51,7 @@ Mức nghiêm trọng: **🔴 Chặn** = vi phạm luật cứng, phải sửa �
 | # | Nhóm kiểm | Luật gốc (SoT) | Cách kiểm | Mức |
 |---|---|---|---|---|
 | **R1** | **Phong cách sạch** — không ngày tháng, không changelog/"đã sửa"/"chốt ngày…"/lý-do-lỗi | `CLAUDE.md` mục 2 | Tìm pattern ngày `YYYY-MM-DD`, từ khóa "đã sửa · trước là · re-based · chốt 20xx · duyệt" | 🔴 |
-| **R2** | **Từ vựng cấm** — "Bank"→"Bank" · "Opco"→"công ty thị trường" · "HaaS"→"AaaS" · "Viettel Money" khi nói công ty→"VDS" | `CLAUDE.md` mục 2 · `entity-names.md` | Tìm chuỗi cấm; riêng "Viettel Money" phải đọc ngữ cảnh (nói app thì hợp lệ) | 🔴 |
+| **R2** | **Từ vựng cấm** — tên riêng ngân hàng khách hàng→"Bank" · "Opco"→"công ty thị trường" · "HaaS"→"AaaS" · "Viettel Money" khi nói công ty→"VDS". Danh sách tên riêng bị cấm sống ở `entity-names.md` của vault, không viết cứng trong hợp đồng này | `CLAUDE.md` mục 2 · `entity-names.md` | Tìm chuỗi cấm; riêng "Viettel Money" phải đọc ngữ cảnh (nói app thì hợp lệ) | 🔴 |
 | **R3** | **Chủ thể & mô hình** — chủ thể = TTCN; KHÔNG còn mô hình hai lớp (Nền Việt Nam / Go-Global / nhãn 🌍); bán ra ngoài đi qua VDS | `CLAUDE.md` mục 1 | Tìm nhãn 🌍, "hai lớp", "Go-Global" như một LỚP riêng; kiểm câu phát biểu chủ thể ở đầu artifact | 🔴 |
 | **R4** | **Phân tầng B vs C** — outcome là dịch vụ/quản trị nghiệp vụ → B; xây/vận hành nền tảng kỹ thuật → C. Các ca đã chốt: nhà máy AI/MLOps/vIDP/Device Farm/LTaaS ở C · Kho tri thức tài chính ở B Trụ 4.1 · rev-share = business model Trụ 1.1 | `CLAUDE.md` mục 3 · `entity-names.md` (dòng Moat, vIDP, Nền tảng AI sản xuất) | Với mỗi capability mới/di chuyển: chạy phép thử outcome; đối chiếu ca đã chốt | 🔴 nếu trái ca đã chốt · 🟠 nếu ca mới khả nghi |
 | **R5** | **Capability đúng ngữ nghĩa** — capability ≠ function ≠ hệ thống (nạp/rút/QR thuộc A/D; L2 của B Trụ 3 = NĂNG LỰC, hệ thống chỉ tham chiếu qua ID của D); KHÔNG bóc L3/differentiator trong B — Key của sản phẩm ghi ở artifact I (ADR-011); I follow D (Product bán) + H (tên slot) | `CLAUDE.md` mục 4 · 6 · 7 | Soi các mục L2 mới: có phải chức năng/hệ thống trá hình? B có mọc L3 không? Dòng mới ở I có khớp D/H không? Kèm phép kiểm máy ① (mục 2.5) | 🟠 |

@@ -168,9 +168,10 @@ def test_tong_kiem_tat_duoc_bang_bien_moi_truong(tmp_path):
 
 def test_install_phu_diem_vao_phien():
     from install.install import SETTINGS_TARGETS, STATE, FILES
+    from llmops.config import VAULT_QN_OS
     assert [str(p) for p in SETTINGS_TARGETS] \
-        == ["$HOME/Projects/AI Brain/QN OS/.claude/settings.json"]
-    assert str(STATE).startswith("$HOME/Projects/AI Brain/QN OS/.claude/")
+        == [str(VAULT_QN_OS / ".claude" / "settings.json")]
+    assert str(STATE).startswith(str(VAULT_QN_OS / ".claude") + "/")
     for _, dst in FILES:
         assert "/QN OS/.claude/" in str(dst) \
             or dst.name in {"CLAUDE.md", "(C) Chuẩn văn bản.md"}, \

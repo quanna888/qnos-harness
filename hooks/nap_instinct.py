@@ -1,6 +1,6 @@
 """Hook SessionStart — tiêm instinct tin cậy cao vào đầu mỗi phiên vault.
 
-Đọc kho vòng học (instincts/kho-instinct.jsonl), chọn instinct sống có tin cậy
+Đọc kho vòng học (~/.config/qnos/instincts/kho-instinct.jsonl), chọn instinct sống có tin cậy
 đạt ngưỡng (tối đa 6 — quy ước chép từ everything-claude-code), in ra stdout:
 Claude Code đưa stdout của hook SessionStart vào NGỮ CẢNH phiên — bài học các
 phiên trước thành lời dặn tự động của phiên này.

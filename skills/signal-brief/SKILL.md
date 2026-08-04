@@ -164,7 +164,7 @@ soi tín hiệu **ngược vào kho chiến lược của Giám đốc**. Với 
 - **Chess Move đang chạy?** `02 Chess Moves (Long-Term Planning)/` — tín hiệu này thúc đẩy hay đe doạ nước cờ nào?
 - **Lặp lại?** grep brief/journal cũ (`01 Journals/`) theo thực thể (ticket key / chủ đề) → "lần thứ N quý này" = pattern, không phải sự kiện lẻ.
 - **GOALS.md** — nó dịch chuyển mục tiêu Q2 nào?
-- **Risk pattern cua Giam doc** - doc muc "My Strengths & Weaknesses" trong CLAUDE.md o goc vault (khong chep lai vao day).
+- **Risk pattern của Giám đốc** — đọc mục "My Strengths & Weaknesses" trong CLAUDE.md ở gốc vault (điểm yếu khai ở đó, không chép lại vào skill này). Nếu tín hiệu đang **mồi** đúng pattern đó, **gắn cờ cảnh báo**.
 
 → Output mỗi signal kèm block **`Ngữ cảnh vault`**: nối sự kiện rời rạc vào bức tranh chiến lược.
 Đây là khác biệt giữa *"một email về man-month"* và *"lần trượt nghiệm thu man-month thứ 3 quý này, chạm prime directive ±20%, đừng sa vào redesign quy trình"*.

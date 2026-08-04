@@ -30,7 +30,7 @@ dau-chuan:        ## sổ dấu chuẩn: báo file lệch bộ chuẩn hiện h�
 	$(PY) -m llmops.dau_chuan $(if $(GIEO),--gieo,)
 
 dem-lich:         ## cài lịch ca đêm 02:17 + chạy bù lúc đăng nhập (launchd user agent)
-	cp workflows/com.qnos.ca-dem.plist ~/Library/LaunchAgents/
+	sed 's|__REPO__|$(CURDIR)|g' workflows/com.qnos.ca-dem.plist > ~/Library/LaunchAgents/com.qnos.ca-dem.plist
 	launchctl bootout gui/$$(id -u)/com.qnos.ca-dem 2>/dev/null || true
 	launchctl bootstrap gui/$$(id -u) ~/Library/LaunchAgents/com.qnos.ca-dem.plist
 	@echo "✓ lịch ca đêm đã cài (02:17 hằng ngày + chạy bù lúc đăng nhập)"

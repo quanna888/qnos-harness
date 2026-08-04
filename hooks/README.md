@@ -49,7 +49,7 @@ Hai hook trên chung một script: `lint_on_write.py` chạy hai gate nối ti�
 | Hook | Sự kiện | Hành vi | Exit code | Trạng thái |
 |------|---------|---------|-----------|------------|
 | `tong-kiem-ket-phien` | `Stop` | Chạy lại hai gate lint với MỌI file `(C)` đã đổi trong phiên. Còn lỗi máy → chặn kết phiên. | 2 (chặn) | Có sẵn |
-| `nap-instinct` | `SessionStart` | Tiêm instinct sống có tin cậy ≥ 0.7 từ kho vòng học (`instincts/kho-instinct.jsonl`) vào ngữ cảnh đầu phiên, tối đa 6. Kho rỗng → im lặng. | 0 (tiêm ngữ cảnh) | Có sẵn |
+| `nap-instinct` | `SessionStart` | Tiêm instinct sống có tin cậy ≥ 0.7 từ kho vòng học (`~/.config/qnos/instincts/kho-instinct.jsonl`) vào ngữ cảnh đầu phiên, tối đa 6. Kho rỗng → im lặng. | 0 (tiêm ngữ cảnh) | Có sẵn |
 
 ## Ranh giới phạm vi chặn
 

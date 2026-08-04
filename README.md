@@ -1,8 +1,22 @@
 # qnos-harness
 
-Harness vận hành vault QN OS: Claude Code + Fable là cỗ máy chính, repo này là toàn bộ máy móc quản trị quanh nó — quy trình từng loại việc, hợp đồng agent, cổng kiểm, vết chạy, bộ đề và dashboard.
+Harness vận hành vault QN OS: Claude Code là cỗ máy chính, repo này là toàn bộ máy móc quản trị quanh nó — quy trình từng loại việc, hợp đồng agent, cổng kiểm, vết chạy, bộ đề và dashboard.
 
-Bản thiết kế đã duyệt (quyết định thắng code): `AI Brain/QN OS/03 Projects/Harness vận hành vault/(C) Thiết kế harness — intent và kiến trúc.md`. Chi tiết thi công: [docs/kien-truc.md](docs/kien-truc.md).
+Chi tiết thi công: [docs/kien-truc.md](docs/kien-truc.md). Bản thiết kế đã duyệt sống trong vault riêng, không công khai ở đây.
+
+> **In English.** A governance harness for Claude Code driving a large Obsidian knowledge
+> vault. It answers one question: when the model writes something wrong into the vault,
+> which part of the machine failed? Every unit of work leaves a trace; deterministic gates
+> and an LLM judge score those traces; a dashboard replays a single turn so you can localize
+> the fault; violations that repeat get distilled into "instincts" injected into the next
+> session's context. Rules live here as the single source and are materialized into the
+> vault, never edited in place. Written in Vietnamese — that is the operating language of
+> the vault it governs. See [docs/kien-truc.md](docs/kien-truc.md) for the architecture.
+>
+> **What is NOT here:** the vault content itself, session traces, and the learned instinct
+> store. Those are one person's real work data and live outside this repo (traces are
+> gitignored; the instinct store sits in `~/.config/qnos/instincts/`). What ships is the
+> machinery plus a sample of each data shape.
 
 ## Bắt đầu từ đâu
 
@@ -33,7 +47,7 @@ Dashboard = bàn khám nghiệm theo lượt: dán câu văn sai vào ô tìm �
 | `workflows/` | Automation máy chạy: pre-commit chặn commit đỏ (`make git-hooks`) |
 | `plugins/` + `.claude-plugin/` | Đóng gói plugin Claude Code (commands · agents · skills; hooks + rules vẫn qua make install/release) |
 | `install/` | Bộ vật hóa `install.py` + nghi thức phát hành `release.py` |
-| `instincts/` | Kho instinct vòng học (tiêm đầu phiên qua hook SessionStart) |
+| `instincts/` | Mẫu định dạng kho instinct; kho thật ở `~/.config/qnos/instincts/` (tiêm đầu phiên qua hook SessionStart) |
 | `traces/` | Vết chạy từng lượt việc (máy sinh, không commit) |
 
 Quan hệ với vault AI Brain theo hướng materialized: sửa gì cũng sửa ở repo này rồi `make install` sinh lại vào vault; vault chỉ nhận bản máy-sinh + sản phẩm đầu ra `(C)`.

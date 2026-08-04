@@ -26,10 +26,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from hooks import hook_gate
+from llmops.config import VAULT_ROOT
 
 HOOK_ID = "hang-rao-vung-ghi"
 REPO_ROOT = Path(__file__).resolve().parents[1]
-AI_BRAIN_ROOT = Path("$HOME/Projects/AI Brain")
+AI_BRAIN_ROOT = VAULT_ROOT
 THU_MUC_TAM = ("/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/")
 
 

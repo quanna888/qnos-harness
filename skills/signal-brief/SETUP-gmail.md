@@ -13,20 +13,20 @@ Vào https://console.cloud.google.com
    - User type: **External** → Create.
    - App name `Signal Brief`; support email + developer email = email của anh → Save & Continue.
    - Scopes: bỏ qua (Save & Continue) — scope set trong code.
-   - **Test users: THÊM chính email anh** (`you@example.com`) → Save & Continue.
+   - **Test users: THÊM chính email của bạn** (địa chỉ Gmail/Workspace sẽ được đọc) → Save & Continue.
    - ⚠️ **Quan trọng — tránh token hết hạn 7 ngày:** app ở trạng thái **Testing** + scope nhạy cảm → refresh token **hết hạn sau 7 ngày**. Để chạy "vĩnh viễn": sau khi test OK, vào lại consent screen → **Publish app → In production** (unverified vẫn dùng được cho cá nhân, chỉ hiện cảnh báo "chưa xác minh" lúc consent — bấm *Advanced → Go to app*). Production → refresh token không hết hạn.
 4. **Tạo OAuth client:** *APIs & Services → Credentials → Create credentials → OAuth client ID*:
    - Application type: **Desktop app** → name `signal-brief-desktop` → Create.
    - Popup hiện ra → **Download JSON**.
-5. **Đặt file:** đổi tên file tải về thành `credentials.json`, đặt vào:
-   `QN OS/~/Projects/qnos-harness/skills/signal-brief/credentials.json`
+5. **Đặt file:** đổi tên file tải về thành `credentials.json`, đặt vào thư mục secret ngoài repo:
+   `~/.config/qnos/signal-brief/credentials.json`
 
 Báo Claude khi xong bước 5.
 
 ## Phần B — Consent một lần (Claude chạy cùng anh)
 
 ```
-cd "$HOME/Projects/AI Brain/QN OS/.claude/skills/signal-brief"
+cd "$HOME/Projects/qnos-harness/skills/signal-brief"
 .venv/bin/python gmail_auth.py
 ```
 → mở trình duyệt → chọn tài khoản → (nếu hiện "chưa xác minh": Advanced → Go to app) → Allow.

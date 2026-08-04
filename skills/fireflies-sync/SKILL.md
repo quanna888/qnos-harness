@@ -58,7 +58,7 @@ chmod 600 ~/.fireflies/api-key
 ### 3. Test kết nối
 
 ```bash
-cd "$HOME/Projects/NotebookLLM Research/QN OS/.claude/skills/fireflies-sync"
+cd "$HOME/Projects/qnos-harness/skills/fireflies-sync"
 python3 pull.py --list 5
 ```
 
@@ -151,7 +151,7 @@ Nếu muốn tự động pull mọi cuộc họp mới mỗi 30 phút mà khôn
   <key>ProgramArguments</key>
   <array>
     <string>/usr/bin/python3</string>
-    <string>$HOME/Projects/NotebookLLM Research/QN OS/.claude/skills/fireflies-sync/pull.py</string>
+    <string>__REPO__/skills/fireflies-sync/pull.py</string>
     <string>--recent</string>
     <string>3</string>
   </array>
@@ -188,7 +188,7 @@ launchctl load ~/Library/LaunchAgents/com.qnos.fireflies-pull.plist
 ## Test ngay với link cuộc họp đã có
 
 ```bash
-cd "$HOME/Projects/NotebookLLM Research/QN OS/.claude/skills/fireflies-sync"
+cd "$HOME/Projects/qnos-harness/skills/fireflies-sync"
 python3 pull.py https://app.fireflies.ai/view/01KR0ZBPNYTAT31B10ER69XNE6
 ```
 

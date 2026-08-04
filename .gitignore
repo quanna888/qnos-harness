@@ -7,7 +7,13 @@ dashboard/index.html
 skills/**/*.log
 skills/**/.state.json
 skills/**/.venv/
+
+# Vết chạy và kết quả chấm = dữ liệu phiên thật của một người, không phải mã nguồn.
+# Chặn cả thư mục thay vì liệt kê từng tên: file mới sinh ra sau này không lọt vào git.
 traces/*.jsonl
-traces/ca-dem-marker.json
-traces/ca-dem.log
-traces/chung-transcript-cache.json
+traces/*.json
+traces/*.log
+
+# Kho instinct sống ở ~/.config/qnos/instincts/ (ngoài repo, cùng chỗ với secret).
+# Chặn ở đây làm lưới an toàn nếu ai đó đặt lại file vào repo.
+instincts/kho-instinct.jsonl

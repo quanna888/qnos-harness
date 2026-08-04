@@ -7,7 +7,7 @@
     <key>ProgramArguments</key>
     <array>
         <string>/bin/zsh</string>
-        <string>$HOME/Projects/qnos-harness/skills/signal-brief/run.sh</string>
+        <string>__REPO__/skills/signal-brief/run.sh</string>
     </array>
     <key>StartCalendarInterval</key>
     <array>
@@ -18,8 +18,8 @@
         <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>0</integer></dict>
     </array>
     <key>StandardOutPath</key>
-    <string>$HOME/Projects/qnos-harness/skills/signal-brief/launchd.log</string>
+    <string>__REPO__/skills/signal-brief/launchd.log</string>
     <key>StandardErrorPath</key>
-    <string>$HOME/Projects/qnos-harness/skills/signal-brief/launchd.log</string>
+    <string>__REPO__/skills/signal-brief/launchd.log</string>
 </dict>
 </plist>

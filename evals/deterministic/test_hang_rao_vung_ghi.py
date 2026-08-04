@@ -10,9 +10,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from hooks.hang_rao_vung_ghi import boc_writes_to, phan_quyet
+from llmops.config import VAULT_ROOT
 
 REPO = Path(__file__).resolve().parents[2]
-GOC = "$HOME/Projects/AI Brain"
+GOC = str(VAULT_ROOT)
 
 KHAI = {
     "ea-writer": ["QN OS/07 EA Artifacts/"],

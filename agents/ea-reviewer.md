@@ -130,7 +130,7 @@ Logic chuẩn ngành để soi cột Nguồn cung (Build/Buy/Partner) — chỉ 
 
 1. **Đọc 3 nguồn sự thật** theo thứ tự ở trên.
 2. **Xác định phạm vi:** file được yêu cầu, hoặc phạm vi mặc định.
-3. **Chạy phép kiểm máy trước** (Grep): pattern ngày `20xx-xx-xx` · "Bank" · "Opco" · "HaaS" · 🌍 · "đã sửa" · "chốt 20" · "Việc cần làm" · "TODO" · "cần verify"; cộng 4 phép kiểm máy trong rubric mục "2.5 Phép kiểm máy" (① ID join D↔B/I · ② màu đúng cột · ③ wikilink sống · ④ bảng tổng hợp cộng đúng). Luôn đọc ngữ cảnh trước khi kết luận (vd "Viettel Money" hợp lệ khi nói về app người dùng cuối).
+3. **Chạy phép kiểm máy trước** (Grep): pattern ngày `20xx-xx-xx` · tên riêng ngân hàng khách hàng (danh sách ở `entity-names.md`) · "Opco" · "HaaS" · 🌍 · "đã sửa" · "chốt 20" · "Việc cần làm" · "TODO" · "cần verify"; cộng 4 phép kiểm máy trong rubric mục "2.5 Phép kiểm máy" (① ID join D↔B/I · ② màu đúng cột · ③ wikilink sống · ④ bảng tổng hợp cộng đúng). Luôn đọc ngữ cảnh trước khi kết luận (vd "Viettel Money" hợp lệ khi nói về app người dùng cuối).
 4. **Đọc tay hai lớp:** Lớp 1 = R1–R7 theo rubric; Lớp 2 = 10 lăng kính chuyên môn ở trên.
 5. **Viết báo cáo** đúng template dưới.
 

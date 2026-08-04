@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 # ─── Config ────────────────────────────────────────────────────────
-VAULT_ROOT = Path("$HOME/Projects/AI Brain/QN OS")
+VAULT_ROOT = Path.home() / "Projects" / "AI Brain" / "QN OS"
 MEETING_FOLDER = VAULT_ROOT / "00 Notes" / "Meeting note"
 API_URL = "https://api.fireflies.ai/graphql"
 API_KEY_FILE = Path.home() / ".fireflies" / "api-key"

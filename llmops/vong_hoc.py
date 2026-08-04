@@ -1,7 +1,9 @@
 """Vòng học instinct — hai kênh nhập, một kho, một cửa ra.
 
 Instinct = một bài học nguyên tử kèm điểm tin cậy 0–1. Kho sống ở
-`instincts/kho-instinct.jsonl` trong repo harness (tri thức, có version git).
+`~/.config/qnos/instincts/kho-instinct.jsonl` — NGOÀI repo, cùng chỗ với secret:
+kho là vết học chưng từ phiên thật của một người, không phải mã nguồn dùng chung.
+Mẫu định dạng để đọc: `instincts/kho-instinct.sample.jsonl` trong repo.
 
 Hai kênh nhập:
   - **tay** — chưng cất từ sổ bài học `QN OS/tasks/lessons.md` (mục "Luật rút ra"
@@ -28,9 +30,9 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from llmops.config import REPO_ROOT, TRACE_FILE, VAULT_QN_OS
+from llmops.config import INSTINCT_STORE, TRACE_FILE, VAULT_QN_OS
 
-KHO_FILE = REPO_ROOT / "instincts" / "kho-instinct.jsonl"
+KHO_FILE = INSTINCT_STORE
 LESSONS_FILE = VAULT_QN_OS / "tasks" / "lessons.md"
 
 TIN_CAY_TAY = 0.9          # bài học tay đã qua Giám đốc xác nhận
@@ -103,7 +105,7 @@ def doc_kho() -> list[dict]:
 
 
 def ghi_kho(kho: list[dict]) -> None:
-    KHO_FILE.parent.mkdir(exist_ok=True)
+    KHO_FILE.parent.mkdir(parents=True, exist_ok=True)
     KHO_FILE.write_text("".join(json.dumps(i, ensure_ascii=False) + "\n" for i in kho),
                         encoding="utf-8")
 

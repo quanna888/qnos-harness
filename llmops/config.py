@@ -5,6 +5,7 @@ Mọi module khác import từ đây — không hardcode đường dẫn rải r
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 HOME = Path.home()
@@ -17,11 +18,24 @@ LINTER = Path(__file__).resolve().parents[1] / "gates" / "lint_van_ban.py"
 EA_D_PATH = VAULT_ROOT / "QN OS" / "07 EA Artifacts" / "(C) D — Applications Map.md"
 EA_DIR_SEGMENT = "/07 EA Artifacts/"
 
+
+def _slug_du_an(p: Path) -> str:
+    """Tên thư mục transcript của Claude Code = đường dẫn project với mọi ký tự
+    không phải chữ-số đổi thành '-'. Suy từ đường dẫn thật chứ không viết cứng
+    tên máy: mỗi người cài một chỗ khác nhau, và repo không mang username."""
+    return re.sub(r"[^A-Za-z0-9]", "-", str(p))
+
+
 # Bản ghi phiên Claude Code (transcript JSONL) — nguồn vết chính
 TRANSCRIPT_DIRS = [
-    HOME / ".claude" / "projects" / "-Users-nguyenquan-Projects-AI-Brain",
-    HOME / ".claude" / "projects" / "-Users-nguyenquan-Projects-AI-Brain-QN-OS",
+    HOME / ".claude" / "projects" / _slug_du_an(VAULT_ROOT),
+    HOME / ".claude" / "projects" / _slug_du_an(VAULT_QN_OS),
 ]
+
+# Dữ liệu riêng của người dùng — sống NGOÀI repo, cùng chỗ với secret (~/.config/qnos):
+# kho instinct là vết học từ phiên thật, không phải mã nguồn nên không vào git.
+CONFIG_HOME = HOME / ".config" / "qnos"
+INSTINCT_STORE = CONFIG_HOME / "instincts" / "kho-instinct.jsonl"
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 # Hợp đồng agent (frontmatter tools/model) — nguồn cho máy chấm hợp đồng 7 mục

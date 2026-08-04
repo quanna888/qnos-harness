@@ -14,7 +14,7 @@ Soát một hay nhiều file `(C)` theo mục 6 "Tiêu chí một file đạt ch
 **Bước 2 — Lớp 0: lint máy.** Chạy một lệnh cho cả loạt:
 
 ```bash
-python3 "$HOME/Projects/AI Brain/QN OS/~/Projects/qnos-harness/gates/lint_van_ban.py" "<file 1>" "<file 2>" ...
+python3 "$HOME/Projects/qnos-harness/gates/lint_van_ban.py" "<file 1>" "<file 2>" ...
 ```
 
 File còn lỗi máy → đưa lỗi vào báo cáo và LOẠI khỏi lượt đọc lạnh (chuẩn quy định lỗi máy phải về 0 trước khi sang lớp sau — đừng đốt lượt đọc lạnh vào file chưa sạch cơ học).
@@ -40,7 +40,7 @@ File còn lỗi máy → đưa lỗi vào báo cáo và LOẠI khỏi lượt đ
 | Thứ | Ở đâu |
 |---|---|
 | Chuẩn văn bản (SoT tiêu chí) | `$HOME/Projects/AI Brain/QN OS/(C) Chuẩn văn bản.md` |
-| Linter lớp 0 | `$HOME/Projects/AI Brain/QN OS/~/Projects/qnos-harness/gates/lint_van_ban.py` |
+| Linter lớp 0 | `$HOME/Projects/qnos-harness/gates/lint_van_ban.py` |
 
 ## Ràng buộc cứng của lượt đọc lạnh (vì sao phải subagent)
 

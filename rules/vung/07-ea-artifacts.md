@@ -20,7 +20,7 @@ Bộ Enterprise Architecture (EA) của **TTCN (Trung tâm Công nghệ)**. File
 - Chỉ phát biểu kiến trúc **ĐANG đúng**, sạch. Lịch sử & lý do quyết định → **ADR** (mục 9); việc-phải-làm → **`_Backlog.md`**.
 - Artifact KHÔNG chứa "Việc cần làm" / `TODO` / ghi chú "cần verify" / trạng thái làm việc — mọi việc dồn về `_Backlog.md`.
 - KHÔNG số liệu vận hành trôi nhanh trong capability map (headcount · số sản phẩm · man-month · mục tiêu quý) — capability phát biểu điều ổn định; con số sống ở dashboard / báo cáo tháng của project.
-- Dùng **"Bank"** (generic), KHÔNG "Bank".
+- Dùng **"Bank"** (generic), KHÔNG viết tên riêng của một ngân hàng khách hàng cụ thể.
 - Trạng thái màu (current-state — được phép, không phải time-sensitive): 🟢 đang chạy · 🟨 đang xây / còn phần · 🟥 chưa có. **Màu CHỈ dành cho build-status này** — các trục phân loại khác ghi bằng **CHỮ**, không dùng màu: ownership (own / partner / ref) · tenancy (Core / Configurable / Market-local) · residency (in-country / config / aggregate).
 
 ## 3. Business capability (B) vs IT capability (C) — ranh giới cốt lõi

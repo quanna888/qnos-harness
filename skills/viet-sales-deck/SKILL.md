@@ -11,7 +11,7 @@ gates: [lint_van_ban]
 
 # Viết sales deck — mở effort → nghiên cứu → grilling → dàn → dựng → kịch bản
 
-Skill này đóng khuôn loại việc làm slide bán hàng cho MỘT khách hàng: câu chuyện do Giám đốc chốt qua grilling, số liệu truy được về hồ sơ nghiên cứu, deck là PowerPoint native sửa được từng chữ. Phần khai frontmatter ở trên là hợp đồng cho máy chấm; thân dưới là quy trình cho model. Ca mẫu đã nghiệm thu: effort Proposal hợp tác Bank; thiết kế gốc ở ticket "Skill viet-sales-deck và khung 5 câu hỏi workflow" (project Harness vận hành vault).
+Skill này đóng khuôn loại việc làm slide bán hàng cho MỘT khách hàng: câu chuyện do Giám đốc chốt qua grilling, số liệu truy được về hồ sơ nghiên cứu, deck là PowerPoint native sửa được từng chữ. Phần khai frontmatter ở trên là hợp đồng cho máy chấm; thân dưới là quy trình cho model. Ca mẫu đã nghiệm thu: một effort proposal hợp tác với ngân hàng khách hàng; thiết kế gốc ở ticket "Skill viet-sales-deck và khung 5 câu hỏi workflow" (project Harness vận hành vault).
 
 Bản MÁY-SINH từ qnos-harness (`skills/viet-sales-deck/SKILL.md`). Sửa ở đó rồi `make release`.
 

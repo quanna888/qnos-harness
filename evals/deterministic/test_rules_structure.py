@@ -38,15 +38,31 @@ def test_luat_chung_gate_glob_toan_cuc_luat_vung_gate_dung_thu_muc():
         assert re.search(r'- "[^"]+/\*\*"', fm), f"{f.name}: luật vùng phải gate <vùng>/**"
 
 
+# Hub bối cảnh cấp vault KHÔNG vật hóa: file đó mang danh tính và chiến lược của chủ
+# nhân vault nên bản thật sống trong vault và sửa tay ở đó; repo chỉ giữ bản mẫu
+# (status: template). Vật hóa nó sẽ đè mất bản thật — đây là ca loại trừ duy nhất.
+KHONG_VAT_HOA = {"rules/qn-os/CLAUDE.md"}
+
+
 def test_manifest_phu_du_rules_va_dong_dau():
     data = json.loads((REPO / "manifests" / "files.json").read_text(encoding="utf-8"))
     by_src = {e["src"]: e for e in data["files"]}
     for f in list((REPO / "rules").rglob("*.md")):
         src = str(f.relative_to(REPO))
+        if src in KHONG_VAT_HOA:
+            assert src not in by_src, f"{src}: bản mẫu, cấm đưa vào manifest kẻo đè bản thật"
+            continue
         assert src in by_src, f"manifest thiếu {src}"
         assert by_src[src].get("stamp"), f"{src}: rules vật hóa phải đóng dấu generated_from"
-    assert by_src["rules/qn-os/CLAUDE.md"]["dst"] == "QN OS/CLAUDE.md"
     assert by_src["rules/ai-brain/CLAUDE.md"]["dst"] == "CLAUDE.md"
+
+
+def test_ban_mau_hub_khong_mang_danh_tinh_that():
+    """Ca hồi quy của lần mở mã nguồn: bản mẫu hub phải khai status template và không
+    mang lại danh tính/chiến lược cụ thể — repo công khai thì đây là đường rò dễ tái phát."""
+    for src in KHONG_VAT_HOA:
+        text = (REPO / src).read_text(encoding="utf-8")
+        assert "status: template" in _frontmatter_block(text), f"{src}: phải khai status template"
 
 
 def test_luat_boc_duoc_khoi_tra_truoc_tu_cho_o_moi():

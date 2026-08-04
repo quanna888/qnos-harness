@@ -15,14 +15,14 @@
         <string>llmops.ca_dem</string>
     </array>
     <key>WorkingDirectory</key>
-    <string>$HOME/Projects/qnos-harness</string>
+    <string>__REPO__</string>
     <key>StartCalendarInterval</key>
     <dict><key>Hour</key><integer>2</integer><key>Minute</key><integer>17</integer></dict>
     <key>RunAtLoad</key>
     <true/>
     <key>StandardOutPath</key>
-    <string>$HOME/Projects/qnos-harness/traces/ca-dem.log</string>
+    <string>__REPO__/traces/ca-dem.log</string>
     <key>StandardErrorPath</key>
-    <string>$HOME/Projects/qnos-harness/traces/ca-dem.log</string>
+    <string>__REPO__/traces/ca-dem.log</string>
 </dict>
 </plist>
