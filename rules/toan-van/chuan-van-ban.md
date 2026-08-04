@@ -70,7 +70,7 @@ Các lỗi điển hình đã xảy ra trong vault, xếp theo luật cha. Đây
 - Lỗi điển hình khi viết không theo khung: mục đặt tên "Triết lý vận hành" nhưng ruột là ba rào cản kèm cách giải — không có triết lý nào được phát biểu; mục "Drivers của việc chuyển dịch" nhưng ruột toàn tiêu chí thành công. Viết theo đúng khung của loại nội dung thì tiêu đề tự khớp với ruột.
 
 **Luật 6 — Cùng tầng, đúng trục:**
-- Một tập hệ thống được gom theo 4 ngữ cảnh (điều hành · kiến trúc · thương mại · kinh tế) — tên nhóm của trục nào chỉ dùng trong ngữ cảnh trục đó, cấm vay tên chéo trục. Bảng 4 trục: `06 Ontology/(C) Phương pháp đặt tên theo 3 góc nhìn.md`.
+- Một tập hệ thống được gom theo 4 ngữ cảnh (điều hành · kiến trúc · thương mại · kinh tế) — tên nhóm của trục nào chỉ dùng trong ngữ cảnh trục đó, cấm vay tên chéo trục. Bảng 4 trục: [[(C) Phương pháp đặt tên theo 3 góc nhìn]] — file trong repo `06 Ontology/` quy định cách phân biệt và đặt tên theo ba góc nhìn nghiệp vụ, hệ thống và đầu tư.
 - Không đặt tính năng nhỏ ngang hàng với tầng kiến trúc hay nhóm năng lực trong cùng một danh sách.
 
 **Luật 7 — Tinh gọn:**

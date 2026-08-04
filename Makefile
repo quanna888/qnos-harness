@@ -20,8 +20,14 @@ eval:             ## chạy bộ đề máy
 hoc:              ## chưng cất vòng học: lessons.md + vết → kho instinct, rồi xem kho
 	$(PY) -m llmops.vong_hoc --chung-cat
 
-dem:              ## ca đêm tất định: gom vết + chấm → chưng vòng học → lint toàn vault → báo cáo sáng
+dem:              ## ca đêm tất định: gom vết + chấm → chưng vòng học → lint toàn vault → gieo dấu chuẩn → báo cáo sáng
 	$(PY) -m llmops.ca_dem
+
+lan-can:          ## bảng lân cận wikilink: đếm mồ côi + cô lập hai chiều (thêm QUANH="tên file" để tra một file)
+	$(PY) -m llmops.lan_can $(if $(QUANH),--quanh "$(QUANH)",)
+
+dau-chuan:        ## sổ dấu chuẩn: báo file lệch bộ chuẩn hiện hành (GIEO=1 để nhận file mới vào sổ)
+	$(PY) -m llmops.dau_chuan $(if $(GIEO),--gieo,)
 
 dem-lich:         ## cài lịch ca đêm 02:17 + chạy bù lúc đăng nhập (launchd user agent)
 	cp workflows/com.qnos.ca-dem.plist ~/Library/LaunchAgents/
@@ -42,4 +48,4 @@ git-hooks:        ## cài pre-commit chạy bộ đề (chặn commit đỏ)
 release:          ## bộ đề xanh + Giám đốc xác nhận → vật hóa bản mới vào vault (YES=1 khi đã duyệt trước)
 	$(PY) -m install.release $(if $(YES),--yes,)
 
-.PHONY: trace dashboard serve eval install uninstall release git-hooks dem dem-lich
+.PHONY: trace dashboard serve eval install uninstall release git-hooks dem dem-lich lan-can dau-chuan

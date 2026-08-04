@@ -9,6 +9,13 @@ vs fact (QN OS/.claude/rules/vault-take-vs-fact.md) bằng ba máy dò tất đ�
   3. WIKILINK GÃY  — liên kết trỏ file không tồn tại → nguồn được viện dẫn
                      mà vault không có, hai nơi vênh nhau về sự tồn tại.
 
+Ba máy dò cấp kho (ticket Hai máy dò cấp kho) làm việc trên quan hệ giữa nhiều
+file thay vì một file, nên chúng lấy dữ liệu từ hai module riêng:
+
+  4. FILE MỒ CÔI      — file (C) không có liên kết đi vào (llmops/lan_can.py).
+  5. CÔ LẬP HAI CHIỀU — file khai objective mà rỗng cả hai chiều liên kết.
+  6. LỆCH DẤU CHUẨN   — file chấm sạch dưới bộ chuẩn nay đã đổi (llmops/dau_chuan.py).
+
 Luật cứng «cấm dòng mơ hồ»: mọi dòng điểm mù đi qua dong_diem_mu() — không có
 tên file/nguồn cụ thể là ValueError, không bao giờ ra báo cáo. Mỗi máy dò có
 trần dòng; không LLM, chạy trong ca đêm tất định.
@@ -29,7 +36,8 @@ NGUONG_SO_SONG_NGAY = 30
 TRAN_MOI_MAY_DO = 8
 
 _NHAN = {"so-song-cu": "sổ sống nguội", "nhan-treo": "nhãn treo",
-         "wikilink-gay": "liên kết gãy"}
+         "wikilink-gay": "liên kết gãy", "mo-coi": "file mồ côi",
+         "co-lap": "cô lập hai chiều", "lech-dau": "lệch dấu chuẩn"}
 
 
 # ---------------------------------------------------------------- hàm thuần
@@ -130,8 +138,39 @@ def quet(now: datetime | None = None) -> list[str]:
                 "wikilink-gay", ten,
                 f"trỏ [[{dich}]] — file này không tồn tại trong vault"))
 
+    # Ba máy dò cấp kho — quét trên quan hệ giữa các file. Bọc riêng vì chúng đọc
+    # lại toàn vault: một module cấp kho hỏng không được làm mất ba máy dò trên.
+    mo_coi: list[str] = []
+    co_lap: list[str] = []
+    lech_dau: list[str] = []
+    try:
+        from llmops.lan_can import dung, loc_co_lap, loc_mo_coi
+        b = dung()
+        for d in loc_mo_coi(b["ung_vien"], b["di_vao"], b["thu_muc_co_muc_luc"]):
+            mo_coi.append(dong_diem_mu(
+                "mo-coi", d,
+                "không file nào trỏ tới — tài liệu viết xong mà không mạch nào dùng"))
+        for d in loc_co_lap(b["ung_vien"], b["di_ra"], b["di_vao"], b["co_muc_tieu"]):
+            co_lap.append(dong_diem_mu(
+                "co-lap", d,
+                "khai objective nhưng không có liên kết vào lẫn ra — tự nhận có vai mà không nối vào đâu"))
+    except Exception as e:
+        mo_coi.append(dong_diem_mu("mo-coi", "llmops/lan_can.py",
+                                   f"máy dò lân cận không chạy được: {e}"))
+
+    try:
+        from llmops.dau_chuan import dau_hien_hanh, quet_lech
+        dau = dau_hien_hanh()
+        for d in quet_lech():
+            lech_dau.append(dong_diem_mu(
+                "lech-dau", d,
+                f"chấm sạch dưới bộ chuẩn khác dấu hiện hành ({dau}) — cần đọc lại theo chuẩn mới"))
+    except Exception as e:
+        lech_dau.append(dong_diem_mu("lech-dau", "llmops/dau_chuan.py",
+                                     f"máy dò dấu chuẩn không chạy được: {e}"))
+
     ra = []
-    for nhom in (so_song_cu, nhan_treo, gay):
+    for nhom in (so_song_cu, nhan_treo, gay, mo_coi, co_lap, lech_dau):
         ra += nhom[:TRAN_MOI_MAY_DO]
         if len(nhom) > TRAN_MOI_MAY_DO:
             ra.append(dong_diem_mu("tràn", nhom[0].split("] ", 1)[1].split(" — ")[0],

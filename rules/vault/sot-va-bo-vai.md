@@ -38,6 +38,7 @@ objective: "Luật SoT hai cấp của vault QN OS — mỗi loại nội dung m
 
 - Riêng **từng project trong `03 Projects/`**: vai luật vẫn là `CLAUDE.md` nằm trong thư mục project (sửa tay, không qua qnos-harness) — nhịp đổi theo dự án nhanh hơn nhịp phát hành luật.
 - **README mỗi repo cấp một mang một dòng trỏ** tới file luật vùng của mình (`Luật Claude của repo này: QN OS/.claude/rules/vung-<tên>.md — bản gốc ở qnos-harness, sửa qua make release`).
+- **README mỗi repo mang một wikilink tới Index của chính repo mình.** README cấm chứa danh mục file, nên nó phải mở ĐƯỜNG sang nơi có danh mục — không có đường đó thì người đọc lần đầu phải tự đoán tên file mới tìm được Index. Wikilink chứ không phải đường dẫn trần: chỉ wikilink mới vào đồ thị liên kết, nên máy dò cô lập của `llmops/lan_can.py` mới kiểm được luật này.
 - Sửa luật vùng: sửa bản gốc trong repo qnos-harness rồi `make release`; bản trong vault mang `generated_from:` và bị hook chặn sửa tay.
 - **Tên Index chuẩn** (file tạo mới): `(C) 00 — <Tên repo> Index.md`. File đang có vai Index (`_registry.md` của Ontology) giữ tên, khai vai trong file luật vùng của repo mình.
 - **Hợp đồng frontmatter tối thiểu** (file nội dung "sống"; note/journal có ngày được miễn): `objective:` (một câu — file để làm gì) + `status:` + `loai:` — giá trị hợp lệ ở luật chuẩn viết file `(C)` (`vault-chuan-viet-c.md` cùng thư mục).
