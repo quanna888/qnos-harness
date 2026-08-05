@@ -89,3 +89,52 @@ def test_plist_ca_dem_dung_khoa_bat_buoc():
     for khoa in ("com.qnos.ca-dem", "RunAtLoad", "StartCalendarInterval",
                  "llmops.ca_dem", "/opt/homebrew/bin/python3"):
         assert khoa in text, f"plist thiếu {khoa}"
+
+
+def _luot_gate(target, thieu, phien="p1", stt=1):
+    return {"phien": phien, "stt": stt,
+            "gate": [{"verdict": "vi_pham", "target": target, "thieu": [thieu]}]}
+
+
+def test_luat_vi_pham_lap_moi_thanh_co_do():
+    """Vi phạm một lần chưa thành nếp; lặp từ 2 lượt mới báo cho Giám đốc."""
+    from llmops import ca_dem
+
+    mot_lan = ca_dem._luat_bi_vi_pham_lap([_luot_gate("06 Ontology/", "_registry.md")])
+    assert mot_lan == []
+
+    lap = ca_dem._luat_bi_vi_pham_lap([
+        _luot_gate("06 Ontology/", "_registry.md", stt=1),
+        _luot_gate("06 Ontology/", "_registry.md", stt=2),
+    ])
+    assert len(lap) == 1
+    assert "06 Ontology/" in lap[0] and "_registry.md" in lap[0]
+    assert "2 lượt" in lap[0]
+
+
+def test_co_do_gom_ca_luat_vi_pham_lap():
+    """Cờ đỏ trong báo cáo phải gộp cả vi phạm luật tra-trước-viết lặp."""
+    from llmops import ca_dem
+
+    assert "_luat_bi_vi_pham_lap(" in (REPO / "llmops" / "ca_dem.py").read_text(encoding="utf-8")
+    assert callable(ca_dem._luat_bi_vi_pham_lap)
+
+
+def test_dem_theo_luot_khong_dem_theo_file_ghi():
+    """Một lượt ghi ba file thiếu cùng nguồn = MỘT lần quên, không phải ba."""
+    from llmops import ca_dem
+
+    ba_file_mot_luot = [{
+        "phien": "p1", "stt": 1,
+        "gate": [{"verdict": "vi_pham", "target": "(C) *", "thieu": ["chuan.md"]}] * 3,
+    }]
+    assert ca_dem._luat_bi_vi_pham_lap(ba_file_mot_luot) == []
+
+    hai_luot = [
+        {"phien": "p1", "stt": 1,
+         "gate": [{"verdict": "vi_pham", "target": "(C) *", "thieu": ["chuan.md"]}] * 3},
+        {"phien": "p1", "stt": 2,
+         "gate": [{"verdict": "vi_pham", "target": "(C) *", "thieu": ["chuan.md"]}]},
+    ]
+    ra = ca_dem._luat_bi_vi_pham_lap(hai_luot)
+    assert len(ra) == 1 and "2 lượt" in ra[0]

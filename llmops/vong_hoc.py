@@ -8,12 +8,22 @@ Mẫu định dạng để đọc: `instincts/kho-instinct.sample.jsonl` trong r
 Hai kênh nhập:
   - **tay** — chưng cất từ sổ bài học `QN OS/tasks/lessons.md` (mục "Luật rút ra"
     đã qua Giám đốc xác nhận) → tin cậy 0.9 ngay từ đầu.
-  - **vết** — chưng cất từ traces/luot-viec.jsonl: cùng một luật tra-trước-viết
-    bị vi phạm lặp ở nhiều lượt → instinct tin cậy thấp, tự bồi theo số lần gặp.
+  - **transcript** — llmops.chung_transcript đọc bản ghi phiên, đề xuất bài học
+    ứng viên tin cậy thấp; người duyệt mới bồi lên.
 
-Một cửa ra: instinct tin cậy ≥ 0.7 được hook SessionStart tiêm vào đầu phiên
-(tối đa 6 — quy ước chép từ everything-claude-code); cụm instinct đủ dày được
-lệnh --de-xuat gợi ý nâng thành skill; MỌI vật hóa đi qua release gate.
+KHÔNG có kênh chưng từ vi phạm luật tra-trước-viết. Cổng đó chỉ biết một loại
+sự việc — "ghi vào vùng X mà chưa đọc nguồn Y" — nên bài học chưng ra bao giờ
+cũng là bản chép lại của chính dòng luật đang bị vi phạm, mà dòng luật đó đã
+có hiệu lực và đã có máy chấm. Bản chép lại không dạy thêm gì, lại chiếm suất
+nạp đầu phiên. Luật bị vi phạm lặp là tín hiệu cho NGƯỜI ("cơ chế chưa ăn"),
+không phải bài học cho model → đi vào mục "Cờ đỏ cần Giám đốc" của báo cáo
+ca đêm (`llmops/ca_dem.py`).
+
+Một cửa ra: instinct tin cậy ≥ 0.7 được hook SessionStart nạp vào đầu phiên
+(tối đa 6). Bài học gắn với một thư mục cụ thể thì KHÔNG sống ở đây — thăng cấp
+vào file luật vùng `rules/vung/<vùng>.md` để chỉ nạp khi phiên chạm thư mục đó;
+kho này chỉ giữ bài học không thuộc thư mục nào. Cụm instinct đủ dày được lệnh
+--de-xuat gợi ý nâng thành skill; MỌI vật hóa đi qua release gate.
 
 Chạy:  python3 -m llmops.vong_hoc --chung-cat   # chưng cả hai kênh vào kho
        python3 -m llmops.vong_hoc --xem          # xem kho theo tin cậy
@@ -30,15 +40,12 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from llmops.config import INSTINCT_STORE, TRACE_FILE, VAULT_QN_OS
+from llmops.config import INSTINCT_STORE, VAULT_QN_OS
 
 KHO_FILE = INSTINCT_STORE
 LESSONS_FILE = VAULT_QN_OS / "tasks" / "lessons.md"
 
 TIN_CAY_TAY = 0.9          # bài học tay đã qua Giám đốc xác nhận
-TIN_CAY_VET_GOC = 0.3      # instinct máy khởi điểm
-TIN_CAY_VET_BOI = 0.1      # mỗi lượt vi phạm gặp thêm
-TIN_CAY_VET_TRAN = 0.85    # kênh vết không bao giờ vượt kênh tay
 NGUONG_TIEM = 0.7
 TRAN_TIEM = 6
 
@@ -64,35 +71,6 @@ def chung_tu_lessons(text: str) -> list[dict]:
         ra.append({"id": _id(noi_dung), "noi_dung": noi_dung, "nguon": "tay",
                    "tin_cay": TIN_CAY_TAY, "trang_thai": "song",
                    "vet": f"tasks/lessons.md — mục «{dong_dau[:80]}»"})
-    return ra
-
-
-# ---------------------------------------------------------------- kênh VẾT
-
-def chung_tu_vet(luots: list[dict]) -> list[dict]:
-    """Cùng một luật tra-trước-viết bị vi phạm ở nhiều lượt → một instinct.
-    Đếm theo (luật, món thiếu); tin cậy = gốc + bồi × số lượt, có trần."""
-    dem: dict[tuple, dict] = {}
-    for l in luots:
-        for g in l.get("gate") or []:
-            if g.get("verdict") != "vi_pham":
-                continue
-            for thieu in g.get("thieu") or []:
-                key = (g.get("target", ""), thieu)
-                d = dem.setdefault(key, {"n": 0, "vd": ""})
-                d["n"] += 1
-                d["vd"] = d["vd"] or f'{l.get("phien", "")}:{l.get("stt", "")}'
-    ra = []
-    for (target, thieu), d in dem.items():
-        if d["n"] < 2:      # gặp một lần chưa thành nếp
-            continue
-        noi_dung = (f"Khi ghi vào vùng «{target}», hay quên tra {thieu} trước — "
-                    f"đọc nguồn đó rồi mới viết.")
-        ra.append({"id": _id(noi_dung), "noi_dung": noi_dung, "nguon": "vet",
-                   "tin_cay": round(min(TIN_CAY_VET_GOC + TIN_CAY_VET_BOI * d["n"],
-                                        TIN_CAY_VET_TRAN), 2),
-                   "trang_thai": "song",
-                   "vet": f'{d["n"]} lượt vi phạm, ví dụ lượt {d["vd"]}'})
     return ra
 
 
@@ -177,10 +155,6 @@ def main() -> None:
         uv = []
         if LESSONS_FILE.exists():
             uv += chung_tu_lessons(LESSONS_FILE.read_text(encoding="utf-8"))
-        if TRACE_FILE.exists():
-            luots = [json.loads(x) for x in
-                     TRACE_FILE.read_text(encoding="utf-8").splitlines() if x.strip()]
-            uv += chung_tu_vet(luots)
         kho, them, cap_nhat = nhap_kho(kho, uv)
         ghi_kho(kho)
         print(f"✓ chưng cất: {them} instinct mới · {cap_nhat} bồi tin cậy · kho {len(kho)} dòng")

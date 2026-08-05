@@ -121,10 +121,36 @@ def _lint_toan_vault() -> tuple[str, list[str]]:
     return f"{len(loi)} file lỗi", loi
 
 
+def _luat_bi_vi_pham_lap(luots: list[dict], nguong: int = 2) -> list[str]:
+    """Luật tra-trước-viết bị vi phạm LẶP → cờ đỏ cho Giám đốc: cơ chế chưa ăn.
+
+    Trước đây tín hiệu này bị chưng thành instinct nạp đầu phiên — sai địa chỉ:
+    bài học chưng ra chỉ chép lại chính dòng luật đang bị vi phạm, mà dòng đó
+    đã có hiệu lực và đã có máy chấm. Vi phạm lặp là việc của NGƯỜI (sửa luật,
+    sửa cơ chế, hoặc bỏ luật), không phải lời dặn thêm cho model.
+
+    Đếm theo LƯỢT riêng biệt, không theo từng file ghi: một lượt ghi ba file
+    thiếu cùng một nguồn vẫn là một lần quên, không phải ba.
+    """
+    dem: dict[tuple[str, str], set[str]] = {}
+    for l in luots:
+        luot_id = f'{l.get("phien", "?")}#{l.get("stt", "?")}'
+        for g in l.get("gate") or []:
+            if g.get("verdict") != "vi_pham":
+                continue
+            for thieu in g.get("thieu") or []:
+                dem.setdefault((g.get("target", ""), thieu), set()).add(luot_id)
+    return [f"luật tra-trước-viết chưa ăn — ghi vào «{target}» mà thiếu {thieu}: "
+            f'{len(ids)} lượt (ví dụ lượt {sorted(ids)[0]})'
+            for (target, thieu), ids in sorted(dem.items())
+            if len(ids) >= nguong]
+
+
 def _co_do_tu_trace(now: datetime) -> list[str]:
     ra: list[str] = []
     if not TRACE_FILE.exists():
         return ra
+    trong_cua_so: list[dict] = []
     for line in TRACE_FILE.read_text(encoding="utf-8").splitlines():
         try:
             d = json.loads(line)
@@ -135,7 +161,10 @@ def _co_do_tu_trace(now: datetime) -> list[str]:
             tuoi_gio = (now.astimezone() - ts.astimezone()).total_seconds() / 3600
         except ValueError:
             continue
-        if 0 <= tuoi_gio <= TRAN_GIO_LUOT and d.get("vi_pham"):
+        if not 0 <= tuoi_gio <= TRAN_GIO_LUOT:
+            continue
+        trong_cua_so.append(d)
+        if d.get("vi_pham"):
             vp = d["vi_pham"] if isinstance(d["vi_pham"], list) else [d["vi_pham"]]
             phan = []
             for v in vp[:3]:
@@ -145,6 +174,7 @@ def _co_do_tu_trace(now: datetime) -> list[str]:
                     phan.append(str(v)[:80])
             mo_ta = " · ".join(phan) + (f" · … +{len(vp) - 3}" if len(vp) > 3 else "")
             ra.append(f"lượt {d.get('phien', '?')}#{d.get('stt', '?')} — {mo_ta}")
+    ra += _luat_bi_vi_pham_lap(trong_cua_so)
     return ra
 
 

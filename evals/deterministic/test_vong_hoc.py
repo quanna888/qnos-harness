@@ -26,19 +26,14 @@ def test_chung_tu_lessons_boc_dung_muc_co_luat():
     assert "Tự chế trục chiến lược" in ra[0]["vet"]
 
 
-def _luot_gate(target, thieu, phien="p1", stt=1):
-    return {"phien": phien, "stt": stt,
-            "gate": [{"verdict": "vi_pham", "target": target, "thieu": [thieu]}]}
+def test_khong_con_kenh_chung_tu_vi_pham_luat():
+    """Vi phạm luật tra-trước-viết KHÔNG được chưng thành instinct nữa.
 
-
-def test_chung_tu_vet_can_lap_tu_2_luot():
-    mot_lan = vong_hoc.chung_tu_vet([_luot_gate("ea", "`(C) D — Applications Map.md`")])
-    assert mot_lan == []
-    lap = vong_hoc.chung_tu_vet([_luot_gate("ea", "X", stt=1), _luot_gate("ea", "X", stt=2),
-                                 _luot_gate("ea", "X", stt=3)])
-    assert len(lap) == 1
-    assert lap[0]["nguon"] == "vet"
-    assert lap[0]["tin_cay"] == round(vong_hoc.TIN_CAY_VET_GOC + 3 * vong_hoc.TIN_CAY_VET_BOI, 2)
+    Bài học chưng từ cổng đó chỉ chép lại chính dòng luật đang bị vi phạm — dòng
+    đó đã có hiệu lực và đã có máy chấm, nên bản chép lại không dạy thêm gì mà
+    vẫn chiếm suất nạp đầu phiên. Tín hiệu đi vào cờ đỏ của báo cáo ca đêm.
+    """
+    assert not hasattr(vong_hoc, "chung_tu_vet")
 
 
 def test_nhap_kho_boi_tin_cay_va_giu_trang_thai_tat():

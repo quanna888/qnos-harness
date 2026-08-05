@@ -316,8 +316,17 @@ class _Quet:
                 "nen": self.nen, "n_dong": self.n_dong, "skills": self.skills}
 
 
-def _writes_pairs(q: _Quet) -> list[tuple[str, str]]:
-    return [(fp, "\n".join(q.reads[:idx])) for fp, idx in q.writes]
+def _writes_pairs(q: _Quet, tra_truoc: list[str] | None = None) -> list[tuple[str, str]]:
+    """[(file ghi, chuỗi đã-tra tính đến trước lần ghi)] cho máy chấm luật.
+
+    `tra_truoc` = tra cứu của các lượt TRƯỚC trong cùng phiên. Phải tính vào:
+    file đọc ở lượt 4 vẫn nằm trong ngữ cảnh ở lượt 5, model không phải đọc lại
+    — cùng lập luận đã áp cho `luat_texts` ("luật đã vào ngữ cảnh thì còn đó").
+    Bỏ qua nó là báo oan; đo trên kho vết thật cho 52,5% vi phạm là oan kiểu này.
+    Ngữ cảnh bị nén thì bên gọi đặt lại danh sách này — thứ đọc trước đó mất rồi.
+    """
+    dau = list(tra_truoc or [])
+    return [(fp, "\n".join(dau + q.reads[:idx])) for fp, idx in q.writes]
 
 
 def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
@@ -333,6 +342,7 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
         if row.get("customTitle"):
             phien_title = row["customTitle"]
     luat_texts: list[str] = []   # tích lũy cả phiên — luật đã vào ngữ cảnh thì còn đó
+    tra_phien: list[str] = []    # tra cứu tích lũy cả phiên, cùng lý do; nén thì đặt lại
     records = []
 
     for k, i in enumerate(idx):
@@ -366,6 +376,12 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
         luat_texts.extend(q.luat_texts)
         rules_ctx = luat.rules_from_text("\n".join(luat_texts))
 
+        # Ngữ cảnh bị nén ở lượt này → thứ đã đọc trước đó không còn trong đầu
+        # model nữa, phải đọc lại mới tính là đã tra.
+        if q.nen:
+            tra_phien = []
+        pairs = _writes_pairs(q, tra_phien)
+
         seg0 = rows[i]
         rec = q.ket_qua()
         rec.update({
@@ -377,12 +393,13 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
             "ghi_abs": sorted({fp for fp, _ in q.writes}),
             "n_luat_ctx": len(rules_ctx), "subs": subs,
         })
-        rec["gate"] = luat.cham_gate(_writes_pairs(q), q.skills,
+        rec["gate"] = luat.cham_gate(pairs, q.skills,
                                      rules_ctx, luat.rules_hien_hanh())
-        checks.annotate_luot(rec, q.events, _writes_pairs(q), rules_ctx, lint_cache)
+        checks.annotate_luot(rec, q.events, pairs, rules_ctx, lint_cache)
         rec["hop_dong"] = hop_dong.cham(rec)
         rec["hop_dong_tt"] = hop_dong.tom_tat(rec["hop_dong"])
         records.append(rec)
+        tra_phien.extend(q.reads)
     return records
 
 
