@@ -23,7 +23,7 @@ Mỗi luật là một nguyên tắc kèm một phép thử. Viết xong một �
 | 1 | **Đúng vai** | Mỗi văn bản khai một loại, mỗi loại một việc; nội dung lạc vai phải chuyển về đúng nhà | "Đoạn này có phục vụ đúng vai của file không — nếu không, nhà nó ở đâu?" | Diátaxis |
 | 2 | **Một sự thật một nơi** | Mỗi fact, tên gọi, định nghĩa có đúng một file chủ; nơi khác chỉ trỏ, không chép | "Nếu fact này đổi, phải sửa mấy file?" (đúng = 1) | Single Source of Truth |
 | 3 | **Trạng thái, không nhật ký** | Thân bài chỉ phát biểu cái ĐANG đúng; lịch sử về ADR, thay đổi về git commit, việc chờ về backlog | "Câu này còn nguyên giá trị nếu đọc sau 6 tháng?" | Evergreen documentation |
-| 4 | **Người đọc lạnh** | Người mở file lần đầu, không có ngữ cảnh chat, vẫn hiểu — không mã tự chế, không alias cụt, không ẩn dụ trần, không tham chiếu trần | "Một trưởng phòng mới đọc có phải đoán chỗ nào không?" | Plain Language |
+| 4 | **Người đọc lạnh** | Người mở file lần đầu, không có ngữ cảnh chat, vẫn hiểu — không mã tự chế, không alias cụt, không cụm danh từ nén tự chế, không câu cụt nghĩa, không ẩn dụ trần, không tham chiếu trần | "Một trưởng phòng mới đọc có phải đoán chỗ nào không?" | Plain Language |
 | 5 | **Có gốc, có phương pháp** | Fact phải kiểm được nguồn; mọi loại nội dung phải viết theo một phương pháp luận có tên, nêu ngay tại mục — không có khung thì dừng lại tra cứu hoặc hỏi, cấm tự suy diễn cấu trúc; điều chưa tồn tại phải gắn nhãn dự kiến | "Mục này viết theo phương pháp nào — nêu tên được không?" | Verifiability + evidence-based writing |
 | 6 | **Cùng tầng, đúng trục** | Một danh sách hay bảng chỉ chứa hạng mục cùng tầng trừu tượng và cùng ngữ cảnh; tên của trục nào dùng ở trục đó | "Các mục ngang hàng có trả lời cùng một câu hỏi không?" | MECE |
 | 7 | **Tinh gọn** | Thứ đã chết thì xóa sạch; ý đã nói thì không lặp; câu không mang thông tin thì bỏ | "Xóa dòng này có mất thông tin đang dùng không?" | Lean documentation |
@@ -55,6 +55,9 @@ Các lỗi điển hình đã xảy ra trong vault, xếp theo luật cha. Đây
 - Ẩn dụ (con hào, bánh đà, wedge...) không làm danh từ tải nghĩa chính; nếu dùng thì tách thành ghi chú riêng kèm nghĩa đen.
 - Nhắc tài liệu khác phải đủ tên file + tên mục + nội dung mục; cấm tham chiếu trần kiểu "mục 7", "bảng trên", "§3".
 - Ô bảng cũng là văn bản: mã trong ô phải kèm tên hoặc được giải nghĩa trong file. Lỗi điển hình: cột năng lực IT ghi "#7" trần trong khi cột domain bên cạnh ghi đủ "3.1 Thanh toán" — người đọc phải mở file khác mới hiểu; viết đúng là "7 Core services".
+- Không tự chế cụm danh từ nén để đặt tên khái niệm. Lỗi điển hình: "tham số cấp khách", "máy trạng thái hồ sơ theo sản phẩm", "bác một". Người đọc phải đoán mới ra nghĩa, và đoán mỗi người một kiểu. Viết thành câu có động từ, nói rõ ai làm gì với cái gì: "tham số khai riêng cho từng khách hàng", "mỗi sản phẩm chạy một luồng trạng thái hồ sơ riêng", "bác một trong hai phương án". Cụm nén chỉ hợp lệ khi đã có một file nguồn định nghĩa nó; khi đó gọi đúng tên đã đăng ký và kèm nửa câu giải nghĩa ở lần nhắc đầu. Ngay cả cụm do chuẩn này định nghĩa cũng theo luật đó: viết "đọc lạnh" trơ trong một báo cáo là lỗi, viết đúng là "một phiên đọc riêng không mang ngữ cảnh của người viết (mục 6 gọi là đọc lạnh)".
+- Không viết câu cụt nghĩa: câu thiếu chủ ngữ hoặc thiếu động từ chính, cụm danh từ đứng riêng một dòng thay cho câu, câu dừng giữa chừng để người đọc tự suy. Phép thử: tách từng câu ra khỏi đoạn, đọc riêng vẫn phải hiểu. Nhãn đầu dòng, tiêu đề mục và ô bảng cũng chịu luật này — nhãn "Tham số cấp khách" viết thành "Tham số khai riêng cho từng khách hàng".
+- Hai lỗi trên thuộc trục phần tử của lớp 2 (mục 6), máy không kiểm được vì phải hiểu nghĩa; người đọc lạnh bắt bằng phép thử tách câu đọc riêng.
 
 **Luật 5 — Có gốc, có phương pháp:**
 - Mỗi câu khẳng định thuộc 1 trong 3 loại xuất xứ: quan sát trong phiên (viết thẳng) · ký ức (phải chạy lệnh kiểm trước khi viết) · mô hình khái niệm/dự kiến (phải gắn nhãn "quan hệ khái niệm" / "DRAFT", không viết như cấu trúc đang tồn tại).
@@ -150,7 +153,7 @@ Nguyên tắc của quy trình soát: **không soát bằng danh sách ca lỗi 
 
 **Lớp 2 — đọc lạnh theo 4 trục quét:** người soát vào vai người mới, KHÔNG dùng ngữ cảnh ngoài file, quét đủ 4 trục — mỗi trục một câu hỏi phổ quát:
 
-1. **Trục phần tử:** từng câu, từng ô, từng ký hiệu — *"đứng một mình trong file này, có tự hiểu được không?"* (viết tắt chưa bung, ẩn dụ trần, tham chiếu trần...)
+1. **Trục phần tử:** từng câu, từng ô, từng ký hiệu — *"đứng một mình trong file này, có tự hiểu được không?"* (viết tắt chưa bung, cụm danh từ nén tự chế, câu cụt nghĩa, ẩn dụ trần, tham chiếu trần...)
 2. **Trục ngang — so các phần tử ngang hàng:** *"những thứ cùng hàng/cùng cột/cùng danh sách có cùng format, cùng tầng thông tin không?"* (ô số trần lẫn ô số+tên, hạng mục lệch tầng trừu tượng...)
 3. **Trục dọc — so nhãn với ruột:** *"cái được hứa ở tầng trên có khớp cái nằm ở tầng dưới không?"* — tiêu đề ↔ nội dung mục, legend/định nghĩa cột ↔ dữ liệu thật trong bảng, `loai` ↔ khung mục, tên cột ↔ nội dung ô.
 4. **Trục toàn cục:** *"cả file có nhất quán và tinh gọn không?"* — một khái niệm một tên xuyên file, thuật ngữ giải nghĩa đúng một lần ở lần đầu, không ý nào lặp, không nội dung nào lạc vai file.
