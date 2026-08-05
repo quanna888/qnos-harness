@@ -8,6 +8,7 @@ Exit 0 = sạch lỗi máy; exit 1 = có lỗi. Đây là "Lượt 0" của quy 
 import io
 import re
 import sys
+from pathlib import Path
 
 STATUS_OK = re.compile(r"^(nháp|chờ duyệt|đã chốt)( v[\d.]+)?$")
 # Ticket wayfinder (`wayfinder: ticket`) dùng bộ từ RIÊNG cho `status`: nó ghi trạng thái
@@ -35,6 +36,41 @@ CELL_NUM_ONLY = re.compile(r"^[+\-−±]?\d+(\.\d+)?$")
 CELL_EMPH = re.compile(r"^\*{1,2}(.*?)\*{1,2}$")
 # Ô trống / placeholder chưa điền — không tham gia so khuôn
 CELL_EMPTY = ("", "—", "-", "_")
+# Dòng đăng ký một hệ trong artifact D: "| MÃ | **Tên hệ** — mô tả | …"
+SYS_CODE_ROW = re.compile(r"^\|\s*([A-Z]{2,4}-\d{2})\s*\|\s*\*\*([^*|]+?)\*\*")
+DMAP_REL = ("07 EA Artifacts", "(C) D — Applications Map.md")
+_SO_MA_CACHE = {}
+
+
+def so_ma_he(path):
+    """Đọc sổ mã hệ (artifact D — Applications Map) bằng cách tìm ngược lên các thư
+    mục cha của file đang lint. Trả (đường dẫn sổ, {mã: tên hệ}); không thấy sổ →
+    ("", {}) và phép kiểm dãy mã tự tắt (fail open, không cản việc)."""
+    for parent in Path(path).resolve().parents:
+        dmap = parent.joinpath(*DMAP_REL)
+        if dmap.exists():
+            key = str(dmap)
+            if key not in _SO_MA_CACHE:
+                _SO_MA_CACHE[key] = {
+                    m.group(1): m.group(2).strip()
+                    for ln in io.open(dmap, encoding="utf-8").read().splitlines()
+                    if (m := SYS_CODE_ROW.match(ln))
+                }
+            return key, _SO_MA_CACHE[key]
+    return "", {}
+
+
+def day_ma_tran(codes):
+    """Regex bắt DÃY từ hai mã đã đăng ký trở lên đứng liền nhau, chỉ ngăn bởi dấu
+    phân tách — không mã nào kèm tên hệ, người đọc phải mở file khác mới hiểu.
+
+    Chỉ bắt dãy, KHÔNG bắt mã đứng lẻ: tên hệ có nhiều biến thể viết hợp lệ (tên
+    canonical · tên rút gọn đã đăng ký · gọi tên nghiệp vụ) nên máy so tên sẽ báo
+    động giả hàng loạt. Mã lẻ thiếu tên là việc của lượt đọc lạnh (trục phần tử)."""
+    if not codes:
+        return None
+    c = "(?:" + "|".join(sorted(codes)) + ")"
+    return re.compile(rf"\b{c}(?:\s*[,·;/]\s*{c})+")
 
 
 def parse_frontmatter(lines):
@@ -111,6 +147,11 @@ def lint(path):
         errs.append((1, "objective chứa wikilink/markdown — phải là câu văn sạch"))
     is_adr = fm.get("loai") == "adr"
     is_timelog = any(seg in path for seg in TIMELOG_SEGMENTS)
+    # Sổ mã (artifact D) được miễn phép kiểm dãy mã: bảng bộ giải pháp ở cuối file
+    # liệt kê mã thành viên, mà tên từng mã nằm ngay bảng phía trên trong CÙNG file
+    # — người đọc tra được tại chỗ, không phải mở file khác.
+    dmap_path, ma_he = so_ma_he(path)
+    day_ma = None if str(Path(path).resolve()) == dmap_path else day_ma_tran(ma_he)
 
     # 2. mở đầu 3 câu + callout
     body = "\n".join(lines[fm_end + 1:])
@@ -148,6 +189,12 @@ def lint(path):
                     continue  # là mã màu hex, không phải mã tham chiếu trần
                 errs.append((no, f"mã trần dạng #N: «{m.group(0)}» — ghi số + tên"))
                 break
+        # 6b. dãy mã hệ trần: từ hai mã liền nhau trở lên, không mã nào kèm tên hệ
+        if day_ma is not None and not in_callout(lines, idx):
+            m = day_ma.search(ln)
+            if m:
+                errs.append((no, f"dãy mã hệ trần: «{m.group(0)[:60]}» — mỗi mã phải "
+                                 f"kèm tên hệ (tra artifact D — Applications Map)"))
 
     # 7. nhất quán cột: ô chỉ-số lẫn ô số+chữ trong cùng cột.
     # So khuôn SAU khi bỏ markup đậm/nghiêng bọc ô (trình bày ≠ nội dung);
