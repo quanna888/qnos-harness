@@ -27,7 +27,7 @@ Mỗi luật là một nguyên tắc kèm một phép thử. Viết xong một �
 | 5 | **Có gốc, có phương pháp** | Fact phải kiểm được nguồn; mọi loại nội dung phải viết theo một phương pháp luận có tên, nêu ngay tại mục — không có khung thì dừng lại tra cứu hoặc hỏi, cấm tự suy diễn cấu trúc; điều chưa tồn tại phải gắn nhãn dự kiến | "Mục này viết theo phương pháp nào — nêu tên được không?" | Verifiability + evidence-based writing |
 | 6 | **Cùng tầng, đúng trục** | Một danh sách hay bảng chỉ chứa hạng mục cùng tầng trừu tượng và cùng ngữ cảnh; tên của trục nào dùng ở trục đó | "Các mục ngang hàng có trả lời cùng một câu hỏi không?" | MECE |
 | 7 | **Tinh gọn** | Thứ đã chết thì xóa sạch; ý đã nói thì không lặp; câu không mang thông tin thì bỏ | "Xóa dòng này có mất thông tin đang dùng không?" | Lean documentation |
-| 8 | **Văn cho người phải tự nhiên** | Phần viết cho người đọc phải qua bộ lọc gỡ dấu hiệu văn máy (skill humanizer) trước khi chốt | "Có câu nào chỉ AI mới viết thế không?" | Wikipedia — Signs of AI writing |
+| 8 | **Văn cho người phải tự nhiên** | Phần viết cho người đọc phải qua bộ lọc gỡ dấu hiệu văn máy (skill humanizer) trước khi chốt; danh sách dấu hiệu là 10 nhóm ở mục "Tầng 5 — Lớp văn không lộ AI" của giao thức trả lời | "Có câu nào chỉ AI mới viết thế không?" | Wikipedia — Signs of AI writing |
 
 Luật câu chữ nền (kết luận trước · câu ngắn · thuật ngữ giải nghĩa tại chỗ · chọn format theo ngữ cảnh) đã có ở giao thức trả lời trong CLAUDE.md toàn cục của Claude — chuẩn này không lặp lại, chỉ áp dụng.
 
@@ -77,7 +77,9 @@ Các lỗi điển hình đã xảy ra trong vault, xếp theo luật cha. Đây
 - Thứ đã bỏ (skill, binding, khái niệm) thì xóa sạch reference khỏi tài liệu; không giữ dòng "đã bỏ X" hay checkbox changelog cũ. Giữ lại duy nhất: câu mô tả kiến trúc hiện tại và bài học thật.
 
 **Luật 8 — Văn cho người phải tự nhiên:**
-- Áp cho: lớp mở đầu 3 câu và thân bài của file viết mới hoặc sửa lớn. Chạy skill humanizer trước khi chốt; các dấu hiệu phải gỡ: từ khoa trương, liệt kê bộ ba sáo, "đóng vai trò quan trọng", câu bị động chồng chất, mở bài vòng vo.
+- Áp cho: lớp mở đầu 3 câu và thân bài của file viết mới hoặc sửa lớn.
+- Danh sách dấu hiệu văn máy phải gỡ sống ở mục "Tầng 5 — Lớp văn không lộ AI" trong `~/.claude/rules/common/communication-style.md`: 10 nhóm, mỗi nhóm dẫn số pattern gốc trong `~/.claude/skills/ai-copywriter/SKILL.md` (toàn văn 33 pattern). Chuẩn này không chép lại danh sách đó, theo luật 2.
+- Công cụ chạy vẫn là skill humanizer, không phải skill ai-copywriter. Lý do: humanizer giữ đúng số đoạn của bản gốc nên không phá khung mục đã khai ở trường `loai`, còn ai-copywriter được phép gộp và tách đoạn tự do. Gọi ai-copywriter khi sản xuất copy (tiêu đề, mô tả ngắn, microcopy), không dùng nó để sửa file `(C)`.
 
 ## 3. Cấu trúc phần đầu file
 
@@ -144,7 +146,7 @@ Nguyên tắc của quy trình soát: **không soát bằng danh sách ca lỗi 
 - [ ] Mở đầu đúng 3 câu (là gì · dùng khi · đứng đâu), sau đó là callout gập cho Claude
 - [ ] Khung mục khớp loại đã khai ở trường `loai`; mỗi mục mở bằng câu chốt
 - [ ] Wikilink lần đầu có nửa câu giải thích
-- [ ] Phần viết cho người đã qua skill humanizer
+- [ ] Phần viết cho người đã qua skill humanizer, và đã soi đủ 10 nhóm dấu hiệu ở Tầng 5 của giao thức trả lời
 
 **Lớp 2 — đọc lạnh theo 4 trục quét:** người soát vào vai người mới, KHÔNG dùng ngữ cảnh ngoài file, quét đủ 4 trục — mỗi trục một câu hỏi phổ quát:
 

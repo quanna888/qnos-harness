@@ -17,7 +17,7 @@ objective: "Luật thi hành chuẩn văn bản cho mọi file (C) — 8 luật 
 5. **Có gốc, có phương pháp** — fact kiểm được nguồn (ký ức phải chạy lệnh kiểm trước khi viết); MỌI loại nội dung (mục tiêu, triết lý/nguyên tắc, tiêu chí, driver…) viết theo một phương pháp luận có tên, nêu ngay tại mục — chưa có khung thì tra cứu/hỏi trước, CẤM tự suy diễn cấu trúc; điều chưa tồn tại gắn nhãn dự kiến. *"Mục này viết theo phương pháp nào — nêu tên được không?"*
 6. **Cùng tầng, đúng trục** — một danh sách chỉ chứa hạng mục cùng tầng trừu tượng, cùng ngữ cảnh trục (điều hành · kiến trúc · thương mại · kinh tế). *"Các mục ngang hàng có trả lời cùng một câu hỏi không?"*
 7. **Tinh gọn** — thứ chết thì xóa sạch, không tombstone; ý đã nói không lặp. *"Xóa dòng này có mất thông tin đang dùng không?"*
-8. **Văn cho người phải tự nhiên** — lớp cho người + thân bài viết mới/sửa lớn phải qua skill humanizer trước khi chốt. *"Có câu nào chỉ AI mới viết thế không?"*
+8. **Văn cho người phải tự nhiên** — lớp cho người + thân bài viết mới/sửa lớn phải qua skill humanizer trước khi chốt, soi đủ 10 nhóm dấu hiệu văn máy ở mục "Tầng 5 — Lớp văn không lộ AI" của `~/.claude/rules/common/communication-style.md` (chuẩn này không chép lại danh sách). Công cụ là humanizer chứ không phải ai-copywriter: humanizer giữ nguyên số đoạn nên không phá khung mục theo `loai`. *"Có câu nào chỉ AI mới viết thế không?"*
 
 **Cơ chế phần đầu file (bắt buộc khi viết mới / sửa lớn file `(C)`):**
 
