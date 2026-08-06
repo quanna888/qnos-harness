@@ -26,6 +26,7 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 3. **Bài học kỹ thuật mới** (bug thật tìm được khi build) → thành ca hồi quy trong `evals/deterministic/` hoặc `evals/dataset/` ngay trong cùng đợt sửa.
 4. **Thêm/bớt hook hay file vật hóa** → sửa `manifests/*.json`; `install.py` chỉ đọc manifest.
 5. **SoT thiết kế là ticket trong vault** (`QN OS/03 Projects/Harness vận hành vault/`) — đổi thiết kế thì sửa ticket trước, sửa code sau; `docs/` chỉ chứa tài liệu kỹ thuật nội bộ repo.
+6. **Đặt tên skill và agent**: tên tiếng Anh, khuôn động từ cộng đối tượng (`review-document`, `write-ops-report`), chữ thường và gạch ngang, tối đa 64 ký tự, không chứa từ khóa dành riêng `claude` / `anthropic`; trường `name:` phải trùng tên thư mục skill hoặc tên file agent. Từ khóa kích hoạt bằng tiếng Việt nằm ở `description:`, không nằm ở tên. Skill nhập từ GitHub giữ nguyên tên gốc và PHẢI khai `source:` hoặc `upstream:` trong frontmatter để máy phân biệt với skill tự viết. Ba phép kiểm trong `evals/deterministic/test_agents_skills.py` chặn tên lệch.
 
 ## Bảng lệnh
 

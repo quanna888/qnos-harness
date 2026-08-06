@@ -80,3 +80,55 @@ def test_manifest_cai_du_nguon_ton_tai():
     for can in ("researcher.md", "strategy-talk-writer.md", "report-writer.md",
                 "write-strategy-talk", "write-ops-report"):
         assert can in ten_dich, f"manifest thiếu {can}"
+
+
+# --- Luật đặt tên (chuẩn Agent Skills + luật vault) ---
+
+TEN_HOP_LE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+TU_KHOA_CAM = ("claude", "anthropic")
+
+
+def test_ten_skill_dung_chuan():
+    """Tên thư mục skill và trường name: chữ thường + gạch ngang, ≤64 ký tự,
+    không chứa từ khóa dành riêng, và name phải trùng tên thư mục
+    (nguồn: platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)."""
+    for skill_dir in sorted((REPO / "skills").iterdir()):
+        f = skill_dir / "SKILL.md"
+        if not f.exists():
+            continue
+        ten = skill_dir.name
+        assert TEN_HOP_LE.match(ten), f"tên thư mục sai chuẩn: {ten}"
+        assert len(ten) <= 64, f"tên dài quá 64 ký tự: {ten}"
+        for tu in TU_KHOA_CAM:
+            assert tu not in ten, f"{ten}: chứa từ khóa dành riêng '{tu}'"
+        fm = _frontmatter(f.read_text(encoding="utf-8"))
+        assert fm.get("name") == ten, \
+            f"{ten}: trường name ({fm.get('name')}) lệch tên thư mục"
+
+
+def test_ten_agent_dung_chuan():
+    """Tên agent: chữ thường + gạch ngang, không chứa dấu hai chấm
+    (nguồn: code.claude.com/docs/en/sub-agents, bảng frontmatter)."""
+    for f in sorted((REPO / "agents").glob("*.md")):
+        fm = _frontmatter(f.read_text(encoding="utf-8"))
+        ten = fm.get("name")
+        if not ten:
+            continue
+        assert TEN_HOP_LE.match(ten), f"tên agent sai chuẩn: {ten}"
+        assert ten == f.stem, f"{f.name}: name ({ten}) lệch tên file"
+
+
+def test_skill_nhap_tu_ngoai_khai_nguon():
+    """Skill nhập từ GitHub giữ nguyên tên gốc, nên phải khai xuất xứ để máy
+    phân biệt với skill tự viết — hiện tại: markitdown, html-anything,
+    grill-with-ontology."""
+    nhap_tu_ngoai = set()
+    for skill_dir in sorted((REPO / "skills").iterdir()):
+        f = skill_dir / "SKILL.md"
+        if not f.exists():
+            continue
+        fm = _frontmatter(f.read_text(encoding="utf-8"))
+        if fm.get("source") or fm.get("upstream"):
+            nhap_tu_ngoai.add(skill_dir.name)
+    assert {"markitdown", "html-anything", "grill-with-ontology"} <= nhap_tu_ngoai, \
+        f"skill nhập từ ngoài mất field source/upstream: {nhap_tu_ngoai}"
