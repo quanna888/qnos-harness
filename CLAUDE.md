@@ -22,7 +22,7 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 ## Luật làm việc
 
 1. **Sửa luật vault** → sửa file trong `rules/` rồi `make release` (bộ đề xanh + Giám đốc duyệt); KHÔNG sửa bản vật hóa trong vault.
-2. **Chạy `make eval` trước khi commit** — pre-commit trong `workflows/` tự chặn commit đỏ.
+2. **Chạy `make eval` trước khi commit** — pre-commit trong `workflows/` tự chặn commit đỏ. Sau đợt đổi tên hay refactor: chạy thêm **`make smoke`** (mọi điểm vào CLI chạy thật) vì bộ đề không phủ hàm `main()`; ca đã trả giá: tên hàm bị biến che khuất, bộ đề xanh mà `make adjacency` chết.
 3. **Bài học kỹ thuật mới** (bug thật tìm được khi build) → thành ca hồi quy trong `evals/deterministic/` hoặc `evals/dataset/` ngay trong cùng đợt sửa.
 4. **Thêm/bớt hook hay file vật hóa** → sửa `manifests/*.json`; `install.py` chỉ đọc manifest.
 5. **SoT thiết kế là ticket trong vault** (`QN OS/03 Projects/Harness vận hành vault/`) — đổi thiết kế thì sửa ticket trước, sửa code sau; `docs/` chỉ chứa tài liệu kỹ thuật nội bộ repo.
@@ -47,4 +47,4 @@ Ba luật phụ: tên nói VIỆC chứ không nói công nghệ (`sync-meeting-
 
 ## Bảng lệnh
 
-`make install` vật hóa vào vault · `make trace` gom vết + chấm · `make dashboard` / `make serve` xem khám nghiệm · `make eval` bộ đề máy · `make learn` chưng vòng học · `make release` phát hành qua cổng (`YES=1` chỉ khi Giám đốc đã duyệt trước trong chat).
+`make install` vật hóa vào vault · `make trace` gom vết + chấm · `make dashboard` / `make serve` xem khám nghiệm · `make eval` bộ đề máy · `make smoke` chạy thật mọi điểm vào CLI · `make learn` chưng vòng học · `make release` phát hành qua cổng (`YES=1` chỉ khi Giám đốc đã duyệt trước trong chat).

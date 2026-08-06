@@ -35,6 +35,12 @@ night-schedule:         ## cài lịch ca đêm 02:17 + chạy bù lúc đăng n
 	launchctl bootstrap gui/$$(id -u) ~/Library/LaunchAgents/com.qnos.night-shift.plist
 	@echo "✓ lịch ca đêm đã cài (02:17 hằng ngày + chạy bù lúc đăng nhập)"
 
+smoke:            ## chạy thật mọi điểm vào CLI của llmops (bắt lỗi bộ đề không phủ, vd tên bị che khuất)
+	@set -e; for m in llmops.turn_traces llmops.wikilink_adjacency llmops.standard_ledger llmops.blind_spots; do \
+	  printf '%-32s' "$$m"; $(PY) -m $$m >/dev/null 2>&1 && echo OK || { echo LỖI; exit 1; }; done
+	@printf '%-32s' "llmops.learning_loop --show"; $(PY) -m llmops.learning_loop --show >/dev/null 2>&1 && echo OK || { echo LỖI; exit 1; }
+	@echo "✓ mọi điểm vào CLI chạy được"
+
 install:          ## vật hóa hook lint vào vault .claude/settings.json (merge, idempotent)
 	$(PY) -m install.install
 
@@ -48,4 +54,4 @@ git-hooks:        ## cài pre-commit chạy bộ đề (chặn commit đỏ)
 release:          ## bộ đề xanh + Giám đốc xác nhận → vật hóa bản mới vào vault (YES=1 khi đã duyệt trước)
 	$(PY) -m install.release $(if $(YES),--yes,)
 
-.PHONY: trace dashboard serve eval install uninstall release git-hooks learn night night-schedule adjacency standard
+.PHONY: trace dashboard serve eval smoke install uninstall release git-hooks learn night night-schedule adjacency standard

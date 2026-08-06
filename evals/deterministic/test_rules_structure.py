@@ -80,3 +80,22 @@ def test_stamp_generated_from_giu_nguyen_frontmatter():
     assert "generated_from: qnos-harness/rules/vault/goals.md" in fm
     assert "paths:" in fm, "đóng dấu không được phá khối paths"
     assert out.count("---\n") >= 2
+
+
+def test_khong_ten_ham_bi_bien_che_khuat():
+    """Trong một module, tên hàm không được dùng lại làm tên biến — bị che khuất thì
+    lời gọi hàm nổ ở runtime mà bộ đề không thấy (ca đã trả giá: đợt đổi tên định danh
+    làm `has_objective` vừa là hàm vừa là set trong wikilink_adjacency)."""
+    import ast
+
+    for d in ("llmops", "hooks", "gates", "install"):
+        for f in sorted((REPO / d).rglob("*.py")):
+            if "__pycache__" in f.parts:
+                continue
+            tree = ast.parse(f.read_text(encoding="utf-8"))
+            ham = {n.name for n in tree.body
+                   if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+            gan = {n.id for node in ast.walk(tree) for n in ast.walk(node)
+                   if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+            che = ham & gan
+            assert not che, f"{f.name}: tên hàm bị biến che khuất: {sorted(che)}"

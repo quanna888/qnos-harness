@@ -116,10 +116,10 @@ def filter_orphans(candidates: list[str], incoming: dict[str, list[str]],
 
 
 def filter_isolated(candidates: list[str], outgoing: dict[str, list[str]],
-               incoming: dict[str, list[str]], has_objective: set[str]) -> list[str]:
+               incoming: dict[str, list[str]], with_objective: set[str]) -> list[str]:
     """Ứng viên khai objective mà rỗng cả liên kết đi ra lẫn đi vào."""
     return [d for d in candidates
-            if d in has_objective and not outgoing.get(d) and not incoming.get(d)]
+            if d in with_objective and not outgoing.get(d) and not incoming.get(d)]
 
 
 # ------------------------------------------------------------- máy quét vault
@@ -152,7 +152,7 @@ def summary() -> dict:
 
     index = index_names(paths)
     outgoing: dict[str, list[str]] = {}
-    has_objective: set[str] = set()
+    with_objective: set[str] = set()
     directory: list[str] = []
 
     for d in paths:
@@ -162,7 +162,7 @@ def summary() -> dict:
             continue
         directory += tim_dataview_folder(text)
         if has_objective(text):
-            has_objective.add(d)
+            with_objective.add(d)
         targets = []
         for target in find_wikilinks(text):
             gloss_text = gloss(target, index)
@@ -173,7 +173,7 @@ def summary() -> dict:
 
     return {"outgoing": outgoing, "incoming": reverse_map(outgoing),
             "candidates": [d for d in paths if _is_candidate("/" + d)],
-            "has_objective": has_objective,
+            "has_objective": sorted(with_objective),
             "dirs_with_index": sorted(set(directory))}
 
 
