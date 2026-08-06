@@ -8,8 +8,9 @@ Chuỗi năm bước tất định, không tốn token (QNOS_RECAP=0 — recap c
   5. báo cáo sáng        file máy-sinh vào 01 Journals + marker, kèm mục điểm mù
 
 Pha gọi model (llmops.distill_transcript) chạy giữa bước 2 và 3, tắt bằng
-QNOS_NIGHT_LLM=0. Mục điểm mù của bước 5 do llmops/blind_spots.py sinh — sáu máy dò,
-trong đó ba máy cấp kho đọc llmops/wikilink_adjacency.py và llmops/standard_ledger.py.
+QNOS_NIGHT_LLM=0. Mục điểm mù của bước 5 do llmops/blind_spots.py sinh — bảy máy dò,
+trong đó ba máy cấp kho đọc llmops/wikilink_adjacency.py và llmops/standard_ledger.py,
+máy thứ bảy canh lệch phiếu nguồn (frontmatter sources/sources_checked/intent_notes).
 
 Idempotent + chạy bù: marker traces/night-shift-marker.json ghi NGAY khi bắt đầu
 (trước việc nặng — chống hai tiến trình chạy trùng); cùng ngày chạy lại → thoát
@@ -57,9 +58,15 @@ def report_path(now: datetime) -> Path:
 
 
 def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
-                 stats: dict, blind_spots: list[str] | None = None) -> str:
+                 stats: dict, blind_spots: list[str] | None = None,
+                 maturity_lines: list[str] | None = None) -> str:
     """Thân báo cáo sáng — file máy-sinh, hook block-generated-file-edit bảo vệ."""
     step_lines = "\n".join(f"| {item_name} | {kq} |" for item_name, kq in steps.items())
+    maturity_block = ("\n## Thang đo trưởng thành harness — kỳ này cạnh kỳ trước\n\n"
+                      "Số đếm tất định trên vết, chuỗi điểm ở `traces/maturity-series.jsonl` "
+                      "của repo qnos-harness (5 chiều mượn khung Better Harness của Qoder, "
+                      "chấm bằng số đếm thay vì giám khảo).\n\n"
+                      + "\n".join(maturity_lines) + "\n") if maturity_lines else ""
     if red_flags:
         flag_lines = "\n".join(f"- {c}" for c in red_flags[:RED_FLAG_CAP])
         if len(red_flags) > RED_FLAG_CAP:
@@ -67,7 +74,7 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
     else:
         flag_lines = "SẠCH — không có cờ đỏ nào trong cửa sổ quét."
     blind_spot_lines = ("\n".join(f"- {d}" for d in blind_spots) if blind_spots
-               else "SẠCH — sáu máy dò không thấy điểm mù nào.")
+               else "SẠCH — bảy máy dò không thấy điểm mù nào.")
     # nhãn hiển thị cho người bằng tiếng Việt; khóa nội bộ giữ tiếng Anh (CLAUDE.md điều 8)
     NHAN_THONG_KE = {"lint_failed_files": "file lint đỏ", "red_flag_turns_24h": "cờ đỏ 24h",
                      "blind_spots": "điểm mù"}
@@ -89,14 +96,14 @@ Ca chạy lúc {now:%H:%M}. Muốn đổi nội dung báo cáo: sửa `qnos-harn
 {step_lines}
 
 Thống kê: {tk}
-
+{maturity_block}
 ## Cờ đỏ cần Giám đốc
 
 {flag_lines}
 
 ## Điểm mù — máy biết là mình không biết
 
-Nhánh «chưa đủ fact» của luật take vs fact; mỗi dòng bắt buộc mang tên file/nguồn cụ thể (sáu máy dò: sổ sống nguội · nhãn treo · liên kết gãy · file mồ côi · cô lập hai chiều · lệch dấu chuẩn).
+Nhánh «chưa đủ fact» của luật take vs fact; mỗi dòng bắt buộc mang tên file/nguồn cụ thể (bảy máy dò: sổ sống nguội · nhãn treo · liên kết gãy · file mồ côi · cô lập hai chiều · lệch dấu chuẩn · nguồn đổi).
 
 {blind_spot_lines}
 """
@@ -221,18 +228,31 @@ def main() -> None:
     from llmops.blind_spots import scan as quet_diem_mu
     try:
         blind_spots = quet_diem_mu(now)
-        steps["dò điểm mù (sáu máy dò tất định)"] = f"{len(blind_spots)} dòng"
+        steps["dò điểm mù (bảy máy dò tất định)"] = f"{len(blind_spots)} dòng"
     except Exception as e:  # máy dò hỏng không được làm sập cả ca
         blind_spots = []
-        steps["dò điểm mù (sáu máy dò tất định)"] = f"lỗi: {e}"
+        steps["dò điểm mù (bảy máy dò tất định)"] = f"lỗi: {e}"
 
-    red_flags = _red_flags_from_trace(now) + lint_errors
+    # Thang đo trưởng thành — chấm kỳ, lưu chuỗi; đề cử luật hết việc là việc
+    # của người nên đi vào cờ đỏ. Máy chấm hỏng không được làm sập cả ca.
+    from llmops import maturity_scale
+    dead_rule_noms: list[str] = []
+    maturity_lines: list[str] = []
+    try:
+        _, maturity_lines, dead_rule_noms = maturity_scale.run(now)
+        steps[f"thang đo trưởng thành (kỳ {maturity_scale.PERIOD_DAYS} ngày)"] = \
+            f"5 chiều đã chấm · {len(dead_rule_noms)} đề cử luật hết việc"
+    except Exception as e:
+        steps["thang đo trưởng thành"] = f"lỗi: {e}"
+
+    red_flags = _red_flags_from_trace(now) + lint_errors + dead_rule_noms
     stats = {"lint_failed_files": len(lint_errors), "red_flag_turns_24h": len(red_flags) - len(lint_errors),
                 "blind_spots": len(blind_spots)}
 
     report = report_path(now)
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(write_report(now, steps, red_flags, stats, blind_spots), encoding="utf-8")
+    report.write_text(write_report(now, steps, red_flags, stats, blind_spots, maturity_lines),
+                      encoding="utf-8")
 
     MARKER_FILE.write_text(json.dumps(
         {"date": now.strftime("%Y-%m-%d"), "at": now.isoformat(timespec="seconds"),

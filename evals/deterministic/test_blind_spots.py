@@ -75,3 +75,49 @@ def test_moi_blind_spot_rows_mang_ten_nguon_cu_the():
         assert False, "phải từ chối dòng không tên nguồn"
     except ValueError:
         pass
+
+
+# ------------------------------------------------- dò 7: nguồn đổi (phiếu nguồn)
+
+from llmops.blind_spots import (URL_SOURCE_STALE_DAYS, parse_source_ticket,
+                            is_url_source, source_newer, url_source_stale)
+
+
+def test_boc_phieu_nguon_du_ba_truong():
+    text = ('---\nobjective: "x"\nsources:\n'
+            '  - "QN OS/07 EA Artifacts/(C) D — Applications Map.md"\n'
+            '  - "https://docs.qoder.com"\n'
+            'sources_checked: 2026-07-30\n'
+            'intent_notes: "chưng cho người quyết adopt, không chép marketing"\n'
+            '---\nthân')
+    t = parse_source_ticket(text)
+    assert t["sources"] == ["QN OS/07 EA Artifacts/(C) D — Applications Map.md",
+                            "https://docs.qoder.com"]
+    assert t["sources_checked"] == "2026-07-30"
+    assert t["intent_notes"].startswith("chưng cho người quyết")
+
+
+def test_file_khong_khai_sources_tra_none():
+    assert parse_source_ticket('---\nobjective: "x"\n---\nthân') is None
+    assert parse_source_ticket('không frontmatter') is None
+
+
+def test_phan_loai_nguon_url_va_duong_dan():
+    assert is_url_source("https://docs.qoder.com") is True
+    assert is_url_source("http://example.com/a") is True
+    assert is_url_source("QN OS/GOALS.md") is False
+    assert is_url_source("~/Projects/qnos-harness") is False
+
+
+def test_nguon_doi_khi_commit_nguon_moi_hon_lan_sua_cuoi():
+    assert source_newer(200.0, 100.0) is True
+    assert source_newer(100.0, 200.0) is False
+    assert source_newer(100.0, 100.0) is False
+
+
+def test_nguon_web_bao_theo_tuoi_moc_tra():
+    now = datetime(2026, 8, 6)
+    assert url_source_stale("2026-07-30", now, 90) is None
+    assert url_source_stale("2026-04-01", now, 90) == 127
+    assert url_source_stale("mốc hỏng", now, 90) is None
+    assert 30 <= URL_SOURCE_STALE_DAYS <= 180
