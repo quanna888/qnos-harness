@@ -30,6 +30,27 @@ TIMELOG_SEGMENTS = ("/06 Iteration Logs/", "/11 Iteration Logs/")
 # Độ dài phần sau dấu # của mã màu hex hợp lệ (#RGB · #RGBA · #RRGGBB · #RRGGBBAA)
 HEX_COLOR_LENS = (3, 4, 6, 8)
 WIKILINK = re.compile(r"\[\[([^\]|]+)\|([^\]]+)\]\]")
+# --- Cụm nén thiếu chủ ngữ dùng làm NHÃN (luật 4, phần "không tự chế cụm danh từ nén").
+# Bắt đúng một hình dạng: nhãn in đậm mở đầu bằng ĐỘNG TỪ, có giới từ ở giữa, và
+# KHÔNG có giải nghĩa ngay sau trên cùng dòng. Ví dụ "**Ghi sổ qua ngân hàng**" —
+# người đọc phải tự điền chủ ngữ, và điền sai (ai ghi sổ: ví hay ngân hàng?).
+# Nhãn có giải nghĩa dài ngay sau thì THA: "**Chuyển giao theo mốc.** Chuyển giao vận
+# hành bắt đầu từ Mốc 2…" tự nói rõ ai làm gì nên không cần máy nhắc.
+NEN_DONG_TU = (
+    "ghi sổ", "ghi nhận", "ghi", "hạch toán", "xử lý", "chấm điểm", "chấm", "tra cứu", "tra",
+    "gọi", "gửi", "nhận", "cấp", "mở", "đóng", "chuyển giao", "chuyển", "tạo", "dựng", "chốt",
+    "quét", "kiểm tra", "kiểm", "tính", "đọc", "viết", "chạy", "bán", "mua", "thu hồi", "thu",
+    "trả", "giải ngân", "phân bổ", "phân loại", "phân đoạn", "tách", "gộp", "nạp", "đẩy", "kéo",
+    "bàn giao", "triển khai", "vận hành", "tái dùng", "thực thi", "cấu hình", "đối soát",
+    "nhắc nợ", "khảo giá",
+)
+NEN_GIOI_TU = ("qua", "tại", "theo", "bằng", "dưới", "sang", "cho", "về", "trong", "từ", "tới", "đến", "với")
+# Nhãn là CÂU HỎI thì không phải cụm nén — người đọc hiểu ngay đó là câu hỏi
+NEN_NGHI_VAN = ("gì", "nào", "ai", "đâu", "sao", "bao nhiêu", "mấy")
+NHAN_DAU_DONG = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)?\*\*(.+?)\*\*\s*[:.]?\s*(.*)$")
+NHAN_TRONG_O = re.compile(r"\*\*(.+?)\*\*\s*[:.]?\s*([^|]*)")
+# Dưới ngưỡng này coi như nhãn đứng trơ, không có giải nghĩa đi kèm
+NEN_NGUONG_GIAI_NGHIA = 40
 # Ô "chỉ số": được mang dấu +/− (kể cả minus unicode −) — số có dấu vẫn là số trần
 CELL_NUM_ONLY = re.compile(r"^[+\-−±]?\d+(\.\d+)?$")
 # Markup đậm/nghiêng bọc TRỌN ô — chỉ là trình bày, bỏ trước khi so khuôn cột
@@ -71,6 +92,23 @@ def day_ma_tran(codes):
         return None
     c = "(?:" + "|".join(sorted(codes)) + ")"
     return re.compile(rf"\b{c}(?:\s*[,·;/]\s*{c})+")
+
+
+def nhan_nen_thieu_chu_ngu(nhan, con_lai):
+    """True khi `nhan` là cụm nén thiếu chủ ngữ và `con_lai` (phần còn lại trên cùng
+    dòng) quá ngắn để coi là giải nghĩa. Ba điều kiện phải đủ cả ba, cố ý hẹp để
+    máy không báo động giả lên nhãn hành động hợp lệ."""
+    t = nhan.strip().strip(":.").lower()
+    tu = t.split()
+    if not (2 <= len(tu) <= 6):
+        return False
+    if not any(t.startswith(d) for d in NEN_DONG_TU):
+        return False
+    if not any(g in tu for g in NEN_GIOI_TU):
+        return False
+    if any(w in tu for w in NEN_NGHI_VAN):
+        return False
+    return len(con_lai.strip()) < NEN_NGUONG_GIAI_NGHIA
 
 
 def parse_frontmatter(lines):
@@ -195,6 +233,20 @@ def lint(path):
             if m:
                 errs.append((no, f"dãy mã hệ trần: «{m.group(0)[:60]}» — mỗi mã phải "
                                  f"kèm tên hệ (tra artifact D — Applications Map)"))
+        # 6c. nhãn in đậm là cụm nén thiếu chủ ngữ, không có giải nghĩa ngay sau
+        if not in_callout(lines, idx):
+            # đo phần giải nghĩa trên dòng GỐC: gloss nằm trong ngoặc kép vẫn là gloss
+            if raw.lstrip().startswith("|"):
+                cap = [(m.group(1), m.group(2)) for m in NHAN_TRONG_O.finditer(raw)]
+            else:
+                m = NHAN_DAU_DONG.match(raw)
+                cap = [(m.group(1), m.group(2))] if m else []
+            for nhan, con_lai in cap:
+                if nhan_nen_thieu_chu_ngu(nhan, con_lai):
+                    errs.append((no, f"nhãn «{nhan.strip()[:45]}» là cụm nén thiếu chủ ngữ "
+                                     f"— viết thành câu nói rõ ai làm gì với cái gì, "
+                                     f"hoặc giải nghĩa ngay sau nhãn"))
+                    break
 
     # 7. nhất quán cột: ô chỉ-số lẫn ô số+chữ trong cùng cột.
     # So khuôn SAU khi bỏ markup đậm/nghiêng bọc ô (trình bày ≠ nội dung);
