@@ -280,7 +280,7 @@ SVG = """<svg viewBox="0 0 1300 900" xmlns="http://www.w3.org/2000/svg">
     <text x="1093" y="144" font-size="13.5" text-anchor="middle" font-weight="600">Trace</text>
     <text x="1093" y="164" font-size="11" text-anchor="middle" id="t_trace">·</text>
     <text x="1010" y="250" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">Deterministic</text>
-    <text x="1010" y="268" font-size="11" text-anchor="middle">4 phép chấm · hợp đồng 7 mục</text>
+    <text x="1010" y="268" font-size="11" text-anchor="middle">4 phép chấm · bảng chấm 8 mục</text>
     <text x="1010" y="290" font-size="12.5" text-anchor="middle" font-weight="700" id="t_det">·</text>
     <text x="1186" y="250" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">LLM-as-judge</text>
     <text x="1186" y="268" font-size="11" text-anchor="middle">vai trò · thiếu dữ liệu</text>
@@ -320,8 +320,8 @@ DEFINITIONS = [
     ]),
     ("LLM Ops", [
         ("trace", "Trace", "Lượt đã được gom thành vết.", "traces/turn-traces.jsonl"),
-        ("det", "Deterministic", "Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong, không cần nạp gì vào lượt (thanh tra đến sau). 4 phép: bảo mật · format · tra trước khi viết · mã EA; riêng phép tra-trước-viết đối chiếu với luật ĐÃ NẠP đọc từ ô System prompt. Cộng máy chấm hợp đồng agent 7 mục: 5 mục đo từ vết (quy trình · bảo mật · format · tiêu chí dừng · chính sách tool), 2 mục chờ giám khảo (vai trò · xử lý thiếu dữ liệu).", "llmops/turn_checks.py + llmops/contract.py — chạy lúc make dashboard"),
-        ("judge", "LLM-as-judge", "Giám khảo đọc lạnh — lần gọi model riêng không mang ngữ cảnh người viết, chấm 2 mục hợp đồng máy không đo được (vai trò đúng chất · xử lý thiếu dữ liệu); điểm thay verdict chờ-giám-khảo trong bảng hợp đồng 7 mục. Chạy offline lúc build, cache theo lượt, chỉ chấm lượt có ghi file.", "llmops/cold_read_judge.py — claude -p, cache traces/cold-read-judge.json"),
+        ("det", "Deterministic", "Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong, không cần nạp gì vào lượt (thanh tra đến sau). 4 phép: bảo mật · format · tra trước khi viết · mã EA; riêng phép tra-trước-viết đối chiếu với luật ĐÃ NẠP đọc từ ô System prompt. Cộng bảng chấm 8 mục (7 mục hợp đồng agent + mục căn cứ theo luật vault-foundations): 5 mục đo từ vết (quy trình · bảo mật · format · tiêu chí dừng · chính sách tool), 3 mục chờ giám khảo (vai trò · xử lý thiếu dữ liệu · căn cứ có phép thử).", "llmops/turn_checks.py + llmops/contract.py — chạy lúc make dashboard"),
+        ("judge", "LLM-as-judge", "Giám khảo đọc lạnh — lần gọi model riêng không mang ngữ cảnh người viết, chấm 3 mục máy không đo được (vai trò đúng chất · xử lý thiếu dữ liệu · căn cứ có phép thử); điểm thay verdict chờ-giám-khảo trong bảng chấm 8 mục. Chạy offline lúc build, cache theo lượt, chỉ chấm lượt có ghi file.", "llmops/cold_read_judge.py — claude -p, cache traces/cold-read-judge.json"),
         ("obs", "Observe & Diagnose", "Tổng hợp cờ của lượt thành chẩn đoán khoanh vùng.", "suy ra từ violations"),
         ("release", "Gate · Release", "Cổng release bộ luật/skill — chưa lắp (Đợt 3).", "—"),
     ]),
@@ -476,13 +476,13 @@ function veSide(){
   else if(box==='working'){note='Ô gộp — tổng của User message + System prompt + Chat history, không có dữ liệu riêng.'}
   else if(box==='db') items=[{n:c.n_lines+' dòng bản ghi',c:'lượt này chiếm bấy nhiêu dòng trong transcript gốc'}];
   else if(box==='det'){const vp=sel.sub!=null?[]:(l.violations||[]);
-    note='Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong. 4 phép (llmops/turn_checks.py): bảo mật · format · tra trước khi viết · mã EA; cộng hợp đồng agent 7 mục (llmops/contract.py) bên dưới.';
+    note='Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong. 4 phép (llmops/turn_checks.py): bảo mật · format · tra trước khi viết · mã EA; cộng bảng chấm 8 mục (llmops/contract.py) bên dưới.';
     items=vp.map(v=>({n:v.kind,c:v.detail+(v.path?' — '+v.path.split('/').pop():'')}));
     if(!vp.length) note+=' Lượt này 0 cờ.';
     const hd=sel.sub!=null?[]:(l.contract||[]);
     if(hd.length){
       const LABELS={pass:'ĐẠT',violations:'VI PHẠM',pending_judge:'CHỜ GIÁM KHẢO',not_applicable:'KHÔNG ÁP DỤNG'};
-      items.push({n:'Hợp đồng agent — 7 mục',c:'chấm trên vết, đo ngoài model; 2 mục chờ giám khảo đọc lạnh (Đợt 3); subagent chấm gộp ở lượt cha.'});
+      items.push({n:'Bảng chấm 8 mục (hợp đồng agent + luật căn cứ)',c:'chấm trên vết, đo ngoài model; 3 mục chờ giám khảo đọc lạnh; subagent chấm gộp ở lượt cha.'});
       hd.forEach(m=>items.push({n:LABELS[m.verdict]+' — '+m.section,c:m.detail||''}));}}
   else if(box==='obs'){const vp=sel.sub!=null?[]:(l.violations||[]);
     items=vp.length?[{n:'khoanh vùng',c:vp.some(v=>v.kind==='luật chưa nạp')

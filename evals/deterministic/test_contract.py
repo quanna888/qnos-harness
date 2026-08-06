@@ -24,11 +24,18 @@ def _rec(**over):
     return base
 
 
-def test_luon_du_7_muc_va_2_muc_pending_judge():
+def test_luon_du_8_muc_va_cac_muc_cho_giam_khao():
     kq = contract.score(_rec(), wl=WL)
-    assert len(kq) == 7
+    assert len(kq) == 8
     assert _section(kq, "vai trò của agent")["verdict"] == "pending_judge"
     assert _section(kq, "xử lý khi thiếu dữ liệu")["verdict"] == "pending_judge"
+    # lượt không ghi sản phẩm → không có khối Căn cứ để chấm
+    assert _section(kq, "căn cứ có phép thử")["verdict"] == "not_applicable"
+
+
+def test_muc_can_cu_cho_giam_khao_khi_luot_ghi_file():
+    kq = contract.score(_rec(wrote=["(C) A.md"]), wl=WL)
+    assert _section(kq, "căn cứ có phép thử")["verdict"] == "pending_judge"
 
 
 def test_quy_trinh_violations_khi_gate_bat():

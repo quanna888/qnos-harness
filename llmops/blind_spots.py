@@ -27,6 +27,16 @@ canh lệch của Qoder Repo Wiki rút về mức file:
                      không tồn tại → một dòng điểm mù. Máy chỉ BÁO — việc sinh
                      lại chạy trong phiên có người ra lệnh, đọc phiếu làm đầu bài.
 
+Máy dò thứ tám hiện thực nhịp BẢO TRÌ của luật kho căn cứ (vault-foundations):
+
+  8. KHO CĂN CỨ       — hai phép đếm trên `06 Ontology/foundations.md`:
+                     (a) căn cứ tự chế: khối Căn cứ trong tài liệu nêu khóa
+                     không có trong kho (lọt lint lúc viết, hoặc mục kho bị xóa
+                     sau khi tài liệu đã trỏ); (b) căn cứ mồ côi: mục kho không
+                     có tham chiếu nào sau FOUNDATION_QUARANTINE_DAYS ngày kể
+                     từ commit đầu đưa khóa vào kho → đề xuất xóa (luật tinh
+                     gọn). Máy chỉ BÁO — quyền xóa/giữ là của Giám đốc.
+
 Luật cứng «cấm dòng mơ hồ»: mọi dòng điểm mù đi qua blind_spot_rows() — không có
 tên file/nguồn cụ thể là ValueError, không bao giờ ra báo cáo. Mỗi máy dò có
 trần dòng; không LLM, chạy trong ca đêm tất định.
@@ -46,12 +56,14 @@ from llmops.config import EXEMPT_SEGMENTS, VAULT_ROOT, VAULT_QN_OS
 
 LIVING_DOC_STALE_DAYS = 30
 URL_SOURCE_STALE_DAYS = 90    # khớp cửa sổ nguồn 3 tháng của luật tra nguồn AI
+FOUNDATION_QUARANTINE_DAYS = 90   # «một quý» của nhịp BẢO TRÌ luật kho căn cứ
 CAP_PER_DETECTOR = 8
 
 _DETECTOR_LABELS = {"so-song-cu": "sổ sống nguội", "nhan-treo": "nhãn treo",
          "wikilink-gay": "liên kết gãy", "mo-coi": "file mồ côi",
          "co-lap": "cô lập hai chiều", "lech-dau": "lệch dấu chuẩn",
-         "nguon-doi": "nguồn đổi"}
+         "nguon-doi": "nguồn đổi", "can-cu-tu-che": "căn cứ tự chế",
+         "can-cu-mo-coi": "căn cứ mồ côi"}
 
 
 # ---------------------------------------------------------------- hàm thuần
@@ -136,6 +148,51 @@ def url_source_stale(checked: str, now: datetime, cap_days: int) -> int | None:
     return age if age > cap_days else None
 
 
+def can_cu_keys(text: str) -> list[str]:
+    """Khóa căn cứ nêu trong các mục tiêu đề chứa «Căn cứ» của một tài liệu —
+    dùng chung regex khóa với lint máy (một sự thật một nơi)."""
+    from gates.lint_document import KHOA_CAN_CU
+    lines = text.splitlines()
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        if lines[i].lstrip().startswith("#") and "Căn cứ" in lines[i]:
+            j = i + 1
+            while j < len(lines) and not lines[j].lstrip().startswith("#"):
+                out += KHOA_CAN_CU.findall(lines[j])
+                j += 1
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def foundation_key_rows(kho_keys: set[str], ref_counts: dict[str, int],
+                        key_ages_days: dict[str, int | None],
+                        quarantine: int = FOUNDATION_QUARANTINE_DAYS) -> list[str]:
+    """Dòng điểm mù cho mục kho MỒ CÔI: không tham chiếu nào và đã qua thời gian
+    cách ly kể từ commit đầu đưa khóa vào kho. Khóa chưa commit (age None) hoặc
+    còn mới → tha, cho căn cứ vừa đăng ký có thời gian được dùng."""
+    rows: list[str] = []
+    for key in sorted(kho_keys):
+        age = key_ages_days.get(key)
+        if ref_counts.get(key, 0) == 0 and age is not None and age > quarantine:
+            rows.append(blind_spot_rows(
+                "can-cu-mo-coi", f"`{key}`",
+                f"{age} ngày trong kho mà không tài liệu nào trỏ tới — đề xuất xóa "
+                f"(luật tinh gọn); quyền xóa/giữ của Giám đốc"))
+    return rows
+
+
+def unknown_key_rows(item_name: str, doc_keys: list[str], kho_keys: set[str]) -> list[str]:
+    """Dòng điểm mù cho khóa TỰ CHẾ: tài liệu trỏ khóa không có trong kho."""
+    return [blind_spot_rows(
+                "can-cu-tu-che", item_name,
+                f"khối Căn cứ trỏ «{k}» không có trong kho — đăng ký vào "
+                f"06 Ontology/foundations.md hoặc sửa khóa")
+            for k in dict.fromkeys(doc_keys) if k not in kho_keys]
+
+
 def blind_spot_rows(kind: str, source: str, detail: str) -> str:
     """Một dòng điểm mù chuẩn — nguồn rỗng là bug, chặn tại đây."""
     if not source.strip():
@@ -203,6 +260,18 @@ def source_drift_rows(target: Path, ticket: dict, now: datetime) -> list[str]:
     return rows
 
 
+def _key_added_ts(kho: Path, key: str) -> float | None:
+    """Thời điểm commit ĐẦU TIÊN đưa khóa vào kho căn cứ; chưa commit → None."""
+    try:
+        out = subprocess.run(["git", "-C", str(kho.parent), "log", "--reverse",
+                              "--format=%ct", "-S", f"`{key}`", "--", str(kho)],
+                             capture_output=True, text=True, timeout=30)
+        first = out.stdout.strip().splitlines()
+        return float(first[0]) if out.returncode == 0 and first else None
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
+
+
 def _content_files():
     for f in sorted(VAULT_QN_OS.rglob("*.md")):
         fpath = str(f)
@@ -217,6 +286,7 @@ def scan(now: datetime | None = None) -> list[str]:
     stale_living_docs: list[str] = []
     dangling: list[str] = []
     source_tickets: list[tuple[Path, dict]] = []   # (file đích, phiếu nguồn đã bóc)
+    doc_texts: list[tuple[str, str]] = []      # (tên file, toàn văn) — cho máy dò kho căn cứ
     links: list[tuple[str, str]] = []          # (tên file nguồn, đích link)
     stems: set[str] = set()
     for f in VAULT_QN_OS.rglob("*"):
@@ -246,6 +316,7 @@ def scan(now: datetime | None = None) -> list[str]:
         ticket = parse_source_ticket(text)
         if ticket and ticket["sources"]:
             source_tickets.append((f, ticket))
+        doc_texts.append((f.name, text))
 
     broken: list[str] = []
     reported: set[tuple[str, str]] = set()
@@ -296,8 +367,38 @@ def scan(now: datetime | None = None) -> list[str]:
         src_drift.append(blind_spot_rows("nguon-doi", "llmops/blind_spots.py",
                                      f"máy dò nguồn đổi không chạy được: {e}"))
 
+    # Máy dò 8 — kho căn cứ: hai phép đếm trên foundations.md. Không có kho thì
+    # tự tắt (fail open); gọi git nên bọc riêng như các module cấp kho.
+    can_cu_tu_che: list[str] = []
+    can_cu_mo_coi: list[str] = []
+    try:
+        kho_file = VAULT_QN_OS / "06 Ontology" / "foundations.md"
+        if kho_file.exists():
+            from gates.lint_document import KHO_KEY_ROW
+            kho_keys = {m.group(1)
+                        for ln in kho_file.read_text(encoding="utf-8").splitlines()
+                        if (m := KHO_KEY_ROW.match(ln))}
+            ref_counts: dict[str, int] = {k: 0 for k in kho_keys}
+            for item_name, text in doc_texts:
+                if item_name == kho_file.name:
+                    continue
+                doc_keys = can_cu_keys(text)
+                can_cu_tu_che += unknown_key_rows(item_name, doc_keys, kho_keys)
+                for k in set(doc_keys):
+                    if k in ref_counts:
+                        ref_counts[k] += 1
+            key_ages: dict[str, int | None] = {}
+            for k in kho_keys:
+                ts = _key_added_ts(kho_file, k)
+                key_ages[k] = int((now.timestamp() - ts) / 86400) if ts else None
+            can_cu_mo_coi = foundation_key_rows(kho_keys, ref_counts, key_ages)
+    except Exception as e:
+        can_cu_tu_che.append(blind_spot_rows("can-cu-tu-che", "llmops/blind_spots.py",
+                                     f"máy dò kho căn cứ không chạy được: {e}"))
+
     out = []
-    for group in (stale_living_docs, dangling, broken, orphans, isolated, stamp_drift, src_drift):
+    for group in (stale_living_docs, dangling, broken, orphans, isolated, stamp_drift, src_drift,
+                  can_cu_tu_che, can_cu_mo_coi):
         out += group[:CAP_PER_DETECTOR]
         if len(group) > CAP_PER_DETECTOR:
             out.append(blind_spot_rows("tràn", group[0].split("] ", 1)[1].split(" — ")[0],

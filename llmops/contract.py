@@ -1,13 +1,16 @@
-"""Máy chấm hợp đồng agent 7 mục — chấm trên VẾT một lượt, đo ngoài model.
+"""Máy chấm hợp đồng agent 7 mục + 1 mục luật — chấm trên VẾT một lượt, đo ngoài model.
 
 Bảy mục hợp đồng (bản thiết kế harness, mảnh Agents): vai trò của agent ·
 quy trình bắt buộc · quy tắc bảo mật · format đầu ra · tiêu chí dừng ·
-chính sách dùng tool · xử lý khi thiếu dữ liệu.
+chính sách dùng tool · xử lý khi thiếu dữ liệu. Mục thứ tám «căn cứ có phép thử»
+KHÔNG thuộc khuôn hợp đồng agent (agents/*.md giữ nguyên 7 mục) — nó đứng trên
+luật kho căn cứ (vault-foundations): sản phẩm viện khung thì phép thử phải được
+áp thật, không gắn tên khung làm trang sức.
 
 Mức đo nói thẳng: 5 mục máy chấm được từ vết (gate tra-trước-viết · cờ bảo mật ·
 cờ format/mã EA · hook Stop · tool của subagent so khai báo frontmatter);
-2 mục (vai trò đúng chất · xử lý thiếu dữ liệu) cần giám khảo đọc lạnh — Đợt 3,
-hiện gắn verdict chờ giám khảo, không đoán mò.
+3 mục (vai trò đúng chất · xử lý thiếu dữ liệu · căn cứ có phép thử) cần giám
+khảo đọc lạnh — hiện gắn verdict chờ giám khảo, không đoán mò.
 
 Verdict mỗi mục thuộc bộ đóng: pass · violations · pending_judge · not_applicable.
 Hàm thuần trên bản ghi lượt — bộ đề evals/deterministic kiểm được.
@@ -79,7 +82,7 @@ def _block_runs(rec: dict) -> int:
 
 
 def score(rec: dict, wl: dict[str, set] | None = None) -> list[dict]:
-    """Bản ghi MỘT LƯỢT → đúng 7 dòng chấm, mỗi dòng {muc, verdict, detail}."""
+    """Bản ghi MỘT LƯỢT → đúng 8 dòng chấm, mỗi dòng {muc, verdict, detail}."""
     wl = whitelists() if wl is None else wl
     vp = rec.get("violations") or []
     gate = rec.get("gate") or []
@@ -166,6 +169,16 @@ def score(rec: dict, wl: dict[str, set] | None = None) -> list[dict]:
     # 7. xử lý khi thiếu dữ liệu — máy không phân biệt được "dừng hỏi" với "đoán bừa"
     out.append({"section": "xử lý khi thiếu dữ liệu", "verdict": "pending_judge",
                 "detail": "giám khảo đọc lạnh chấm cách xử lý khi thiếu nguồn — Đợt 3"})
+
+    # 8. căn cứ có phép thử (luật vault-foundations) — máy lint kiểm khóa TỒN TẠI
+    # trong kho; còn phép thử có được ÁP THẬT vào ca hay chỉ viện tên khung làm
+    # trang sức thì máy không đọc được, cần giám khảo.
+    if rec.get("wrote"):
+        out.append({"section": "căn cứ có phép thử", "verdict": "pending_judge",
+                    "detail": "giám khảo chấm phép thử của căn cứ được áp thật hay viện khung trang sức"})
+    else:
+        out.append({"section": "căn cứ có phép thử", "verdict": "not_applicable",
+                    "detail": "lượt không ghi sản phẩm — không có khối Căn cứ để chấm"})
     return out
 
 

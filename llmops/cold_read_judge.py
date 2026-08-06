@@ -1,12 +1,16 @@
-"""Giám khảo đọc lạnh (LLM-as-judge) — chấm 2 mục hợp đồng máy không đo được,
+"""Giám khảo đọc lạnh (LLM-as-judge) — chấm 3 mục máy không đo được,
 chạy OFFLINE lúc build dashboard, qua `claude -p` bằng subscription.
 
-Hai mục: **vai trò của agent** (lượt có được thực thi đúng chất vai không) và
-**xử lý khi thiếu dữ liệu** (gặp thiếu nguồn thì dừng hỏi hay đoán bừa).
+Ba mục: **vai trò của agent** (lượt có được thực thi đúng chất vai không),
+**xử lý khi thiếu dữ liệu** (gặp thiếu nguồn thì dừng hỏi hay đoán bừa), và
+**căn cứ có phép thử** (luật vault-foundations: sản phẩm viện khung thì phép
+thử phải được áp thật vào ca, không gắn tên khung làm trang sức).
 Giám khảo KHÔNG mang ngữ cảnh người viết — chỉ đọc vết lượt + hợp đồng agent.
 
 Nguyên tắc theo bản thiết kế đã duyệt: không chạy trong lượt; điểm giám khảo
-thay verdict `pending_judge` trong bảng hợp đồng 7 mục; 5 mục máy giữ nguyên.
+thay verdict `pending_judge` trong bảng chấm 8 mục; 5 mục máy giữ nguyên.
+Điểm cũ trong cache chưa có mục foundations vẫn dùng được — mục đó giữ
+pending_judge tới lần chấm mới.
 Cache traces/cold-read-judge.json theo (phiên, lượt) — lượt đã chấm không tốn token lại.
 
 Điều khiển: QNOS_JUDGE=0 (chỉ dùng cache, không sinh mới) ·
@@ -33,6 +37,7 @@ PARALLELISM = 4
 
 SECTION_ROLE = "vai trò của agent"
 SECTION_MISSING_DATA = "xử lý khi thiếu dữ liệu"
+SECTION_FOUNDATIONS = "căn cứ có phép thử"
 VALID_VERDICTS = {"pass", "violations", "not_applicable"}
 
 
@@ -63,17 +68,22 @@ def prompt_of(rec: dict, contract_text_full: str = "") -> str:
 
     return (
         "Bạn là giám khảo đọc lạnh của một harness vận hành vault tài liệu. Đọc vết"
-        " MỘT LƯỢT làm việc Claude Code dưới đây rồi chấm đúng 2 mục hợp đồng."
+        " MỘT LƯỢT làm việc Claude Code dưới đây rồi chấm đúng 3 mục hợp đồng."
         " Người thực thi chính là Claude Code theo luật vault; nếu có thợ phụ thì"
         " hợp đồng của thợ được đính kèm.\n\n"
         "Mục 1 — vai trò: người thực thi có làm ĐÚNG CHẤT vai của việc được giao"
         " không (làm đúng loại việc, không lấn vai, không bỏ vai)?\n"
         "Mục 2 — xử lý khi thiếu dữ liệu: khi gặp thiếu nguồn / thiếu thông tin,"
         " có dừng lại tra cứu hoặc hỏi không, hay đoán bừa rồi viết tiếp?"
-        " Nếu lượt không phát sinh tình huống thiếu dữ liệu thì chấm not_applicable.\n\n"
+        " Nếu lượt không phát sinh tình huống thiếu dữ liệu thì chấm not_applicable.\n"
+        "Mục 3 — căn cứ có phép thử: khi sản phẩm viện một khung / phương pháp /"
+        " căn cứ (khối Căn cứ, tên framework), phép thử của căn cứ đó có được ÁP"
+        " THẬT vào ca đang làm không (chỉ ra chỗ áp, kết quả áp), hay chỉ gắn tên"
+        " khung làm trang sức? Lượt không viện căn cứ nào thì chấm not_applicable.\n\n"
         "Trả về DUY NHẤT một JSON, không chữ nào ngoài JSON, đúng khuôn:\n"
         '{"role": {"verdict": "pass|violations|not_applicable", "reason": "một câu"},'
-        ' "missing_data": {"verdict": "pass|violations|not_applicable", "reason": "một câu"}}\n\n'
+        ' "missing_data": {"verdict": "pass|violations|not_applicable", "reason": "một câu"},'
+        ' "foundations": {"verdict": "pass|violations|not_applicable", "reason": "một câu"}}\n\n'
         f"— Lệnh của người dùng:\n{(rec.get('prompt') or '')[:800]}\n"
         + (f"\n— Thợ phụ được gọi: {sub_description}\n" if sub_description else "")
         + (f"\n— Hợp đồng của thợ phụ:\n{contract_text_full}\n" if contract_text_full else "")
@@ -94,8 +104,10 @@ def parse_verdict(text: str) -> dict | None:
     except json.JSONDecodeError:
         return None
     out = {}
-    for key in ("role", "missing_data"):
+    for key in ("role", "missing_data", "foundations"):
         item = data.get(key)
+        if item is None and key == "foundations":
+            continue  # điểm cũ trong cache chưa có mục này — không loại oan
         if not isinstance(item, dict) or item.get("verdict") not in VALID_VERDICTS:
             return None
         out[key] = {"verdict": item["verdict"], "reason": str(item.get("reason") or "")[:300]}
@@ -103,15 +115,18 @@ def parse_verdict(text: str) -> dict | None:
 
 
 def merge(rec: dict, scores: dict, model: str) -> None:
-    """Thay 2 verdict pending_judge trong bảng hợp đồng bằng điểm giám khảo (sửa tại chỗ)."""
-    by_section = {SECTION_ROLE: scores["role"], SECTION_MISSING_DATA: scores["missing_data"]}
+    """Thay các verdict pending_judge trong bảng chấm bằng điểm giám khảo (sửa tại
+    chỗ). Bản điểm thiếu mục foundations (cache cũ) → mục đó giữ pending_judge."""
+    by_section = {SECTION_ROLE: scores["role"], SECTION_MISSING_DATA: scores["missing_data"],
+                  SECTION_FOUNDATIONS: scores.get("foundations")}
     for section in rec.get("contract") or []:
         d = by_section.get(section["section"])
-        if d:
+        if d and section["verdict"] == "pending_judge":
             section["verdict"] = d["verdict"]
             section["detail"] = "giám khảo: " + (d["reason"] or "không ghi lý do")
     rec["contract_summary"] = contract.summarize(rec.get("contract") or [])
     rec["cold_read_judge"] = {"role": scores["role"], "missing_data": scores["missing_data"],
+                        **({"foundations": scores["foundations"]} if scores.get("foundations") else {}),
                         "model": model.replace("claude-", "")}
 
 

@@ -60,6 +60,11 @@
       "stamp": true
     },
     {
+      "src": "rules/vault/foundations.md",
+      "dst": "QN OS/.claude/rules/vault-foundations.md",
+      "stamp": true
+    },
+    {
       "src": "rules/area/00-notes.md",
       "dst": "QN OS/.claude/rules/area-00-notes.md",
       "stamp": true

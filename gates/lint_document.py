@@ -61,6 +61,33 @@ CELL_EMPTY = ("", "—", "-", "_")
 SYS_CODE_ROW = re.compile(r"^\|\s*([A-Z]{2,4}-\d{2})\s*\|\s*\*\*([^*|]+?)\*\*")
 DMAP_REL = ("07 EA Artifacts", "(C) D — Applications Map.md")
 _SO_MA_CACHE = {}
+# --- Kho căn cứ (luật vault-foundations): loại khung-phuong-phap · bao-cao phải có
+# mục "Căn cứ" trỏ khóa đã đăng ký trong 06 Ontology/foundations.md. Máy chỉ kiểm
+# khóa TỒN TẠI; độ thật của việc áp phép thử là việc của giám khảo LLMops.
+KHO_CAN_CU_REL = ("06 Ontology", "foundations.md")
+CAN_CU_LOAI = {"khung-phuong-phap", "bao-cao"}
+# Khóa kho = kebab-case tối thiểu 2 đoạn, để không bắt nhầm code span thường (`code`)
+KHOA_CAN_CU = re.compile(r"`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`")
+KHO_KEY_ROW = re.compile(r"^\|\s*`([a-z0-9-]+)`\s*\|")
+_KHO_CAN_CU_CACHE = {}
+
+
+def load_foundation_keys(path):
+    """Tìm kho căn cứ ngược lên các thư mục cha của file đang lint. Trả (đường dẫn
+    kho, {khóa đã đăng ký}); không thấy kho → ("", set()) và phép kiểm tự tắt
+    (fail open, không cản việc — cùng khuôn count_system_codes)."""
+    for parent in Path(path).resolve().parents:
+        kho = parent.joinpath(*KHO_CAN_CU_REL)
+        if kho.exists():
+            key = str(kho)
+            if key not in _KHO_CAN_CU_CACHE:
+                _KHO_CAN_CU_CACHE[key] = {
+                    m.group(1)
+                    for ln in io.open(kho, encoding="utf-8").read().splitlines()
+                    if (m := KHO_KEY_ROW.match(ln))
+                }
+            return key, _KHO_CAN_CU_CACHE[key]
+    return "", set()
 
 
 def count_system_codes(path):
@@ -329,6 +356,29 @@ def lint(path):
         )
         if not has_rule:
             errs.append((fm_end + 1, "loai danh-muc-tra-cuu thiếu mục tiêu đề 'Quy tắc cấp mã / cập nhật' (khung mục bắt buộc của loại)"))
+
+    # 11. khối Căn cứ (luật vault-foundations): loại khung-phuong-phap · bao-cao
+    # phải có mục "Căn cứ" và mọi khóa trong mục phải tồn tại trong kho.
+    if fm.get("loai") in CAN_CU_LOAI:
+        kho_path, kho_keys = load_foundation_keys(path)
+        if kho_path:
+            heads = [i for i in range(fm_end + 1, len(lines))
+                     if lines[i].lstrip().startswith("#") and "Căn cứ" in lines[i]]
+            if not heads:
+                errs.append((fm_end + 1, f"loai {fm['loai']} thiếu mục 'Căn cứ' — sản phẩm phải "
+                                         f"trỏ khóa trong kho căn cứ (luật vault-foundations)"))
+            else:
+                start = heads[0] + 1
+                end = next((j for j in range(start, len(lines)) if lines[j].lstrip().startswith("#")),
+                           len(lines))
+                keys = [k for j in range(start, end) for k in KHOA_CAN_CU.findall(lines[j])]
+                if not keys:
+                    errs.append((heads[0] + 1, "mục Căn cứ không trỏ khóa nào về kho — liệt kê "
+                                               "khóa dạng `ten-khoa` kèm câu áp phép thử"))
+                for k in keys:
+                    if k not in kho_keys:
+                        errs.append((heads[0] + 1, f"khóa «{k}» không có trong kho căn cứ "
+                                                   f"(06 Ontology/foundations.md) — đăng ký trước khi dùng"))
     return errs
 
 

@@ -28,7 +28,7 @@ Giao agent `report-writer` (mang hợp đồng 7 mục). Mọi con số kéo tro
 Tạo mới thì duplicate template `QN OS/99 Templates/(C) Template — Báo cáo.md` (không viết tay từ đầu, không sửa template gốc). Bảng khai khuôn cột trước, đổ dữ liệu sau; mỗi khối số kèm dòng nguồn (link + thời điểm kéo); nhận định tách khỏi số. File để `status: nháp`.
 
 ## Bước 4 — SOÁT
-Hàng rào lint tự chạy sau mỗi lần ghi; lỗi sửa ngay. Giám khảo đọc lạnh chấm hai mục hợp đồng trên dashboard LLMops sau lượt.
+Hàng rào lint tự chạy sau mỗi lần ghi; lỗi sửa ngay. Giám khảo đọc lạnh chấm ba mục (vai trò · xử lý thiếu dữ liệu · căn cứ có phép thử) trên dashboard LLMops sau lượt.
 
 ## Xong khi
 Mọi số truy được về lệnh kéo trong lượt · mọi bảng có dòng nguồn · lint máy sạch · bản nháp chờ Giám đốc duyệt.
