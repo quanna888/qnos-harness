@@ -2,9 +2,9 @@
 
 def test_tra_cuu_bac_cau_qua_luot_trong_cung_phien():
     """File đọc ở lượt trước vẫn trong ngữ cảnh — không được tính là chưa tra."""
-    from llmops.turn_traces import _Quet, _writes_pairs
+    from llmops.turn_traces import _Scanner, _writes_pairs
 
-    q = _Quet()
+    q = _Scanner()
     q.reads = []
     q.writes = [("/vault/06 Ontology/x.md", 0)]
 

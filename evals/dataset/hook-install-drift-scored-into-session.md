@@ -1,7 +1,7 @@
 ---
 id: hook-install-drift-scored-into-session
-nguon_vet: "ca nghiệm thu Đợt 2 lần chạy đầu — phiên a124345f, hook không nổ dù đã cài"
-phep_kiem: "evals/deterministic/test_hooks.py::test_install_phu_diem_vao_phien"
+trace_source: "ca nghiệm thu Đợt 2 lần chạy đầu — phiên a124345f, hook không nổ dù đã cài"
+checks: "evals/deterministic/test_hooks.py::test_install_phu_diem_vao_phien"
 ---
 # Hook cài lệch điểm vào phiên
 

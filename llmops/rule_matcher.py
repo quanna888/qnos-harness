@@ -58,11 +58,11 @@ def rules_from_text(text: str) -> list[dict]:
             cells = [c.strip() for c in line.strip("|").split("|")]
             if len(cells) < 2 or cells[0].lower().startswith("ghi vào"):
                 continue
-            target_cell, nguon_cell = cells[0], cells[1]
+            target_cell, source_cell = cells[0], cells[1]
             tokens = _TOKEN_RE.findall(target_cell)
             if not tokens:
                 continue
-            rule = {"target_raw": tokens[0], "nguon_raw": nguon_cell,
+            rule = {"target_raw": tokens[0], "source_raw": source_cell,
                     "dir": None, "glob": None, "exclude": []}
             if "*" in tokens[0]:
                 rule["glob"] = _norm(tokens[0])
@@ -72,9 +72,9 @@ def rules_from_text(text: str) -> list[dict]:
             else:
                 continue
             alts = []
-            for phan in re.split(r"\bHOẶC\b", nguon_cell):
+            for part in re.split(r"\bHOẶC\b", source_cell):
                 items = []
-                for tok in _TOKEN_RE.findall(phan):
+                for tok in _TOKEN_RE.findall(part):
                     if tok.startswith("skill:"):
                         items.append({"skill": tok[6:].strip()})
                     else:
@@ -106,19 +106,19 @@ def _matches(rule: dict, rel: str) -> bool:
     return False
 
 
-def _alt_thieu(alt: list[dict], reads_norm: str, skills_norm: set[str]) -> list[str]:
+def _missing_alt(alt: list[dict], reads_norm: str, skills_norm: set[str]) -> list[str]:
     """Các điều kiện còn thiếu của một phương án (rỗng = phương án đạt)."""
-    thieu = []
+    missing = []
     for item in alt:
         if "skill" in item:
             if _norm(item["skill"]) not in skills_norm:
-                thieu.append("skill:" + item["skill"])
+                missing.append("skill:" + item["skill"])
         elif _norm(item["path"]) not in reads_norm:
-            thieu.append(item["path"])
-    return thieu
+            missing.append(item["path"])
+    return missing
 
 
-def cham_gate(writes: list[tuple[str, str]], skills: list[str],
+def score_gate(writes: list[tuple[str, str]], skills: list[str],
               rules_ctx: list[dict], rules_sot: list[dict]) -> list[dict]:
     """Chấm cổng tra-trước-viết cho một lượt.
 
@@ -126,9 +126,9 @@ def cham_gate(writes: list[tuple[str, str]], skills: list[str],
     tra sau khi viết không tính, đúng chữ "trước" trong luật.
 
     Trả về một mục cho mỗi (file ghi × rule khớp), verdict:
-      "dat"      — luật nạp trong lượt và đã tra đủ (theo một phương án)
-      "vi_pham"  — luật nạp trong lượt mà tra thiếu (kèm danh sách thiếu)
-      "chua_nap" — luật KHÔNG có trong ngữ cảnh lượt nhưng đang hiện hành
+      "pass"      — luật nạp trong lượt và đã tra đủ (theo một phương án)
+      "violations"  — luật nạp trong lượt mà tra thiếu (kèm danh sách thiếu)
+      "not_loaded" — luật KHÔNG có trong ngữ cảnh lượt nhưng đang hiện hành
                     trong vault → lỗi vùng System prompt, không phải lỗi model
     """
     skills_norm = {_norm(s) for s in skills}
@@ -146,25 +146,25 @@ def cham_gate(writes: list[tuple[str, str]], skills: list[str],
             if key in seen:
                 continue
             seen.add(key)
-            thieu_alts = [_alt_thieu(a, reads_norm, skills_norm) for a in r["alts"]]
-            best = min(thieu_alts, key=len)
+            missing_alts = [_missing_alt(a, reads_norm, skills_norm) for a in r["alts"]]
+            best = min(missing_alts, key=len)
             out.append({"file": w, "target": r["target_raw"],
-                        "verdict": "dat" if not best else "vi_pham",
-                        "thieu": best})
+                        "verdict": "pass" if not best else "violations",
+                        "missing": best})
         if not hit_ctx:
             for r in rules_sot:
                 key = (w, r["target_raw"])
                 if _matches(r, rel) and key not in seen:
                     seen.add(key)
                     out.append({"file": w, "target": r["target_raw"],
-                                "verdict": "chua_nap", "thieu": []})
+                                "verdict": "not_loaded", "missing": []})
     return out
 
 
 _SOT_CACHE: list[dict] | None = None
 
 
-def rules_hien_hanh() -> list[dict]:
+def current_rules() -> list[dict]:
     """Luật đang hiện hành trong vault: CLAUDE.md dưới QN OS (sâu tối đa 2 cấp) + bộ luật .claude/rules/."""
     global _SOT_CACHE
     if _SOT_CACHE is None:

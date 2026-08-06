@@ -1,7 +1,7 @@
 ---
 id: matcher-sessionstart-by-source
-nguon_vet: "ca nghiệm thu Đợt 3 hạng mục 3 — phiên 919df16b, hook load-instincts không nổ"
-phep_kiem: "evals/deterministic/test_learning_loop.py::test_manifest_sessionstart_khong_dung_sao"
+trace_source: "ca nghiệm thu Đợt 3 hạng mục 3 — phiên 919df16b, hook load-instincts không nổ"
+checks: "evals/deterministic/test_learning_loop.py::test_manifest_sessionstart_khong_dung_sao"
 ---
 # Matcher SessionStart phải khai theo nguồn mở phiên
 

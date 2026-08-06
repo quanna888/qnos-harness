@@ -13,11 +13,11 @@ Hai tầng đúng thiết kế ticket (kinh tế token: lọc đọc đề bài 
 
 Cửa ra giữ nguyên luật vòng học: instinct chỉ được tiêm khi tin cậy ≥ 0.7 —
 ứng viên máy chưng khởi điểm 0.35 KHÔNG tự vào đầu phiên; đường lên là Giám đốc
-xác nhận vào sổ tay (kênh tay 0.9) hoặc cụm ≥ 3 bằng chứng ở lệnh --de-xuat
+xác nhận vào sổ tay (kênh tay 0.9) hoặc cụm ≥ 3 bằng chứng ở lệnh --suggest
 của vòng học. Mọi vật hóa qua release gate.
 
 Chạy:  python3 -m llmops.distill_transcript             # trong ca đêm (night_shift gọi)
-       python3 -m llmops.distill_transcript --tran 2    # đổi trần phiên chưng
+       python3 -m llmops.distill_transcript --cap 2    # đổi trần phiên chưng
 """
 
 from __future__ import annotations
@@ -34,18 +34,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from llmops.config import TRACE_FILE, TRACES_DIR
-from llmops.learning_loop import _id, doc_kho, ghi_kho, nhap_kho
+from llmops.learning_loop import _id, read_store, write_store, add_to_store
 
 CACHE_FILE = TRACES_DIR / "distill-transcript-cache.json"
 MODEL = "claude-haiku-4-5-20251001"
 TIMEOUT_S = 120
-TIN_CAY_TRANSCRIPT = 0.35     # ứng viên máy chưng — dưới ngưỡng tiêm 0.7, chờ xác nhận
-DO_DAI_BAI_HOC_TOI_THIEU = 30
+CONFIDENCE_TRANSCRIPT = 0.35     # ứng viên máy chưng — dưới ngưỡng tiêm 0.7, chờ xác nhận
+MIN_LESSON_LEN = 30
 
 
 # ---------------------------------------------------------------- hàm thuần
 
-def boc_json(out: str) -> dict | None:
+def extract_json(out: str) -> dict | None:
     """Bóc JSON từ output model — chịu được fence ```json và chữ thừa quanh."""
     m = re.search(r"\{.*\}", out, re.DOTALL)
     if not m:
@@ -56,79 +56,79 @@ def boc_json(out: str) -> dict | None:
         return None
 
 
-def de_bai_loc(phien: dict) -> str:
+def prompt_for_filter(session: dict) -> str:
     """Đề bài tầng LỌC — ngắn: chỉ lệnh các lượt."""
-    lenh = []
-    for l in phien["luot"][:25]:
+    command = []
+    for l in session["turns"][:25]:
         p = " ".join((l.get("prompt") or "").split())
         if p:
-            lenh.append(f"- {p[:150]}")
+            command.append(f"- {p[:150]}")
     return (
         "Dưới đây là các lệnh người dùng trong một phiên làm việc Claude Code "
         "trên vault tri thức. Phiên có khả năng chứa BÀI HỌC đáng đúc thành "
         "phản xạ cho các phiên sau không (người dùng sửa sai cho AI, quy ước "
         "mới được chốt, lỗi lặp lại)? Phiên thuần hỏi-đáp, chạy việc trơn tru "
         "không va vấp thì KHÔNG đáng. Trả đúng một JSON: "
-        '{"dang_gia": true|false, "ly_do": "một câu"}\n\n' + "\n".join(lenh)
+        '{"worthwhile": true|false, "reason": "một câu"}\n\n' + "\n".join(command)
     )
 
 
-def de_bai_chung(phien: dict) -> str:
+def prompt_for_distill(session: dict) -> str:
     """Đề bài tầng CHƯNG — giàu: lệnh + vi phạm máy chấm + file ghi."""
     dong = []
-    for l in phien["luot"][:40]:
+    for l in session["turns"][:40]:
         p = " ".join((l.get("prompt") or "").split())[:200]
-        phan = [f"Lượt {l.get('stt')}: {p}"]
-        for v in (l.get("vi_pham") or [])[:3]:
+        part = [f"Lượt {l.get('seq')}: {p}"]
+        for v in (l.get("violations") or [])[:3]:
             if isinstance(v, dict):
-                phan.append(f"  [máy chấm] {v.get('loai', '')}: {str(v.get('chi_tiet', ''))[:100]}")
+                part.append(f"  [máy chấm] {v.get('kind', '')}: {str(v.get('detail', ''))[:100]}")
             else:
-                phan.append(f"  [máy chấm] {str(v)[:100]}")
-        if l.get("ghi"):
-            phan.append(f"  [ghi] {' · '.join(str(g).split('/')[-1] for g in l['ghi'][:4])}")
-        dong.append("\n".join(phan))
+                part.append(f"  [máy chấm] {str(v)[:100]}")
+        if l.get("wrote"):
+            part.append(f"  [ghi] {' · '.join(str(g).split('/')[-1] for g in l['wrote'][:4])}")
+        dong.append("\n".join(part))
     return (
         "Đọc vết một phiên làm việc Claude Code trên vault tri thức (lệnh người "
         "dùng, vi phạm do máy chấm, file đã ghi). Đúc ra 0–3 BÀI HỌC NGUYÊN TỬ "
         "đáng thành phản xạ cho các phiên sau — mỗi bài một câu mệnh lệnh cụ thể "
         "(khi X thì làm Y trước), KHÔNG chép mô tả công việc, KHÔNG bài học "
         "hiển nhiên. Không có gì đáng đúc thì trả danh sách rỗng. Trả đúng một "
-        'JSON: {"bai_hoc": [{"noi_dung": "…", "vet": "lượt nào / dấu hiệu nào"}]}\n\n'
+        'JSON: {"lesson": [{"content": "…", "trace": "lượt nào / dấu hiệu nào"}]}\n\n'
         + "\n\n".join(dong)
     )
 
 
-def bien_instinct(bai_hoc: list[dict], phien8: str, now: datetime) -> list[dict]:
+def instinct_variant(lesson: list[dict], session8: str, now: datetime) -> list[dict]:
     """Bài học từ model → instinct ứng viên; bỏ bài rỗng / quá ngắn."""
     ra = []
-    for b in bai_hoc:
-        noi_dung = " ".join(str(b.get("noi_dung", "")).split())[:400]
-        if len(noi_dung) < DO_DAI_BAI_HOC_TOI_THIEU:
+    for b in lesson:
+        content = " ".join(str(b.get("content", "")).split())[:400]
+        if len(content) < MIN_LESSON_LEN:
             continue
-        ra.append({"id": _id(noi_dung), "noi_dung": noi_dung, "nguon": "transcript",
-                   "tin_cay": TIN_CAY_TRANSCRIPT, "trang_thai": "song",
-                   "vet": (f"chưng từ phiên {phien8} ngày {now:%Y-%m-%d}"
-                           f" — {str(b.get('vet', ''))[:120]}")})
+        ra.append({"id": _id(content), "content": content, "source": "transcript",
+                   "confidence": CONFIDENCE_TRANSCRIPT, "status": "alive",
+                   "trace": (f"chưng từ phiên {session8} ngày {now:%Y-%m-%d}"
+                           f" — {str(b.get('trace', ''))[:120]}")})
     return ra
 
 
-def chon_phien_can_xu_ly(phiens: list[dict], cache: dict, tran: int) -> list[dict]:
+def pick_sessions_to_process(sessions: list[dict], cache: dict, cap: int) -> list[dict]:
     """Phiên chưa có verdict cho số lượt hiện tại, lấy tối đa `tran`."""
     ra = []
-    for p in phiens:
-        cu = cache.get(p["phien_full"])
-        if cu and cu.get("n") == len(p["luot"]):
+    for p in sessions:
+        cu = cache.get(p["session_full"])
+        if cu and cu.get("n") == len(p["turns"]):
             continue
         ra.append(p)
-    return ra[:tran]
+    return ra[:cap]
 
 
 # ------------------------------------------------------------- máy chạy
 
-def _goi_llm(de_bai: str) -> str | None:
+def _goi_llm(prompt_of: str) -> str | None:
     try:
         r = subprocess.run(["claude", "-p", "--model", MODEL],
-                           input=de_bai, capture_output=True, text=True,
+                           input=prompt_of, capture_output=True, text=True,
                            timeout=TIMEOUT_S)
     except (OSError, subprocess.TimeoutExpired):
         return None
@@ -136,25 +136,25 @@ def _goi_llm(de_bai: str) -> str | None:
     return out if r.returncode == 0 and out else None
 
 
-def _gom_phien() -> list[dict]:
+def _gather_sessions() -> list[dict]:
     if not TRACE_FILE.exists():
         return []
-    nhom: dict[str, dict] = {}
+    group: dict[str, dict] = {}
     for line in TRACE_FILE.read_text(encoding="utf-8").splitlines():
         try:
             l = json.loads(line)
         except json.JSONDecodeError:
             continue
-        key = l.get("phien_full") or l.get("phien", "?")
-        p = nhom.setdefault(key, {"phien_full": key,
-                                  "phien": l.get("phien", key[:8]), "luot": []})
-        p["luot"].append(l)
-    return sorted(nhom.values(), key=lambda p: -len(p["luot"]))
+        key = l.get("session_full") or l.get("session", "?")
+        p = group.setdefault(key, {"session_full": key,
+                                  "session": l.get("session", key[:8]), "turns": []})
+        p["turns"].append(l)
+    return sorted(group.values(), key=lambda p: -len(p["turns"]))
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tran", type=int,
+    ap.add_argument("--cap", type=int,
                     default=int(os.environ.get("QNOS_NIGHT_DISTILL_CAP", "5")),
                     help="trần số phiên xử lý mỗi lần chạy")
     args = ap.parse_args()
@@ -166,34 +166,34 @@ def main() -> None:
         except (json.JSONDecodeError, OSError):
             cache = {}
 
-    can_xu_ly = chon_phien_can_xu_ly(_gom_phien(), cache, args.tran)
+    to_process = pick_sessions_to_process(_gather_sessions(), cache, args.cap)
     now = datetime.now()
-    n_loc_bo = n_chung = 0
-    ung_vien: list[dict] = []
+    n_filtered_out = n_distilled = 0
+    candidates: list[dict] = []
 
-    for p in can_xu_ly:
-        verdict = boc_json(_goi_llm(de_bai_loc(p)) or "")
-        dang_gia = bool(verdict and verdict.get("dang_gia"))
-        cache[p["phien_full"]] = {"n": len(p["luot"]), "dang_gia": dang_gia,
-                                  "luc": now.isoformat(timespec="seconds")}
-        if not dang_gia:
-            n_loc_bo += 1
+    for p in to_process:
+        verdict = extract_json(_goi_llm(prompt_for_filter(p)) or "")
+        worthwhile = bool(verdict and verdict.get("worthwhile"))
+        cache[p["session_full"]] = {"n": len(p["turns"]), "worthwhile": worthwhile,
+                                  "at": now.isoformat(timespec="seconds")}
+        if not worthwhile:
+            n_filtered_out += 1
             continue
-        ket_qua = boc_json(_goi_llm(de_bai_chung(p)) or "")
-        n_chung += 1
-        if ket_qua:
-            ung_vien += bien_instinct(ket_qua.get("bai_hoc") or [], p["phien"], now)
+        result = extract_json(_goi_llm(prompt_for_distill(p)) or "")
+        n_distilled += 1
+        if result:
+            candidates += instinct_variant(result.get("lesson") or [], p["session"], now)
 
-    them = 0
-    if ung_vien:
-        kho, them, _ = nhap_kho(doc_kho(), ung_vien)
-        ghi_kho(kho)
+    added = 0
+    if candidates:
+        store, added, _ = add_to_store(read_store(), candidates)
+        write_store(store)
 
     TRACES_DIR.mkdir(exist_ok=True)
     CACHE_FILE.write_text(json.dumps(cache, ensure_ascii=False, indent=1),
                           encoding="utf-8")
-    print(f"chưng transcript: {len(can_xu_ly)} phiên xét · {n_loc_bo} lọc bỏ ở tầng rẻ · "
-          f"{n_chung} được chưng · {them} instinct ứng viên mới vào kho")
+    print(f"chưng transcript: {len(to_process)} phiên xét · {n_filtered_out} lọc bỏ ở tầng rẻ · "
+          f"{n_distilled} được chưng · {added} instinct ứng viên mới vào kho")
 
 
 if __name__ == "__main__":

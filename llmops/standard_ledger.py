@@ -19,7 +19,7 @@ Máy chỉ SINH DANH SÁCH cho người đọc lại; cấm tự viết lại fi
 chỗ cơ chế này lệch khỏi nguồn mượn (gbrain tái sinh tự động an toàn vì artifact
 phái sinh của họ là vector, còn ở đây artifact là văn bản Giám đốc đọc).
 
-  python3 -m llmops.standard_ledger --gieo   # lint toàn bộ file (C), ghi dấu file sạch
+  python3 -m llmops.standard_ledger --seed   # lint toàn bộ file (C), ghi dấu file sạch
   python3 -m llmops.standard_ledger          # báo số file lệch dấu
 """
 
@@ -37,29 +37,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from llmops.config import (EXEMPT_SEGMENTS, LINTER, REPO_ROOT, TRACES_DIR,
                            VAULT_QN_OS)
 
-SO_FILE = TRACES_DIR / "standard-ledger.jsonl"
-CHUAN_TOAN_VAN = REPO_ROOT / "rules" / "full-text" / "document-standard.md"
-DAI_DAU = 12
+LEDGER_FILE = TRACES_DIR / "standard-ledger.jsonl"
+STANDARD_FULL_TEXT = REPO_ROOT / "rules" / "full-text" / "document-standard.md"
+STAMP_LEN = 12
 
-UNG_VIEN_LOAI_TRU = EXEMPT_SEGMENTS + ["/.claude/", "/tasks/"]
+CANDIDATE_EXCLUDES = EXEMPT_SEGMENTS + ["/.claude/", "/tasks/"]
 
 
 # ---------------------------------------------------------------- hàm thuần
 
-def bam(*noi_dung: str) -> str:
+def hash_of(*content: str) -> str:
     """Chuỗi băm ngắn của các nguồn, theo đúng thứ tự truyền vào."""
     h = hashlib.sha256()
-    for phan in noi_dung:
-        h.update(phan.encode("utf-8"))
+    for part in content:
+        h.update(part.encode("utf-8"))
         h.update(b"\x00")          # phân cách để "ab"+"c" khác "a"+"bc"
-    return h.hexdigest()[:DAI_DAU]
+    return h.hexdigest()[:STAMP_LEN]
 
 
-def dong_so(duong: str, dau: str, luc: str) -> str:
-    return json.dumps({"file": duong, "dau": dau, "luc": luc}, ensure_ascii=False)
+def ledger_row(fpath: str, dau: str, at: str) -> str:
+    return json.dumps({"file": fpath, "stamp": dau, "at": at}, ensure_ascii=False)
 
 
-def doc_so(p: Path) -> dict[str, str]:
+def read_ledger(p: Path) -> dict[str, str]:
     """Sổ → {đường dẫn: dấu}. Dòng sau thắng dòng trước; dòng hỏng bị bỏ qua."""
     ra: dict[str, str] = {}
     try:
@@ -75,43 +75,43 @@ def doc_so(p: Path) -> dict[str, str]:
         except json.JSONDecodeError:
             continue
         if isinstance(d, dict) and d.get("file"):
-            ra[d["file"]] = d.get("dau", "")
+            ra[d["file"]] = d.get("stamp", "")
     return ra
 
 
-def ghi_so(p: Path, ban_ghi: dict[str, str], dau_mac_dinh: str, luc: str) -> None:
+def write_ledger(p: Path, record: dict[str, str], default_stamp: str, at: str) -> None:
     """Ghi lại toàn sổ — mỗi file một dòng, thay vì bồi thêm để sổ không phình."""
     p.parent.mkdir(parents=True, exist_ok=True)
-    tam = p.with_suffix(p.suffix + ".tam")
-    tam.write_text("".join(dong_so(f, d or dau_mac_dinh, luc) + "\n"
-                           for f, d in sorted(ban_ghi.items())), encoding="utf-8")
-    tam.replace(p)
+    temp = p.with_suffix(p.suffix + ".tam")
+    temp.write_text("".join(ledger_row(f, d or default_stamp, at) + "\n"
+                           for f, d in sorted(record.items())), encoding="utf-8")
+    temp.replace(p)
 
 
-def lech(so: dict[str, str], dau_hien_hanh: str) -> list[str]:
+def drift_of(so: dict[str, str], current_stamp: str) -> list[str]:
     """File có dấu khác dấu hiện hành — chấm sạch dưới bộ chuẩn đã đổi."""
-    return sorted(f for f, d in so.items() if d != dau_hien_hanh)
+    return sorted(f for f, d in so.items() if d != current_stamp)
 
 
 # ------------------------------------------------------------- máy quét vault
 
-def dau_hien_hanh() -> str:
+def current_stamp() -> str:
     """Dấu của bộ chuẩn đang hiệu lực — băm bản toàn văn ghép máy lint."""
-    return bam(CHUAN_TOAN_VAN.read_text(encoding="utf-8"),
+    return hash_of(STANDARD_FULL_TEXT.read_text(encoding="utf-8"),
                Path(LINTER).read_text(encoding="utf-8"))
 
 
-def _ung_vien() -> list[Path]:
+def _candidates() -> list[Path]:
     ra = []
     for f in sorted(VAULT_QN_OS.rglob("(C)*.md")):
-        duong = str(f)
-        if any(seg in duong for seg in UNG_VIEN_LOAI_TRU):
+        fpath = str(f)
+        if any(seg in fpath for seg in CANDIDATE_EXCLUDES):
             continue
         ra.append(f)
     return ra
 
 
-def gieo(now: datetime | None = None) -> dict[str, int]:
+def seed(now: datetime | None = None) -> dict[str, int]:
     """Lint mọi file (C) ứng viên; file sạch CHƯA CÓ TRONG SỔ được ghi dấu hiện hành.
 
     Luật cứng: file đã có dấu thì KHÔNG bị ghi đè, kể cả khi nó vẫn lint sạch.
@@ -120,7 +120,7 @@ def gieo(now: datetime | None = None) -> dict[str, int]:
     sẽ tự xóa tín hiệu lệch trước khi ai kịp đọc, nên chạy trong ca đêm là an
     toàn: mỗi đêm chỉ nhận file mới, không bao giờ xóa việc đang chờ.
 
-    Muốn đóng dấu lại sau khi đã đọc: danh_dau(<đường dẫn>).
+    Muốn đóng dấu lại sau khi đã đọc: mark(<đường dẫn>).
 
     File chưa lint sạch KHÔNG vào sổ — chúng đã nằm ở kênh cờ đỏ lint của báo cáo
     sáng, không đếm hai lần. File máy sinh (linter trả None) cũng không vào sổ.
@@ -129,43 +129,43 @@ def gieo(now: datetime | None = None) -> dict[str, int]:
     from lint_document import lint
 
     now = now or datetime.now()
-    luc = now.isoformat(timespec="seconds")
-    dau = dau_hien_hanh()
-    so = doc_so(SO_FILE)
-    dem = {"moi": 0, "da_co": 0, "loi": 0, "may_sinh": 0}
+    at = now.isoformat(timespec="seconds")
+    dau = current_stamp()
+    so = read_ledger(LEDGER_FILE)
+    count = {"new": 0, "existing": 0, "errors": 0, "generated": 0}
 
-    for f in _ung_vien():
-        khoa = str(f.relative_to(VAULT_QN_OS.parent))
-        if khoa in so:
-            dem["da_co"] += 1
+    for f in _candidates():
+        key = str(f.relative_to(VAULT_QN_OS.parent))
+        if key in so:
+            count["existing"] += 1
             continue
         try:
             errs = lint(str(f))
         except Exception:
-            dem["loi"] += 1
+            count["errors"] += 1
             continue
         if errs is None:
-            dem["may_sinh"] += 1
+            count["generated"] += 1
             continue
         if errs:
-            dem["loi"] += 1
+            count["errors"] += 1
             continue
-        so[khoa] = dau
-        dem["moi"] += 1
+        so[key] = dau
+        count["new"] += 1
 
-    ghi_so(SO_FILE, so, dau, luc)
-    return dem
+    write_ledger(LEDGER_FILE, so, dau, at)
+    return count
 
 
-def danh_dau(duong_tuong_doi: str, now: datetime | None = None) -> None:
+def mark(rel_path: str, now: datetime | None = None) -> None:
     """Đóng dấu hiện hành cho một file — dùng SAU khi người đã đọc lại file đó."""
     now = now or datetime.now()
-    so = doc_so(SO_FILE)
-    so[duong_tuong_doi] = dau_hien_hanh()
-    ghi_so(SO_FILE, so, dau_hien_hanh(), now.isoformat(timespec="seconds"))
+    so = read_ledger(LEDGER_FILE)
+    so[rel_path] = current_stamp()
+    write_ledger(LEDGER_FILE, so, current_stamp(), now.isoformat(timespec="seconds"))
 
 
-def danh_dau_tat_ca(now: datetime | None = None) -> int:
+def mark_all(now: datetime | None = None) -> int:
     """Đóng dấu lại MỌI file đang trong sổ — trả về số file đã đóng dấu.
 
     Đường thoát cho thay đổi thuần hình thức ở nguồn chuẩn (sửa một wikilink, sửa
@@ -178,49 +178,49 @@ def danh_dau_tat_ca(now: datetime | None = None) -> int:
     Không nạp thêm file mới vào sổ — việc đó là của gieo().
     """
     now = now or datetime.now()
-    so = doc_so(SO_FILE)
+    so = read_ledger(LEDGER_FILE)
     if not so:
         return 0
-    dau = dau_hien_hanh()
-    ghi_so(SO_FILE, {f: dau for f in so}, dau, now.isoformat(timespec="seconds"))
+    dau = current_stamp()
+    write_ledger(LEDGER_FILE, {f: dau for f in so}, dau, now.isoformat(timespec="seconds"))
     return len(so)
 
 
-def quet_lech() -> list[str]:
+def scan_drift() -> list[str]:
     """Danh sách file trong sổ có dấu lệch bộ chuẩn hiện hành."""
-    return lech(doc_so(SO_FILE), dau_hien_hanh())
+    return drift_of(read_ledger(LEDGER_FILE), current_stamp())
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--gieo", action="store_true",
+    ap.add_argument("--seed", action="store_true",
                     help="ghi dấu hiện hành cho file (C) lint sạch chưa có trong sổ")
-    ap.add_argument("--danh-dau", metavar="ĐƯỜNG DẪN",
+    ap.add_argument("--mark", metavar="ĐƯỜNG DẪN",
                     help="đóng dấu lại một file sau khi đã đọc lại theo chuẩn mới")
-    ap.add_argument("--danh-dau-tat-ca", action="store_true",
+    ap.add_argument("--mark-all", action="store_true",
                     help="đóng dấu lại mọi file trong sổ — chỉ dùng khi nguồn chuẩn "
                          "đổi thuần hình thức, không đụng tám luật nền")
     args = ap.parse_args()
 
-    print(f"dấu chuẩn hiện hành: {dau_hien_hanh()}")
-    if args.danh_dau:
-        danh_dau(args.danh_dau)
-        print(f"đã đóng dấu lại: {args.danh_dau}")
+    print(f"dấu chuẩn hiện hành: {current_stamp()}")
+    if args.mark:
+        mark(args.mark)
+        print(f"đã đóng dấu lại: {args.mark}")
         return
-    if args.danh_dau_tat_ca:
-        n = danh_dau_tat_ca()
+    if args.mark_all:
+        n = mark_all()
         print(f"đã đóng dấu lại toàn sổ: {n} file")
         return
-    if args.gieo:
-        dem = gieo()
-        print(f"gieo sổ xong — mới {dem['moi']} · đã có giữ nguyên {dem['da_co']} · "
-              f"còn lỗi {dem['loi']} · máy sinh {dem['may_sinh']}")
-        print(f"sổ: {SO_FILE}")
+    if args.seed:
+        count = seed()
+        print(f"gieo sổ xong — mới {count['new']} · đã có giữ nguyên {count['existing']} · "
+              f"còn lỗi {count['errors']} · máy sinh {count['generated']}")
+        print(f"sổ: {LEDGER_FILE}")
         return
 
-    lechs = quet_lech()
-    print(f"sổ có {len(doc_so(SO_FILE))} file · lệch dấu: {len(lechs)}")
-    for f in lechs[:20]:
+    drifts = scan_drift()
+    print(f"sổ có {len(read_ledger(LEDGER_FILE))} file · lệch dấu: {len(drifts)}")
+    for f in drifts[:20]:
         print(f"    {f}")
 
 

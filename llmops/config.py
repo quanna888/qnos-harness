@@ -19,7 +19,7 @@ EA_D_PATH = VAULT_ROOT / "QN OS" / "07 EA Artifacts" / "(C) D — Applications M
 EA_DIR_SEGMENT = "/07 EA Artifacts/"
 
 
-def _slug_du_an(p: Path) -> str:
+def _project_slug(p: Path) -> str:
     """Tên thư mục transcript của Claude Code = đường dẫn project với mọi ký tự
     không phải chữ-số đổi thành '-'. Suy từ đường dẫn thật chứ không viết cứng
     tên máy: mỗi người cài một chỗ khác nhau, và repo không mang username."""
@@ -28,8 +28,8 @@ def _slug_du_an(p: Path) -> str:
 
 # Bản ghi phiên Claude Code (transcript JSONL) — nguồn vết chính
 TRANSCRIPT_DIRS = [
-    HOME / ".claude" / "projects" / _slug_du_an(VAULT_ROOT),
-    HOME / ".claude" / "projects" / _slug_du_an(VAULT_QN_OS),
+    HOME / ".claude" / "projects" / _project_slug(VAULT_ROOT),
+    HOME / ".claude" / "projects" / _project_slug(VAULT_QN_OS),
 ]
 
 # Dữ liệu riêng của người dùng — sống NGOÀI repo, cùng chỗ với secret (~/.config/qnos):

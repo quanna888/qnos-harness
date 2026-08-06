@@ -52,16 +52,16 @@ def check_text(text: str, codes: set[str], prefixes: set[str], gps: set[str]) ->
         if prefix in prefixes and code not in codes and code not in seen:
             seen.add(code)
             findings.append({
-                "loai": "mã hệ",
-                "chi_tiet": f"«{code}» không có trong artifact D (tiền tố {prefix} là hệ thật — tra D trước khi gắn mã)",
+                "kind": "mã hệ",
+                "detail": f"«{code}» không có trong artifact D (tiền tố {prefix} là hệ thật — tra D trước khi gắn mã)",
             })
     for m in _GP_RE.finditer(text):
         gp = m.group(0)
         if gp != "GP-XXX" and gp not in gps and gp not in seen:
             seen.add(gp)
             findings.append({
-                "loai": "mã bộ giải pháp",
-                "chi_tiet": f"«{gp}» không có trong danh mục Bộ giải pháp của artifact D",
+                "kind": "mã bộ giải pháp",
+                "detail": f"«{gp}» không có trong danh mục Bộ giải pháp của artifact D",
             })
     return findings
 
@@ -87,7 +87,7 @@ def main() -> None:
         raise SystemExit(0)
     print(f"✗ {name} — {len(findings)} lỗi mã EA:")
     for f in findings:
-        print(f"  [{f['loai']}] {f['chi_tiet']}")
+        print(f"  [{f['kind']}] {f['detail']}")
     raise SystemExit(1)
 
 

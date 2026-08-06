@@ -36,8 +36,8 @@ from llmops.config import (
 _CMD_RE = re.compile(r"<command-name>/?([^<]+)</command-name>")
 
 # Trần số mục giữ lại mỗi ô (log đầy đủ vẫn nằm trong transcript gốc)
-CAP = {"tools": 250, "agent": 90, "sys": 20, "chat": 6, "proc": 20,
-       "sem": 30, "epi": 3, "result": 120, "hook_run": 30, "hook_bat_thuong": 20}
+TRUNCATE_CAPS = {"tools": 250, "agent": 90, "sys": 20, "chat": 6, "proc": 20,
+       "sem": 30, "epi": 3, "result": 120, "hook_run": 30, "hook_anomaly": 20}
 
 
 def _script_label(cmd: str) -> str:
@@ -100,13 +100,13 @@ def _sub_meta(session_path: Path) -> dict:
             continue
         out[d.get("toolUseId")] = {
             "file": Path(mp[: -len(".meta.json")] + ".jsonl"),
-            "loai": d.get("agentType") or "agent",
-            "mo_ta": d.get("description") or "",
+            "kind": d.get("agentType") or "agent",
+            "description": d.get("description") or "",
         }
     return out
 
 
-class _Quet:
+class _Scanner:
     """Quét một dãy dòng bản ghi thành dữ liệu lượt (dùng cho cả lượt cha
     lẫn subagent). Giữ reads theo THỨ TỰ để chấm được chữ "trước"."""
 
@@ -125,38 +125,38 @@ class _Quet:
         self.writes: list[tuple[str, int]] = []  # (đường dẫn, số reads lúc ghi)
         self.skills: list[str] = []
         self.events: list[dict] = []             # sự kiện tool cho các phép chấm
-        self.luat_texts: list[str] = []          # văn bản chứa khối luật mới nạp
+        self.rule_texts: list[str] = []          # văn bản chứa khối luật mới nạp
         self.sub_calls: list[str] = []           # toolUseId theo thứ tự gặp
 
-    def them_skill(self, name: str):
+    def add_skill(self, name: str):
         name = (name or "").strip()
         if name and name not in SKIP_CMDS and name not in self.skills:
             self.skills.append(name)
 
-    def quet_dong(self, row: dict) -> None:
+    def scan_line(self, row: dict) -> None:
         self.n_dong += 1
         ts = (row.get("timestamp") or "")[11:19]
         self.entry = self.entry or row.get("entrypoint") or ""
         self.ver = self.ver or row.get("version") or ""
         self.perm = self.perm or row.get("permissionMode") or ""
         if row.get("attributionSkill"):
-            self.them_skill(row["attributionSkill"])
+            self.add_skill(row["attributionSkill"])
             self.o["proc"].append({"ts": ts, "n": "skill " + row["attributionSkill"], "c": ""})
 
         a = row.get("attachment") or {}
         at = a.get("type")
         if at == "nested_memory":
-            noi_dung = a.get("content") or {}
+            content = a.get("content") or {}
             # rawContent = bản gốc trên đĩa. Bản desktop cắt HTML comment khỏi
             # "content" nạp cho model → mất marker tra-truoc-viet, nhưng bảng
             # luật vẫn vào ngữ cảnh — đọc rawContent để nhận đúng khối luật.
             text = ""
-            if isinstance(noi_dung, dict):
-                text = noi_dung.get("rawContent") or noi_dung.get("content") or ""
+            if isinstance(content, dict):
+                text = content.get("rawContent") or content.get("content") or ""
             self.o["sys"].append({"ts": ts, "n": "luật nạp vào",
                                   "c": a.get("displayPath") or a.get("path") or ""})
             if isinstance(text, str) and text:
-                self.luat_texts.append(text)
+                self.rule_texts.append(text)
         elif at == "hook_additional_context":
             txt = a.get("content")
             txt = " ".join(txt) if isinstance(txt, list) else str(txt or "")
@@ -164,7 +164,7 @@ class _Quet:
                 self.o["epi"].append({"ts": ts, "n": "tóm tắt phiên trước", "c": _t(txt, 900)})
         elif at == "invoked_skills":
             for s in (a.get("skills") or []):
-                self.them_skill(str(s.get("name")))
+                self.add_skill(str(s.get("name")))
                 self.o["proc"].append({"ts": ts, "n": "skill " + str(s.get("name")), "c": ""})
         elif at == "compact_file_reference":
             self.o["chat"].append({"ts": ts, "n": "file giữ lại qua lần nén",
@@ -183,11 +183,11 @@ class _Quet:
             elif ev == "Stop":
                 self.hooks["stop"] += 1
             self.hook_runs.append({
-                "ten": a.get("hookName") or ev, "ev": ev, "ts": ts,
+                "name": a.get("hookName") or ev, "ev": ev, "ts": ts,
                 "ms": 0, "exit": 2, "err": _t(err_part or text, 300),
                 "script": _script_label(cmd_part.strip("[ ")),
                 "tool": self.tool_ten.get(a.get("toolUseID"), ""),
-                "bat_thuong": True,
+                "anomaly": True,
             })
         elif at in ("hook_success", "async_hook_response"):
             ev = a.get("hookEvent") or ""
@@ -200,11 +200,11 @@ class _Quet:
             stderr = _t(a.get("stderr"), 300)
             exit_code = a.get("exitCode")
             self.hook_runs.append({
-                "ten": a.get("hookName") or ev, "ev": ev, "ts": ts,
+                "name": a.get("hookName") or ev, "ev": ev, "ts": ts,
                 "ms": a.get("durationMs") or 0, "exit": exit_code,
                 "err": stderr, "script": _script_label(a.get("command")),
                 "tool": self.tool_ten.get(a.get("toolUseID"), ""),
-                "bat_thuong": ev == "PostToolUseFailure" or bool(stderr)
+                "anomaly": ev == "PostToolUseFailure" or bool(stderr)
                               or exit_code not in (0, "0", None),
             })
             out = a.get("stdout") or ""
@@ -216,8 +216,8 @@ class _Quet:
 
         md = row.get("compactMetadata")
         if md:
-            self.nen = {"truoc": md.get("preTokens", 0), "sau": md.get("postTokens", 0),
-                        "vut": md.get("cumulativeDroppedTokens", 0), "boi": md.get("trigger", "")}
+            self.nen = {"before": md.get("preTokens", 0), "after": md.get("postTokens", 0),
+                        "dropped": md.get("cumulativeDroppedTokens", 0), "by": md.get("trigger", "")}
         if row.get("isCompactSummary"):
             c = (row.get("message") or {}).get("content")
             txt = c if isinstance(c, str) else " ".join(b.get("text", "") for b in _blocks(row))
@@ -229,11 +229,11 @@ class _Quet:
         c = m.get("content")
         if row.get("type") == "user" and isinstance(c, str) and c.strip().startswith("<"):
             if rule_matcher.MARK_START in c:
-                self.luat_texts.append(c)
+                self.rule_texts.append(c)
             if "Recalled memories" in c or "MEMORY.md" in c:
                 self.o["sem"].append({"ts": ts, "n": "bộ nhớ nạp vào", "c": _t(c, 700)})
             for cmd in _CMD_RE.findall(c):
-                self.them_skill(cmd)
+                self.add_skill(cmd)
         if row.get("type") == "assistant":
             model = m.get("model") or ""
             if model and "synthetic" not in model:   # dòng máy sinh khi API thử lại — không phải model thật
@@ -256,9 +256,9 @@ class _Quet:
                 if nd:
                     self.o["agent"].append({"ts": ts, "n": "trả lời", "c": _t(nd, 700)})
             elif bt == "tool_use":
-                self.quet_tool(ts, b)
+                self.scan_tool(ts, b)
 
-    def quet_tool(self, ts: str, b: dict) -> None:
+    def scan_tool(self, ts: str, b: dict) -> None:
         name = b.get("name") or ""
         inp = b.get("input") or {}
         self.tools_dem[name] += 1
@@ -276,60 +276,60 @@ class _Quet:
         self.events.append(event)
         self.o["tools"].append({"ts": ts, "n": name, "c": _t(fp or text, 200)})
         if name == "Skill":
-            self.them_skill(inp.get("skill") or "")
+            self.add_skill(inp.get("skill") or "")
         if name in ("Agent", "Task"):
             self.sub_calls.append(b.get("id"))
         if name in WRITE_TOOLS and fp:
             self.writes.append((fp, len(self.reads)))
             self.o["result"].append({"ts": ts, "n": fp.rsplit("/", 1)[-1], "c": fp,
-                                     "cu": _t(inp.get("old_string"), 600),
-                                     "moi": _t(inp.get("new_string") or inp.get("content"), 800)})
+                                     "old": _t(inp.get("old_string"), 600),
+                                     "new": _t(inp.get("new_string") or inp.get("content"), 800)})
             if "/memory/" in fp:
                 self.o["sem"].append({"ts": ts, "n": "ghi bộ nhớ", "c": fp.rsplit("/", 1)[-1]})
         elif text:
             self.reads.append(text)
 
-    def ket_qua(self) -> dict:
-        o = {k: v[:CAP.get(k, 100)] for k, v in self.o.items()}
-        nhom_map: dict[str, list] = {}
+    def result(self) -> dict:
+        o = {k: v[:TRUNCATE_CAPS.get(k, 100)] for k, v in self.o.items()}
+        group_map: dict[str, list] = {}
         for h in self.hook_runs:
-            nhom_map.setdefault(h["ten"], []).append(h)
-        nhom = []
-        for ten, runs in nhom_map.items():
+            group_map.setdefault(h["name"], []).append(h)
+        group = []
+        for item_name, runs in group_map.items():
             ms = [int(h["ms"] or 0) for h in runs]
-            nhom.append({"ten": ten, "n": len(runs), "script": runs[0]["script"],
-                         "ms_tb": round(sum(ms) / len(ms)) if ms else 0,
-                         "n_bat_thuong": sum(1 for h in runs if h["bat_thuong"]),
-                         "runs": runs[:CAP["hook_run"]],
-                         "cat": max(0, len(runs) - CAP["hook_run"])})
-        nhom.sort(key=lambda g: (-g["n_bat_thuong"], -g["n"]))
+            group.append({"name": item_name, "n": len(runs), "script": runs[0]["script"],
+                         "ms_avg": round(sum(ms) / len(ms)) if ms else 0,
+                         "n_anomaly": sum(1 for h in runs if h["anomaly"]),
+                         "runs": runs[:TRUNCATE_CAPS["hook_run"]],
+                         "cat": max(0, len(runs) - TRUNCATE_CAPS["hook_run"])})
+        group.sort(key=lambda g: (-g["n_anomaly"], -g["n"]))
         hooks = dict(self.hooks)
         hooks["n"] = len(self.hook_runs)
-        hooks["nhom"] = nhom
-        hooks["bat_thuong"] = [h for h in self.hook_runs
-                               if h["bat_thuong"]][:CAP["hook_bat_thuong"]]
-        return {"o": o, "hooks": hooks, "tools_dem": self.tools_dem.most_common(),
+        hooks["group"] = group
+        hooks["anomaly"] = [h for h in self.hook_runs
+                               if h["anomaly"]][:TRUNCATE_CAPS["hook_anomaly"]]
+        return {"o": o, "hooks": hooks, "tool_counts": self.tools_dem.most_common(),
                 "model": self.model.replace("claude-", ""), "entry": self.entry,
                 "ver": self.ver, "perm": self.perm, "think": self.think,
-                "n_nghi_rong": self.n_nghi_rong,
+                "n_idle_gaps": self.n_nghi_rong,
                 "tok_in": self.tok_in, "tok_out": self.tok_out,
-                "nen": self.nen, "n_dong": self.n_dong, "skills": self.skills}
+                "compacted": self.nen, "n_lines": self.n_dong, "skills": self.skills}
 
 
-def _writes_pairs(q: _Quet, tra_truoc: list[str] | None = None) -> list[tuple[str, str]]:
+def _writes_pairs(q: _Scanner, lookup_first: list[str] | None = None) -> list[tuple[str, str]]:
     """[(file ghi, chuỗi đã-tra tính đến trước lần ghi)] cho máy chấm luật.
 
-    `tra_truoc` = tra cứu của các lượt TRƯỚC trong cùng phiên. Phải tính vào:
+    `lookup_first` = tra cứu của các lượt TRƯỚC trong cùng phiên. Phải tính vào:
     file đọc ở lượt 4 vẫn nằm trong ngữ cảnh ở lượt 5, model không phải đọc lại
-    — cùng lập luận đã áp cho `luat_texts` ("luật đã vào ngữ cảnh thì còn đó").
+    — cùng lập luận đã áp cho `rule_texts` ("luật đã vào ngữ cảnh thì còn đó").
     Bỏ qua nó là báo oan; đo trên kho vết thật cho 52,5% vi phạm là oan kiểu này.
     Ngữ cảnh bị nén thì bên gọi đặt lại danh sách này — thứ đọc trước đó mất rồi.
     """
-    dau = list(tra_truoc or [])
+    dau = list(lookup_first or [])
     return [(fp, "\n".join(dau + q.reads[:idx])) for fp, idx in q.writes]
 
 
-def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
+def extract_sessions(path: Path, lint_cache: dict) -> list[dict]:
     """Một file transcript → danh sách bản ghi lượt (đã chấm)."""
     rows = list(_iter_rows(path))
     idx = [i for i, r in enumerate(rows) if _is_prompt(r)]
@@ -337,21 +337,21 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
         return []
     metas = _sub_meta(path)
     # Tiêu đề phiên do Claude Code tự đặt (customTitle) — lấy bản mới nhất
-    phien_title = ""
+    session_title = ""
     for row in rows:
         if row.get("customTitle"):
-            phien_title = row["customTitle"]
-    luat_texts: list[str] = []   # tích lũy cả phiên — luật đã vào ngữ cảnh thì còn đó
-    tra_phien: list[str] = []    # tra cứu tích lũy cả phiên, cùng lý do; nén thì đặt lại
+            session_title = row["customTitle"]
+    rule_texts: list[str] = []   # tích lũy cả phiên — luật đã vào ngữ cảnh thì còn đó
+    session_lookups: list[str] = []    # tra cứu tích lũy cả phiên, cùng lý do; nén thì đặt lại
     records = []
 
     for k, i in enumerate(idx):
         j = idx[k + 1] if k + 1 < len(idx) else len(rows)
-        q = _Quet()
+        q = _Scanner()
         # Lượt ĐẦU gom cả các dòng trước câu lệnh đầu tiên — hook SessionStart
         # (tiêm instinct, nạp tóm tắt phiên) nằm ở đó, bỏ là mất vết tiêm.
         for row in rows[(0 if k == 0 else i):j]:
-            q.quet_dong(row)
+            q.scan_line(row)
 
         # subagent: nhúng bản ghi con + gộp reads/writes/skills/luật vào lượt cha
         subs = []
@@ -359,47 +359,47 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
             m = metas.get(call_id)
             if not m or not m["file"].exists():
                 continue
-            sq = _Quet()
+            sq = _Scanner()
             for row in _iter_rows(m["file"]):
-                sq.quet_dong(row)
+                sq.scan_line(row)
             q.reads.extend(sq.reads)
             q.writes.extend((fp, len(q.reads)) for fp, _ in sq.writes)
             for s in sq.skills:
-                q.them_skill(s)
+                q.add_skill(s)
             q.events.extend(sq.events)
-            q.luat_texts.extend(sq.luat_texts)
-            sub_rec = sq.ket_qua()
-            sub_rec.update({"loai": m["loai"], "mo_ta": m["mo_ta"],
-                            "ghi": [fp.rsplit("/", 1)[-1] for fp, _ in sq.writes]})
+            q.rule_texts.extend(sq.rule_texts)
+            sub_rec = sq.result()
+            sub_rec.update({"kind": m["kind"], "description": m["description"],
+                            "wrote": [fp.rsplit("/", 1)[-1] for fp, _ in sq.writes]})
             subs.append(sub_rec)
 
-        luat_texts.extend(q.luat_texts)
-        rules_ctx = rule_matcher.rules_from_text("\n".join(luat_texts))
+        rule_texts.extend(q.rule_texts)
+        rules_ctx = rule_matcher.rules_from_text("\n".join(rule_texts))
 
         # Ngữ cảnh bị nén ở lượt này → thứ đã đọc trước đó không còn trong đầu
         # model nữa, phải đọc lại mới tính là đã tra.
         if q.nen:
-            tra_phien = []
-        pairs = _writes_pairs(q, tra_phien)
+            session_lookups = []
+        pairs = _writes_pairs(q, session_lookups)
 
         seg0 = rows[i]
-        rec = q.ket_qua()
+        rec = q.result()
         rec.update({
-            "phien": path.stem[:8], "phien_full": path.stem, "phien_title": phien_title,
-            "stt": k + 1,
-            "ts": seg0.get("timestamp") or "", "gio": (seg0.get("timestamp") or "")[11:16],
+            "session": path.stem[:8], "session_full": path.stem, "session_title": session_title,
+            "seq": k + 1,
+            "ts": seg0.get("timestamp") or "", "hour": (seg0.get("timestamp") or "")[11:16],
             "prompt": _t((seg0.get("message") or {}).get("content"), 1200),
-            "ghi": [fp.rsplit("/", 1)[-1] for fp, _ in q.writes],
-            "ghi_abs": sorted({fp for fp, _ in q.writes}),
-            "n_luat_ctx": len(rules_ctx), "subs": subs,
+            "wrote": [fp.rsplit("/", 1)[-1] for fp, _ in q.writes],
+            "wrote_abs": sorted({fp for fp, _ in q.writes}),
+            "n_rules_ctx": len(rules_ctx), "subs": subs,
         })
-        rec["gate"] = rule_matcher.cham_gate(pairs, q.skills,
-                                     rules_ctx, rule_matcher.rules_hien_hanh())
-        turn_checks.annotate_luot(rec, q.events, pairs, rules_ctx, lint_cache)
-        rec["contract"] = contract.cham(rec)
-        rec["hop_dong_tt"] = contract.tom_tat(rec["contract"])
+        rec["gate"] = rule_matcher.score_gate(pairs, q.skills,
+                                     rules_ctx, rule_matcher.current_rules())
+        turn_checks.annotate_turn(rec, q.events, pairs, rules_ctx, lint_cache)
+        rec["contract"] = contract.score(rec)
+        rec["contract_summary"] = contract.summarize(rec["contract"])
         records.append(rec)
-        tra_phien.extend(q.reads)
+        session_lookups.extend(q.reads)
     return records
 
 
@@ -417,14 +417,14 @@ def main() -> None:
 
     TRACES_DIR.mkdir(exist_ok=True)
     lint_cache: dict = {}
-    n_luot = n_vi_pham = 0
+    n_turns = n_violations = 0
     with open(TRACE_FILE, "w", encoding="utf-8") as f:
         for p in paths:
-            for rec in boc_phien(p, lint_cache):
+            for rec in extract_sessions(p, lint_cache):
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                n_luot += 1
-                n_vi_pham += bool(rec["vi_pham"])
-    print(f"{len(paths)} phiên · {n_luot} lượt · {n_vi_pham} lượt có vi phạm → {TRACE_FILE}")
+                n_turns += 1
+                n_violations += bool(rec["violations"])
+    print(f"{len(paths)} phiên · {n_turns} lượt · {n_violations} lượt có vi phạm → {TRACE_FILE}")
 
 
 if __name__ == "__main__":

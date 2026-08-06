@@ -72,8 +72,8 @@ def diff_vat_hoa() -> list[str]:
             n = sum(1 for p in src.rglob("*") if p.is_file()
                     and not any(seg in inst.EXCLUDE_DIR_COPY for seg in p.parts)
                     and p.name not in inst.EXCLUDE_FILE_COPY and p.suffix != ".log")
-            trang_thai = "MỚI     " if not dst.exists() else "ĐỒNG BỘ "
-            dong.append(f"{trang_thai} {dst}  (thư mục · {n} file)")
+            status = "MỚI     " if not dst.exists() else "ĐỒNG BỘ "
+            dong.append(f"{status} {dst}  (thư mục · {n} file)")
             for lac in file_lac(src, dst):
                 dong.append(f"LẠC      {dst.name}/{lac}  (có trong vault, không có bản nguồn)")
             continue
@@ -106,20 +106,20 @@ def vat_hoa() -> None:
     inst._write_state(remove=False)
 
 
-def ghi_so(counts: dict, da_duyet_truoc: bool) -> None:
+def write_ledger(counts: dict, da_duyet_truoc: bool) -> None:
     TRACES_DIR.mkdir(exist_ok=True)
     head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO,
                           capture_output=True, text=True).stdout.strip()
-    record = {"luc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-              "commit": head, "bo_de": counts,
-              "xac_nhan": "--yes (duyệt trước)" if da_duyet_truoc else "terminal"}
+    record = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+              "commit": head, "test_suite": counts,
+              "confirmed": "--yes (duyệt trước)" if da_duyet_truoc else "terminal"}
     with open(SO_RELEASE, "a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
     print(f"✓ ghi sổ release → {SO_RELEASE}")
 
 
 def main(argv: list[str] | None = None, bo_de=chay_bo_de, hoi=xac_nhan,
-         vat=vat_hoa, so=ghi_so) -> int:
+         vat=vat_hoa, so=write_ledger) -> int:
     """Trả exit code: 0 = đã vật hóa · 1 = bộ đề đỏ · 2 = người duyệt từ chối."""
     argv = sys.argv[1:] if argv is None else argv
     da_duyet_truoc = "--yes" in argv

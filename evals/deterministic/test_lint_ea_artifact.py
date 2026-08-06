@@ -33,7 +33,7 @@ def test_valid_from_d_tach_dung():
 def test_bat_ma_he_sai():
     codes, prefixes, gps = _valid()
     f = lint_ea_artifact.check_text("Onboarding (PAY-07)", codes, prefixes, gps)
-    assert len(f) == 1 and f[0]["loai"] == "mã hệ"
+    assert len(f) == 1 and f[0]["kind"] == "mã hệ"
 
 
 def test_ma_he_dung_khong_bao():
@@ -50,7 +50,7 @@ def test_tien_to_la_bo_qua():
 def test_gp_sai_bi_bat():
     codes, prefixes, gps = _valid()
     f = lint_ea_artifact.check_text("gắn vào GP-FAKE", codes, prefixes, gps)
-    assert len(f) == 1 and f[0]["loai"] == "mã bộ giải pháp"
+    assert len(f) == 1 and f[0]["kind"] == "mã bộ giải pháp"
 
 
 def test_moi_ma_sai_bao_mot_lan():

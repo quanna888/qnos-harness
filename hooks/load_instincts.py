@@ -25,13 +25,13 @@ HOOK_ID = "load-instincts"
 def main() -> None:
     if not hook_switch.enabled(HOOK_ID):
         sys.exit(0)
-    tiem = learning_loop.chon_tiem(learning_loop.doc_kho())
-    if not tiem:
+    injected = learning_loop.pick_to_inject(learning_loop.read_store())
+    if not injected:
         sys.exit(0)
-    print(f"[qnos-harness] load-instincts: {len(tiem)} bài học từ kho vòng học "
+    print(f"[qnos-harness] load-instincts: {len(injected)} bài học từ kho vòng học "
           "(các phiên trước đúc lại — áp vào phiên này):")
-    for i in tiem:
-        print(f"- {i['noi_dung']} (nguồn: {i['nguon']} · tin cậy {i['tin_cay']:.2f})")
+    for i in injected:
+        print(f"- {i['content']} (nguồn: {i['source']} · tin cậy {i['confidence']:.2f})")
     sys.exit(0)
 
 

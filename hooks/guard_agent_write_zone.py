@@ -44,11 +44,11 @@ def boc_writes_to(text: str) -> list[str] | None:
     fm = m.group(1)
     if re.search(r"^writes_to:\s*\[\s*\]\s*$", fm, re.MULTILINE):
         return []
-    khoi = re.search(r"^writes_to:\s*\n((?:[ \t]+-[^\n]*\n?)+)", fm, re.MULTILINE)
-    if not khoi:
+    block = re.search(r"^writes_to:\s*\n((?:[ \t]+-[^\n]*\n?)+)", fm, re.MULTILINE)
+    if not block:
         return None
     ra = []
-    for dong in khoi.group(1).splitlines():
+    for dong in block.group(1).splitlines():
         gia_tri = dong.strip().lstrip("-").strip().strip("\"'")
         if gia_tri:
             ra.append(gia_tri)
@@ -72,7 +72,7 @@ def nap_khai_tu_hop_dong() -> dict[str, list[str] | None]:
 
 def phan_quyet(agent_type: str | None, file_path: str,
                khai: dict[str, list[str] | None]) -> tuple[str, str]:
-    """Phán quyết một lần ghi: ("qua"|"chan", lý do). Hàm thuần — bộ đề kiểm được."""
+    """Phán quyết một lần ghi: ("qua"|"blocked", lý do). Hàm thuần — bộ đề kiểm được."""
     if not agent_type:
         return "qua", "phiên chính"
     if agent_type not in khai:
@@ -80,14 +80,14 @@ def phan_quyet(agent_type: str | None, file_path: str,
     vung = khai[agent_type]
     if vung is None:
         return "qua", f"hợp đồng «{agent_type}» chưa khai writes_to"
-    duong = str(Path(file_path).resolve())
-    if any(duong.startswith(t) for t in THU_MUC_TAM):
+    fpath = str(Path(file_path).resolve())
+    if any(fpath.startswith(t) for t in THU_MUC_TAM):
         return "qua", "thư mục tạm"
     for entry in vung:
-        if duong.startswith(str((AI_BRAIN_ROOT / entry).resolve()) + "/") or \
-           duong == str((AI_BRAIN_ROOT / entry).resolve()):
+        if fpath.startswith(str((AI_BRAIN_ROOT / entry).resolve()) + "/") or \
+           fpath == str((AI_BRAIN_ROOT / entry).resolve()):
             return "qua", f"trong vùng khai «{entry}»"
-    return "chan", (f"agent «{agent_type}» ghi ngoài vùng khai writes_to "
+    return "blocked", (f"agent «{agent_type}» ghi ngoài vùng khai writes_to "
                     f"({', '.join(vung) if vung else 'danh sách rỗng — agent chỉ đọc'})")
 
 
@@ -102,7 +102,7 @@ def main() -> None:
 
     verdict, ly_do = phan_quyet(d.get("agent_type"), fp, nap_khai_tu_hop_dong())
     name = Path(fp).name
-    if verdict == "chan":
+    if verdict == "blocked":
         print(f"Hàng rào vùng ghi chặn: «{name}» — {ly_do}. "
               "Dừng và báo lại phiên chính. Ngoại lệ hợp lệ duy nhất: Giám đốc "
               "chỉ định trực tiếp trong chat → chạy lại với "

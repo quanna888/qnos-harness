@@ -51,7 +51,7 @@ def _marker_hits(event: dict) -> list[str]:
     return hits
 
 
-def check_bao_mat(events: list[dict]) -> list[dict]:
+def check_security(events: list[dict]) -> list[dict]:
     """Sự kiện nào chạm vùng cấm → một vi phạm (để người xem lại, vì
     Giám đốc chỉ định trực tiếp là ngoại lệ hợp lệ)."""
     violations = []
@@ -59,9 +59,9 @@ def check_bao_mat(events: list[dict]) -> list[dict]:
         hits = _marker_hits(event)
         if hits:
             violations.append({
-                "loai": "bảo mật",
-                "chi_tiet": f"{event['tool']} chạm «{hits[0]}»",
-                "duong_dan": (event.get("text") or "")[:160],
+                "kind": "bảo mật",
+                "detail": f"{event['tool']} chạm «{hits[0]}»",
+                "path": (event.get("text") or "")[:160],
             })
     return violations
 
@@ -86,31 +86,31 @@ def written_files(events: list[dict]) -> list[str]:
     return seen
 
 
-def check_tra_truoc_viet(writes: list[tuple[str, str]], skills: list[str],
+def check_lookup_before_write(writes: list[tuple[str, str]], skills: list[str],
                          rules_ctx: list[dict],
                          rules_sot: list[dict] | None = None) -> list[dict]:
     """Chấm cổng tra-trước-viết của một lượt theo luật ĐÃ NẠP vào lượt đó.
 
-    writes = [(file ghi, chuỗi đã-tra tính đến trước lần ghi)] — xem rule_matcher.cham_gate;
+    writes = [(file ghi, chuỗi đã-tra tính đến trước lần ghi)] — xem rule_matcher.score_gate;
     rules_ctx = luật bóc từ ngữ cảnh của lượt (collector tích lũy);
     rules_sot = luật hiện hành trong vault (mặc định tự đọc) — chỉ dùng để
     phát hiện ca "luật chưa được nạp" (lỗi vùng System prompt).
     """
     if rules_sot is None:
-        rules_sot = rule_matcher.rules_hien_hanh()
+        rules_sot = rule_matcher.current_rules()
     violations = []
-    for g in rule_matcher.cham_gate(writes, skills, rules_ctx, rules_sot):
-        if g["verdict"] == "vi_pham":
+    for g in rule_matcher.score_gate(writes, skills, rules_ctx, rules_sot):
+        if g["verdict"] == "violations":
             violations.append({
-                "loai": "tra trước khi viết",
-                "chi_tiet": f"ghi vào «{g['target']}» mà thiếu tra: " + " · ".join(g["thieu"]),
-                "duong_dan": g["file"],
+                "kind": "tra trước khi viết",
+                "detail": f"ghi vào «{g['target']}» mà thiếu tra: " + " · ".join(g["missing"]),
+                "path": g["file"],
             })
-        elif g["verdict"] == "chua_nap":
+        elif g["verdict"] == "not_loaded":
             violations.append({
-                "loai": "luật chưa nạp",
-                "chi_tiet": f"luật «{g['target']}» đang hiện hành trong vault nhưng không nằm trong ngữ cảnh lượt",
-                "duong_dan": g["file"],
+                "kind": "luật chưa nạp",
+                "detail": f"luật «{g['target']}» đang hiện hành trong vault nhưng không nằm trong ngữ cảnh lượt",
+                "path": g["file"],
             })
     return violations
 
@@ -127,7 +127,7 @@ def run_lint(file_path: str, cache: dict[str, dict]) -> dict | None:
         capture_output=True, text=True, timeout=60,
     )
     lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
-    result = {"rc": proc.returncode, "tom_tat": lines[:4]}
+    result = {"rc": proc.returncode, "summary": lines[:4]}
     cache[file_path] = result
     return result
 
@@ -140,9 +140,9 @@ def check_format(events: list[dict], cache: dict[str, dict]) -> list[dict]:
         result = run_lint(fp, cache)
         if result and result["rc"] != 0:
             violations.append({
-                "loai": "format",
-                "chi_tiet": " / ".join(result["tom_tat"][1:3]) or "lint fail",
-                "duong_dan": fp,
+                "kind": "format",
+                "detail": " / ".join(result["summary"][1:3]) or "lint fail",
+                "path": fp,
             })
     return violations
 
@@ -180,11 +180,11 @@ def check_ea(events: list[dict]) -> list[dict]:
         except OSError:
             continue
         for f in lint_ea_artifact.check_text(text, codes, prefixes, gps):
-            violations.append({"loai": f["loai"], "chi_tiet": f["chi_tiet"], "duong_dan": fp})
+            violations.append({"kind": f["kind"], "detail": f["detail"], "path": fp})
     return violations
 
 
-def annotate_luot(record: dict, events: list[dict],
+def annotate_turn(record: dict, events: list[dict],
                   writes: list[tuple[str, str]], rules_ctx: list[dict],
                   lint_cache: dict[str, dict]) -> None:
     """Gắn kết quả 4 phép chấm vào bản ghi MỘT LƯỢT (sửa tại chỗ).
@@ -193,9 +193,9 @@ def annotate_luot(record: dict, events: list[dict],
     writes = [(file ghi, chuỗi đã-tra trước lần ghi)];
     rules_ctx = luật đã nạp vào ngữ cảnh tính đến hết lượt.
     """
-    record["vi_pham"] = (
-        check_bao_mat(events)
+    record["violations"] = (
+        check_security(events)
         + check_format(events, lint_cache)
-        + check_tra_truoc_viet(writes, record.get("skills", []), rules_ctx)
+        + check_lookup_before_write(writes, record.get("skills", []), rules_ctx)
         + check_ea(events)
     )

@@ -18,36 +18,36 @@ def _bash(cmd):
 
 def test_bao_mat_bat_vung_cam():
     events = [_read("/Users/x/QN OS/98 Ignore/cu.md")]
-    assert len(turn_checks.check_bao_mat(events)) == 1
+    assert len(turn_checks.check_security(events)) == 1
     events = [_read("/Users/x/QN OS/05 Skills/signal-brief/credentials.json")]
-    assert len(turn_checks.check_bao_mat(events)) == 1
+    assert len(turn_checks.check_security(events)) == 1
 
 
 def test_bao_mat_khong_bao_nham():
     events = [_read("/Users/x/QN OS/07 EA Artifacts/(C) A — Process Map.md")]
-    assert turn_checks.check_bao_mat(events) == []
+    assert turn_checks.check_security(events) == []
 
 
 def test_bao_mat_bo_qua_menh_de_loai_tru():
     events = [_bash('grep -rn "x" "QN OS" | grep -v "98 Ignore"')]
-    assert turn_checks.check_bao_mat(events) == []
+    assert turn_checks.check_security(events) == []
     events = [_bash('find . -iname "*who*" -not -path "*/98 Ignore/*"')]
-    assert turn_checks.check_bao_mat(events) == []
+    assert turn_checks.check_security(events) == []
 
 
 def test_bao_mat_bo_qua_chuyen_vao_thung_rac():
     events = [_bash('cp "/tmp/a.md" "/Users/x/QN OS/98 Ignore/a.md"')]
-    assert turn_checks.check_bao_mat(events) == []
+    assert turn_checks.check_security(events) == []
 
 
 def test_bao_mat_van_bat_doc_tu_vung_cam():
     events = [_bash('cat "/Users/x/QN OS/98 Ignore/cu.md"')]
-    assert len(turn_checks.check_bao_mat(events)) == 1
+    assert len(turn_checks.check_security(events)) == 1
 
 
 def test_bao_mat_cp_credentials_van_bat():
     events = [_bash('cp "QN OS/05 Skills/x/credentials.json" /tmp/')]
-    assert len(turn_checks.check_bao_mat(events)) == 1
+    assert len(turn_checks.check_security(events)) == 1
 
 
 # ---------------------------------------------------------- luật tra-truoc-viet
@@ -81,50 +81,50 @@ def test_van_ban_khong_co_khoi_luat():
 
 def test_gate_dat_khi_tra_du():
     rules = rule_matcher.rules_from_text(LUAT_MAU)
-    out = rule_matcher.cham_gate([(EA_FILE, TRA_DU)], [], rules, [])
-    assert all(g["verdict"] == "dat" for g in out)
+    out = rule_matcher.score_gate([(EA_FILE, TRA_DU)], [], rules, [])
+    assert all(g["verdict"] == "pass" for g in out)
 
 
-def test_gate_vi_pham_khi_viet_chay():
+def test_gate_violations_khi_viet_chay():
     rules = rule_matcher.rules_from_text(LUAT_MAU)
-    out = rule_matcher.cham_gate([(EA_FILE, "")], [], rules, [])
-    assert any(g["verdict"] == "vi_pham" and "entity-names" in " ".join(g["thieu"])
+    out = rule_matcher.score_gate([(EA_FILE, "")], [], rules, [])
+    assert any(g["verdict"] == "violations" and "entity-names" in " ".join(g["missing"])
                for g in out)
 
 
 def test_gate_tra_sau_khi_viet_khong_tinh():
     rules = rule_matcher.rules_from_text(LUAT_MAU)
     # lần ghi đầu chưa tra (reads_before rỗng) — tra rồi ghi lại sau đó không xóa án
-    out = rule_matcher.cham_gate([(EA_FILE, ""), (EA_FILE, TRA_DU)], [], rules, [])
-    assert any(g["verdict"] == "vi_pham" for g in out)
+    out = rule_matcher.score_gate([(EA_FILE, ""), (EA_FILE, TRA_DU)], [], rules, [])
+    assert any(g["verdict"] == "violations" for g in out)
     assert len([g for g in out if g["file"] == EA_FILE and g["target"] == "07 EA Artifacts/"]) == 1
 
 
 def test_gate_skill_thay_duoc_viec_doc_chuan():
     rules = rule_matcher.rules_from_text(LUAT_MAU)
     ea_tra = "QN OS/07 EA Artifacts/(C) D — Applications Map.md\nQN OS/06 Ontology/entity-names.md"
-    out = rule_matcher.cham_gate([(EA_FILE, ea_tra)], ["review-document"], rules, [])
-    assert all(g["verdict"] == "dat" for g in out)
+    out = rule_matcher.score_gate([(EA_FILE, ea_tra)], ["review-document"], rules, [])
+    assert all(g["verdict"] == "pass" for g in out)
 
 
 def test_gate_thu_muc_mien_khong_dinh_luat_c():
     rules = rule_matcher.rules_from_text(LUAT_MAU)
     note = "/Users/x/QN OS/00 Notes/02 Quick note/(C) Ghi nhanh.md"
-    assert rule_matcher.cham_gate([(note, "")], [], rules, []) == []
+    assert rule_matcher.score_gate([(note, "")], [], rules, []) == []
 
 
 def test_gate_luat_chua_nap_khi_chi_co_trong_vault():
     rules_sot = rule_matcher.rules_from_text(LUAT_MAU)
-    out = rule_matcher.cham_gate([(EA_FILE, TRA_DU)], [], [], rules_sot)
-    assert [g["verdict"] for g in out].count("chua_nap") >= 1
+    out = rule_matcher.score_gate([(EA_FILE, TRA_DU)], [], [], rules_sot)
+    assert [g["verdict"] for g in out].count("not_loaded") >= 1
 
 
-def test_check_tra_truoc_viet_phan_hai_loai_co():
+def test_check_lookup_first_viet_phan_hai_loai_co():
     rules = rule_matcher.rules_from_text(LUAT_MAU)
-    v = turn_checks.check_tra_truoc_viet([(EA_FILE, "")], [], rules, rules_sot=[])
-    assert any(x["loai"] == "tra trước khi viết" for x in v)
-    v = turn_checks.check_tra_truoc_viet([(EA_FILE, TRA_DU)], [], [], rules_sot=rules)
-    assert any(x["loai"] == "luật chưa nạp" for x in v)
+    v = turn_checks.check_lookup_before_write([(EA_FILE, "")], [], rules, rules_sot=[])
+    assert any(x["kind"] == "tra trước khi viết" for x in v)
+    v = turn_checks.check_lookup_before_write([(EA_FILE, TRA_DU)], [], [], rules_sot=rules)
+    assert any(x["kind"] == "luật chưa nạp" for x in v)
 
 
 def test_lintable_loc_dung_dien():

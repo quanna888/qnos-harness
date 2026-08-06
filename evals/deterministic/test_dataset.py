@@ -15,7 +15,7 @@ def _cases():
     return [f for f in DATASET.glob("*.md") if f.name != "README.md"]
 
 
-def test_moi_ca_du_frontmatter_va_phep_kiem_ton_tai():
+def test_moi_ca_du_frontmatter_va_checks_ton_tai():
     for f in _cases():
         text = f.read_text(encoding="utf-8")
         fm = {}
@@ -24,10 +24,10 @@ def test_moi_ca_du_frontmatter_va_phep_kiem_ton_tai():
         for line in m.group(1).splitlines():
             k, _, v = line.partition(":")
             fm[k.strip()] = v.strip().strip("'\"")
-        for truong in ("id", "nguon_vet", "phep_kiem"):
+        for truong in ("id", "trace_source", "checks"):
             assert fm.get(truong), f"{f.name}: thiếu trường {truong}"
-        duong_dan, _, ham = fm["phep_kiem"].partition("::")
-        test_file = REPO / duong_dan
-        assert test_file.exists(), f"{f.name}: {duong_dan} không tồn tại"
+        paths, _, ham = fm["checks"].partition("::")
+        test_file = REPO / paths
+        assert test_file.exists(), f"{f.name}: {paths} không tồn tại"
         assert f"def {ham}(" in test_file.read_text(encoding="utf-8"), \
-            f"{f.name}: hàm {ham} không còn trong {duong_dan}"
+            f"{f.name}: hàm {ham} không còn trong {paths}"

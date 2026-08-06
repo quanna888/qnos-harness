@@ -65,7 +65,7 @@ def test_ban_mau_hub_khong_mang_danh_tinh_that():
         assert "status: template" in _frontmatter_block(text), f"{src}: phải khai status template"
 
 
-def test_luat_boc_duoc_khoi_tra_truoc_tu_cho_o_moi():
+def test_luat_boc_duoc_khoi_lookup_first_tu_cho_o_moi():
     chuan = (REPO / "rules" / "vault" / "c-file-standard.md").read_text(encoding="utf-8")
     ea = (REPO / "rules" / "area" / "07-ea-artifacts.md").read_text(encoding="utf-8")
     assert len(rule_matcher.rules_from_text(chuan)) == 3, "khối tra-trước luật chung phải ra 3 luật"

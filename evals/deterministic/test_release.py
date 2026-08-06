@@ -11,38 +11,38 @@ from install import release
 
 
 def _cham_vet():
-    goi = {"vat": 0, "so": 0}
+    call_fn = {"materialized": 0, "ledger": 0}
 
     def vat():
-        goi["vat"] += 1
+        call_fn["materialized"] += 1
 
     def so(counts, da_duyet):
-        goi["so"] += 1
+        call_fn["ledger"] += 1
 
-    return goi, vat, so
+    return call_fn, vat, so
 
 
 def test_bo_de_do_thi_chan_khong_dung_vault():
-    goi, vat, so = _cham_vet()
+    call_fn, vat, so = _cham_vet()
     rc = release.main([], bo_de=lambda: (1, {"passed": 5, "failed": 2}),
                       hoi=lambda d: True, vat=vat, so=so)
-    assert rc == 1 and goi["vat"] == 0 and goi["so"] == 0
+    assert rc == 1 and call_fn["materialized"] == 0 and call_fn["ledger"] == 0
 
 
 def test_nguoi_duyet_tu_choi_thi_vault_nguyen_ven(monkeypatch):
     monkeypatch.setattr(release, "diff_vat_hoa", lambda: ["giữ nguyên x"])
-    goi, vat, so = _cham_vet()
+    call_fn, vat, so = _cham_vet()
     rc = release.main([], bo_de=lambda: (0, {"passed": 60, "failed": 0}),
                       hoi=lambda d: False, vat=vat, so=so)
-    assert rc == 2 and goi["vat"] == 0
+    assert rc == 2 and call_fn["materialized"] == 0
 
 
 def test_xanh_va_xac_nhan_thi_vat_hoa_va_ghi_so(monkeypatch):
     monkeypatch.setattr(release, "diff_vat_hoa", lambda: ["ĐỔI x"])
-    goi, vat, so = _cham_vet()
+    call_fn, vat, so = _cham_vet()
     rc = release.main(["--yes"], bo_de=lambda: (0, {"passed": 60, "failed": 0}),
                       hoi=release.xac_nhan, vat=vat, so=so)
-    assert rc == 0 and goi["vat"] == 1 and goi["so"] == 1
+    assert rc == 0 and call_fn["materialized"] == 1 and call_fn["ledger"] == 1
 
 
 def test_khong_tty_khong_yes_la_tu_choi(monkeypatch):
@@ -70,7 +70,7 @@ def test_file_lac_bao_file_khong_co_ban_nguon(tmp_path):
     git một tuần vì không ai thấy."""
     from install.release import file_lac
 
-    src = tmp_path / "nguon"
+    src = tmp_path / "source"
     dst = tmp_path / "vault"
     (src / "scripts").mkdir(parents=True)
     (dst / "scripts").mkdir(parents=True)
@@ -90,6 +90,6 @@ def test_file_lac_bao_file_khong_co_ban_nguon(tmp_path):
 
 def test_file_lac_thu_muc_dich_chua_ton_tai(tmp_path):
     from install.release import file_lac
-    src = tmp_path / "nguon"
+    src = tmp_path / "source"
     src.mkdir()
     assert file_lac(src, tmp_path / "chua-co") == []

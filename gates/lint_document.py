@@ -37,7 +37,7 @@ WIKILINK = re.compile(r"\[\[([^\]|]+)\|([^\]]+)\]\]")
 # Nhãn có giải nghĩa dài ngay sau thì THA: "**Chuyển giao theo mốc.** Chuyển giao vận
 # hành bắt đầu từ Mốc 2…" tự nói rõ ai làm gì nên không cần máy nhắc.
 NEN_DONG_TU = (
-    "ghi sổ", "ghi nhận", "ghi", "hạch toán", "xử lý", "chấm điểm", "chấm", "tra cứu", "tra",
+    "ghi sổ", "ghi nhận", "wrote", "hạch toán", "xử lý", "chấm điểm", "chấm", "tra cứu", "tra",
     "gọi", "gửi", "nhận", "cấp", "mở", "đóng", "chuyển giao", "chuyển", "tạo", "dựng", "chốt",
     "quét", "kiểm tra", "kiểm", "tính", "đọc", "viết", "chạy", "bán", "mua", "thu hồi", "thu",
     "trả", "giải ngân", "phân bổ", "phân loại", "phân đoạn", "tách", "gộp", "nạp", "đẩy", "kéo",

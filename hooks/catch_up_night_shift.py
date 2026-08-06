@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from hooks import hook_switch
-from llmops.night_shift import MARKER_FILE, can_chay
+from llmops.night_shift import MARKER_FILE, should_run
 from llmops.config import REPO_ROOT, TRACES_DIR
 
 HOOK_ID = "catch-up-night-shift"
@@ -36,7 +36,7 @@ def main() -> None:
         except (json.JSONDecodeError, OSError):
             marker = None
 
-    if not can_chay(datetime.now(), marker):
+    if not should_run(datetime.now(), marker):
         sys.exit(0)  # hôm nay đã chạy — im lặng, không thêm nhiễu đầu phiên
 
     TRACES_DIR.mkdir(exist_ok=True)

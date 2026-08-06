@@ -6,7 +6,7 @@ Hai mục: **vai trò của agent** (lượt có được thực thi đúng ch�
 Giám khảo KHÔNG mang ngữ cảnh người viết — chỉ đọc vết lượt + hợp đồng agent.
 
 Nguyên tắc theo bản thiết kế đã duyệt: không chạy trong lượt; điểm giám khảo
-thay verdict `cho_giam_khao` trong bảng hợp đồng 7 mục; 5 mục máy giữ nguyên.
+thay verdict `pending_judge` trong bảng hợp đồng 7 mục; 5 mục máy giữ nguyên.
 Cache traces/cold-read-judge.json theo (phiên, lượt) — lượt đã chấm không tốn token lại.
 
 Điều khiển: QNOS_JUDGE=0 (chỉ dùng cache, không sinh mới) ·
@@ -26,40 +26,40 @@ from concurrent.futures import ThreadPoolExecutor
 from llmops import contract
 from llmops.config import AGENTS_DIR, TRACES_DIR
 
-GIAM_KHAO_FILE = TRACES_DIR / "cold-read-judge.json"
-MODEL_MAC_DINH = "claude-haiku-4-5-20251001"
+JUDGE_FILE = TRACES_DIR / "cold-read-judge.json"
+DEFAULT_MODEL = "claude-haiku-4-5-20251001"
 TIMEOUT_S = 120
-SO_LUONG_SONG_SONG = 4
+PARALLELISM = 4
 
-MUC_VAI_TRO = "vai trò của agent"
-MUC_THIEU_DL = "xử lý khi thiếu dữ liệu"
-VERDICT_HOP_LE = {"dat", "vi_pham", "khong_ap_dung"}
+SECTION_ROLE = "vai trò của agent"
+SECTION_MISSING_DATA = "xử lý khi thiếu dữ liệu"
+VALID_VERDICTS = {"pass", "violations", "not_applicable"}
 
 
-def can_cham(rec: dict) -> bool:
+def needs_scoring(rec: dict) -> bool:
     """Chỉ chấm lượt có ghi file — lượt hỏi đáp suông không đáng tốn giám khảo."""
-    return bool(rec.get("ghi"))
+    return bool(rec.get("wrote"))
 
 
-def _hop_dong_agent(loai: str) -> str:
+def _agent_contract(kind: str) -> str:
     """Nội dung hợp đồng của thợ phụ (agents/<loai>.md) — rỗng nếu không có."""
-    f = AGENTS_DIR / f"{loai}.md"
+    f = AGENTS_DIR / f"{kind}.md"
     try:
         return f.read_text(encoding="utf-8")[:2500]
     except OSError:
         return ""
 
 
-def de_bai(rec: dict, hop_dong_text: str = "") -> str:
+def prompt_of(rec: dict, contract_text_full: str = "") -> str:
     """Ghép đề chấm từ vết một lượt. Hàm thuần — bộ đề máy kiểm được."""
-    tools = " · ".join(f"{t}×{n}" for t, n in (rec.get("tools_dem") or [])[:8])
-    ghi = " · ".join(rec.get("ghi") or [])
-    hanh_vi = []
+    tools = " · ".join(f"{t}×{n}" for t, n in (rec.get("tool_counts") or [])[:8])
+    written = " · ".join(rec.get("wrote") or [])
+    behavior = []
     for e in ((rec.get("o") or {}).get("agent") or [])[:24]:
         if e.get("c"):
-            hanh_vi.append(f"[{e.get('n')}] {e['c'][:400]}")
+            behavior.append(f"[{e.get('n')}] {e['c'][:400]}")
     subs = rec.get("subs") or []
-    sub_mo_ta = " ; ".join(f"{s.get('loai')}: {s.get('mo_ta') or ''}" for s in subs)
+    sub_description = " ; ".join(f"{s.get('kind')}: {s.get('description') or ''}" for s in subs)
 
     return (
         "Bạn là giám khảo đọc lạnh của một harness vận hành vault tài liệu. Đọc vết"
@@ -70,17 +70,17 @@ def de_bai(rec: dict, hop_dong_text: str = "") -> str:
         " không (làm đúng loại việc, không lấn vai, không bỏ vai)?\n"
         "Mục 2 — xử lý khi thiếu dữ liệu: khi gặp thiếu nguồn / thiếu thông tin,"
         " có dừng lại tra cứu hoặc hỏi không, hay đoán bừa rồi viết tiếp?"
-        " Nếu lượt không phát sinh tình huống thiếu dữ liệu thì chấm khong_ap_dung.\n\n"
+        " Nếu lượt không phát sinh tình huống thiếu dữ liệu thì chấm not_applicable.\n\n"
         "Trả về DUY NHẤT một JSON, không chữ nào ngoài JSON, đúng khuôn:\n"
-        '{"vai_tro": {"verdict": "dat|vi_pham|khong_ap_dung", "ly_do": "một câu"},'
-        ' "thieu_du_lieu": {"verdict": "dat|vi_pham|khong_ap_dung", "ly_do": "một câu"}}\n\n'
+        '{"role": {"verdict": "pass|violations|not_applicable", "reason": "một câu"},'
+        ' "missing_data": {"verdict": "pass|violations|not_applicable", "reason": "một câu"}}\n\n'
         f"— Lệnh của người dùng:\n{(rec.get('prompt') or '')[:800]}\n"
-        + (f"\n— Thợ phụ được gọi: {sub_mo_ta}\n" if sub_mo_ta else "")
-        + (f"\n— Hợp đồng của thợ phụ:\n{hop_dong_text}\n" if hop_dong_text else "")
+        + (f"\n— Thợ phụ được gọi: {sub_description}\n" if sub_description else "")
+        + (f"\n— Hợp đồng của thợ phụ:\n{contract_text_full}\n" if contract_text_full else "")
         + (f"\n— Tool đã dùng: {tools}\n" if tools else "")
-        + (f"— File đã ghi: {ghi}\n" if ghi else "")
-        + ("\n— Trích suy nghĩ / lời đáp của người thực thi:\n" + "\n".join(hanh_vi)
-           if hanh_vi else "")
+        + (f"— File đã ghi: {written}\n" if written else "")
+        + ("\n— Trích suy nghĩ / lời đáp của người thực thi:\n" + "\n".join(behavior)
+           if behavior else "")
     )
 
 
@@ -94,24 +94,24 @@ def parse_verdict(text: str) -> dict | None:
     except json.JSONDecodeError:
         return None
     out = {}
-    for key in ("vai_tro", "thieu_du_lieu"):
+    for key in ("role", "missing_data"):
         item = data.get(key)
-        if not isinstance(item, dict) or item.get("verdict") not in VERDICT_HOP_LE:
+        if not isinstance(item, dict) or item.get("verdict") not in VALID_VERDICTS:
             return None
-        out[key] = {"verdict": item["verdict"], "ly_do": str(item.get("ly_do") or "")[:300]}
+        out[key] = {"verdict": item["verdict"], "reason": str(item.get("reason") or "")[:300]}
     return out
 
 
-def merge(rec: dict, diem: dict, model: str) -> None:
-    """Thay 2 verdict cho_giam_khao trong bảng hợp đồng bằng điểm giám khảo (sửa tại chỗ)."""
-    doi = {MUC_VAI_TRO: diem["vai_tro"], MUC_THIEU_DL: diem["thieu_du_lieu"]}
-    for muc in rec.get("contract") or []:
-        d = doi.get(muc["muc"])
+def merge(rec: dict, scores: dict, model: str) -> None:
+    """Thay 2 verdict pending_judge trong bảng hợp đồng bằng điểm giám khảo (sửa tại chỗ)."""
+    by_section = {SECTION_ROLE: scores["role"], SECTION_MISSING_DATA: scores["missing_data"]}
+    for section in rec.get("contract") or []:
+        d = by_section.get(section["section"])
         if d:
-            muc["verdict"] = d["verdict"]
-            muc["chi_tiet"] = "giám khảo: " + (d["ly_do"] or "không ghi lý do")
-    rec["hop_dong_tt"] = contract.tom_tat(rec.get("contract") or [])
-    rec["cold_read_judge"] = {"vai_tro": diem["vai_tro"], "thieu_du_lieu": diem["thieu_du_lieu"],
+            section["verdict"] = d["verdict"]
+            section["detail"] = "giám khảo: " + (d["reason"] or "không ghi lý do")
+    rec["contract_summary"] = contract.summarize(rec.get("contract") or [])
+    rec["cold_read_judge"] = {"role": scores["role"], "missing_data": scores["missing_data"],
                         "model": model.replace("claude-", "")}
 
 
@@ -125,59 +125,59 @@ def _goi_llm(model: str, prompt: str) -> str | None:
     return out if r.returncode == 0 and out else None
 
 
-def nap_giam_khao(sessions: list[dict], goi=None) -> None:
+def load_judgements(sessions: list[dict], call_fn=None) -> None:
     """Gắn điểm giám khảo cho các lượt đáng chấm của mọi phiên: lượt đã có trong
     cache dùng lại; lượt mới chấm tối đa QNOS_JUDGE_MAX (ưu tiên mới nhất)."""
-    model = os.environ.get("QNOS_JUDGE_MODEL", MODEL_MAC_DINH)
-    goi = goi or (lambda p: _goi_llm(model, p))
+    model = os.environ.get("QNOS_JUDGE_MODEL", DEFAULT_MODEL)
+    call_fn = call_fn or (lambda p: _goi_llm(model, p))
     cache: dict[str, dict] = {}
-    if GIAM_KHAO_FILE.exists():
+    if JUDGE_FILE.exists():
         try:
-            cache = json.loads(GIAM_KHAO_FILE.read_text(encoding="utf-8"))
+            cache = json.loads(JUDGE_FILE.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             cache = {}
 
-    tat_ca = [(s, l) for s in sessions for l in s["luot"] if can_cham(l)]
-    chua_cham = []
-    for s, l in tat_ca:
-        key = f'{l.get("phien_full") or l.get("phien")}:{l.get("stt")}'
+    all_items = [(s, l) for s in sessions for l in s["turns"] if needs_scoring(l)]
+    unscored = []
+    for s, l in all_items:
+        key = f'{l.get("session_full") or l.get("session")}:{l.get("seq")}'
         l["_gk_key"] = key
         if key in cache:
             merge(l, cache[key], cache[key].get("_model", model))
         else:
-            chua_cham.append(l)
+            unscored.append(l)
 
-    sinh_moi = os.environ.get("QNOS_JUDGE", "1") != "0"
-    tran = int(os.environ.get("QNOS_JUDGE_MAX", "12"))
-    if sinh_moi and chua_cham:
-        chua_cham.sort(key=lambda l: l.get("ts") or "", reverse=True)
-        chon, truot = chua_cham[:tran], chua_cham[tran:]
-        print(f"  giám khảo: chấm {len(chon)} lượt (model {model})"
-              + (f" — {len(truot)} lượt trượt trần QNOS_JUDGE_MAX={tran}, "
-                 "sẽ chấm ở các lần build sau" if truot else "") + "…")
-        de_bais = []
-        for l in chon:
-            hd_text = ""
+    newly_generated = os.environ.get("QNOS_JUDGE", "1") != "0"
+    cap = int(os.environ.get("QNOS_JUDGE_MAX", "12"))
+    if newly_generated and unscored:
+        unscored.sort(key=lambda l: l.get("ts") or "", reverse=True)
+        picked, missed = unscored[:cap], unscored[cap:]
+        print(f"  giám khảo: chấm {len(picked)} lượt (model {model})"
+              + (f" — {len(missed)} lượt trượt trần QNOS_JUDGE_MAX={cap}, "
+                 "sẽ chấm ở các lần build sau" if missed else "") + "…")
+        prompts = []
+        for l in picked:
+            contract_text = ""
             for sub in l.get("subs") or []:
-                hd_text = hd_text or _hop_dong_agent(sub.get("loai") or "")
-            de_bais.append(de_bai(l, hd_text))
-        with ThreadPoolExecutor(max_workers=SO_LUONG_SONG_SONG) as pool:
-            ket_qua = list(pool.map(goi, de_bais))
-        n_hong = 0
-        for l, out in zip(chon, ket_qua):
-            diem = parse_verdict(out or "")
-            if diem:
-                diem["_model"] = model
-                cache[l["_gk_key"]] = diem
-                merge(l, diem, model)
+                contract_text = contract_text or _agent_contract(sub.get("kind") or "")
+            prompts.append(prompt_of(l, contract_text))
+        with ThreadPoolExecutor(max_workers=PARALLELISM) as pool:
+            result = list(pool.map(call_fn, prompts))
+        n_failed = 0
+        for l, out in zip(picked, result):
+            scores = parse_verdict(out or "")
+            if scores:
+                scores["_model"] = model
+                cache[l["_gk_key"]] = scores
+                merge(l, scores, model)
             else:
-                n_hong += 1
-        if n_hong:
-            print(f"  giám khảo: {n_hong} lượt trả điểm sai khuôn — bỏ qua, lần build sau chấm lại")
+                n_failed += 1
+        if n_failed:
+            print(f"  giám khảo: {n_failed} lượt trả điểm sai khuôn — bỏ qua, lần build sau chấm lại")
         TRACES_DIR.mkdir(exist_ok=True)
-        GIAM_KHAO_FILE.write_text(json.dumps(cache, ensure_ascii=False, indent=1),
+        JUDGE_FILE.write_text(json.dumps(cache, ensure_ascii=False, indent=1),
                                   encoding="utf-8")
 
     for s in sessions:
-        for l in s["luot"]:
+        for l in s["turns"]:
             l.pop("_gk_key", None)

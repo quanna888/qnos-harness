@@ -7,23 +7,23 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops.wikilink_adjacency import (_la_ung_vien, chi_muc_ten, co_objective, dao_chieu,
-                            giai_dich, loc_mo_coi, loc_co_lap,
+from llmops.wikilink_adjacency import (_is_candidate, index_names, co_objective, reverse_map,
+                            gloss, filter_orphans, filter_isolated,
                             tim_dataview_folder)
 
 
 # --------------------------------------------- ai được xét làm ứng viên mồ côi
 
 def test_ung_vien_chi_gom_file_C_ngoai_vung_mien():
-    assert _la_ung_vien("/QN OS/02 Chess Moves (Long-Term Planning)/(C) A.md") is True
+    assert _is_candidate("/QN OS/02 Chess Moves (Long-Term Planning)/(C) A.md") is True
     # không mang tiền tố (C)
-    assert _la_ung_vien("/QN OS/02 Chess Moves (Long-Term Planning)/README.md") is False
+    assert _is_candidate("/QN OS/02 Chess Moves (Long-Term Planning)/README.md") is False
 
 
 def test_ung_vien_bo_bay_vung_dung_rieng_la_dung_vai():
     """Bảy vùng miễn, mỗi vùng một lý do: ghi chép theo thời gian · vùng máy ·
     khuôn chờ duplicate · log lặp · hộp thư đến · bản đã gửi · nội dung gác lại."""
-    for duong in [
+    for fpath in [
         "/QN OS/00 Notes/(C) A.md",
         "/QN OS/.claude/skills/x/(C) A.md",
         "/QN OS/03 Projects/(PROJECT TEMPLATE)/(C) A.md",
@@ -32,39 +32,39 @@ def test_ung_vien_bo_bay_vung_dung_rieng_la_dung_vai():
         "/QN OS/02 Chess Moves (Long-Term Planning)/Report/(C) A.md",
         "/QN OS/07 EA Artifacts/_Để sau (chi tiết triển khai)/(C) A.md",
     ]:
-        assert _la_ung_vien(duong) is False, duong
+        assert _is_candidate(fpath) is False, fpath
 
 
 # ------------------------------------------------- chỉ mục tên và giải đích
 
 def test_chi_muc_ten_gom_theo_ten_goc():
-    chi_muc = chi_muc_ten(["a/Ghi chú.md", "b/Ghi chú.md", "c/Khác.md"])
-    assert chi_muc["Ghi chú"] == ["a/Ghi chú.md", "b/Ghi chú.md"]
-    assert chi_muc["Khác"] == ["c/Khác.md"]
+    index = index_names(["a/Ghi chú.md", "b/Ghi chú.md", "c/Khác.md"])
+    assert index["Ghi chú"] == ["a/Ghi chú.md", "b/Ghi chú.md"]
+    assert index["Khác"] == ["c/Khác.md"]
 
 
 def test_giai_dich_bo_duong_dan_va_duoi_md():
-    chi_muc = chi_muc_ten(["03 Projects/(C) Ticket — X.md"])
-    assert giai_dich("(C) Ticket — X", chi_muc) == "03 Projects/(C) Ticket — X.md"
-    assert giai_dich("03 Projects/(C) Ticket — X.md", chi_muc) == "03 Projects/(C) Ticket — X.md"
+    index = index_names(["03 Projects/(C) Ticket — X.md"])
+    assert gloss("(C) Ticket — X", index) == "03 Projects/(C) Ticket — X.md"
+    assert gloss("03 Projects/(C) Ticket — X.md", index) == "03 Projects/(C) Ticket — X.md"
 
 
 def test_giai_dich_khong_thay_tra_none():
-    assert giai_dich("File không có", chi_muc_ten(["a/B.md"])) is None
+    assert gloss("File không có", index_names(["a/B.md"])) is None
 
 
 # --------------------------------------------------------- đảo chiều liên kết
 
 def test_dao_chieu_sinh_lien_ket_di_vao():
-    di_ra = {"a.md": ["b.md", "c.md"], "b.md": ["c.md"]}
-    di_vao = dao_chieu(di_ra)
-    assert di_vao["c.md"] == ["a.md", "b.md"]
-    assert di_vao["b.md"] == ["a.md"]
-    assert "a.md" not in di_vao
+    outgoing = {"a.md": ["b.md", "c.md"], "b.md": ["c.md"]}
+    incoming = reverse_map(outgoing)
+    assert incoming["c.md"] == ["a.md", "b.md"]
+    assert incoming["b.md"] == ["a.md"]
+    assert "a.md" not in incoming
 
 
 def test_dao_chieu_khong_dem_tu_tro_chinh_minh():
-    assert dao_chieu({"a.md": ["a.md"]}) == {}
+    assert reverse_map({"a.md": ["a.md"]}) == {}
 
 
 # ------------------------------------------------ mục lục Dataview trỏ thư mục
@@ -83,14 +83,14 @@ def test_tim_dataview_folder_bo_qua_from_ngoai_khoi_dataview():
 # --------------------------------------------------------------- hai máy dò
 
 def test_loc_mo_coi_bo_file_co_lien_ket_di_vao():
-    ung_vien = ["x/(C) A.md", "x/(C) B.md"]
-    di_vao = {"x/(C) A.md": ["y/nguon.md"]}
-    assert loc_mo_coi(ung_vien, di_vao, []) == ["x/(C) B.md"]
+    candidates = ["x/(C) A.md", "x/(C) B.md"]
+    incoming = {"x/(C) A.md": ["y/nguon.md"]}
+    assert filter_orphans(candidates, incoming, []) == ["x/(C) B.md"]
 
 
 def test_loc_mo_coi_mien_file_nam_truc_tiep_trong_thu_muc_co_muc_luc():
-    ung_vien = ["QN OS/03 Projects/P/(C) Ticket — A.md"]
-    assert loc_mo_coi(ung_vien, {}, ["QN OS/03 Projects/P"]) == []
+    candidates = ["QN OS/03 Projects/P/(C) Ticket — A.md"]
+    assert filter_orphans(candidates, {}, ["QN OS/03 Projects/P"]) == []
 
 
 def test_loc_mo_coi_khong_mien_file_o_thu_muc_con():
@@ -99,20 +99,20 @@ def test_loc_mo_coi_khong_mien_file_o_thu_muc_con():
     Truy vấn Dataview thường có mệnh đề WHERE lọc hẹp (ví dụ Projects Index chỉ
     chọn file README), nên coi cả cây là «đã được liệt kê» sẽ che mất mồ côi thật.
     """
-    ung_vien = ["QN OS/03 Projects/P/06 Iteration Logs/(C) log.md"]
-    assert loc_mo_coi(ung_vien, {}, ["QN OS/03 Projects"]) == ung_vien
+    candidates = ["QN OS/03 Projects/P/06 Iteration Logs/(C) log.md"]
+    assert filter_orphans(candidates, {}, ["QN OS/03 Projects"]) == candidates
 
 
 def test_loc_co_lap_can_ca_hai_chieu_rong():
-    ung_vien = ["a.md", "b.md", "c.md"]
-    di_ra = {"b.md": ["z.md"]}
-    di_vao = {"c.md": ["z.md"]}
-    co_muc_tieu = {"a.md", "b.md", "c.md"}
-    assert loc_co_lap(ung_vien, di_ra, di_vao, co_muc_tieu) == ["a.md"]
+    candidates = ["a.md", "b.md", "c.md"]
+    outgoing = {"b.md": ["z.md"]}
+    incoming = {"c.md": ["z.md"]}
+    has_objective = {"a.md", "b.md", "c.md"}
+    assert filter_isolated(candidates, outgoing, incoming, has_objective) == ["a.md"]
 
 
 def test_loc_co_lap_bo_qua_file_khong_khai_muc_tieu():
-    assert loc_co_lap(["a.md"], {}, {}, set()) == []
+    assert filter_isolated(["a.md"], {}, {}, set()) == []
 
 
 def test_co_objective_doc_frontmatter():

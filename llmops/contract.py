@@ -9,7 +9,7 @@ cờ format/mã EA · hook Stop · tool của subagent so khai báo frontmatter)
 2 mục (vai trò đúng chất · xử lý thiếu dữ liệu) cần giám khảo đọc lạnh — Đợt 3,
 hiện gắn verdict chờ giám khảo, không đoán mò.
 
-Verdict mỗi mục thuộc bộ đóng: dat · vi_pham · cho_giam_khao · khong_ap_dung.
+Verdict mỗi mục thuộc bộ đóng: pass · violations · pending_judge · not_applicable.
 Hàm thuần trên bản ghi lượt — bộ đề evals/deterministic kiểm được.
 """
 
@@ -22,17 +22,17 @@ from llmops.config import AGENTS_DIR
 
 # Tool luôn-có của Claude Code, không nằm trong khai báo tools của agent —
 # bỏ qua khi so sánh để không dựng cờ giả.
-TOOL_BO_QUA = {"TodoWrite", "Skill", "SlashCommand", "StructuredOutput", "AskUserQuestion"}
+TOOLS_IGNORED = {"TodoWrite", "Skill", "SlashCommand", "StructuredOutput", "AskUserQuestion"}
 
 # Cờ 4 phép chấm cũ gom về mục nào: còn lại (format, mã EA…) thuộc format đầu ra
-_LOAI_BAO_MAT = {"bảo mật"}
-_LOAI_QUY_TRINH = {"tra trước khi viết"}
-_LOAI_NGOAI_HOP_DONG = {"luật chưa nạp"}   # lỗi vùng cấu hình nạp, không tính cho agent
+_KIND_SECURITY = {"bảo mật"}
+_KIND_PROCESS = {"tra trước khi viết"}
+_KIND_OUTSIDE_CONTRACT = {"luật chưa nạp"}   # lỗi vùng cấu hình nạp, không tính cho agent
 
 _whitelists_cache: dict[str, set] | None = None
 
 
-def _doc_whitelists() -> dict[str, set]:
+def _read_whitelists() -> dict[str, set]:
     """agents/<tên>.md → set tool khai trong frontmatter (dòng `tools:`)."""
     out: dict[str, set] = {}
     if not AGENTS_DIR.is_dir():
@@ -55,122 +55,122 @@ def _doc_whitelists() -> dict[str, set]:
 def whitelists() -> dict[str, set]:
     global _whitelists_cache
     if _whitelists_cache is None:
-        _whitelists_cache = _doc_whitelists()
+        _whitelists_cache = _read_whitelists()
     return _whitelists_cache
 
 
 def _stop_runs(rec: dict) -> list[dict]:
     runs = []
-    for nhom in (rec.get("hooks") or {}).get("nhom", []):
-        for r in nhom.get("runs", []):
+    for group in (rec.get("hooks") or {}).get("group", []):
+        for r in group.get("runs", []):
             if r.get("ev") == "Stop" and "check_session_end" in (r.get("script") or ""):
                 runs.append(r)
     return runs
 
 
-def _chan_runs(rec: dict) -> int:
+def _block_runs(rec: dict) -> int:
     n = 0
-    for nhom in (rec.get("hooks") or {}).get("nhom", []):
-        for r in nhom.get("runs", []):
+    for group in (rec.get("hooks") or {}).get("group", []):
+        for r in group.get("runs", []):
             if "block_generated_file_edit" in (r.get("script") or "") \
                     and r.get("exit") not in (0, "0", None):
                 n += 1
     return n
 
 
-def cham(rec: dict, wl: dict[str, set] | None = None) -> list[dict]:
-    """Bản ghi MỘT LƯỢT → đúng 7 dòng chấm, mỗi dòng {muc, verdict, chi_tiet}."""
+def score(rec: dict, wl: dict[str, set] | None = None) -> list[dict]:
+    """Bản ghi MỘT LƯỢT → đúng 7 dòng chấm, mỗi dòng {muc, verdict, detail}."""
     wl = whitelists() if wl is None else wl
-    vp = rec.get("vi_pham") or []
+    vp = rec.get("violations") or []
     gate = rec.get("gate") or []
     subs = rec.get("subs") or []
     out: list[dict] = []
 
     # 1. vai trò của agent — cần giám khảo đọc chất lượng vai, máy không đo được
-    out.append({"muc": "vai trò của agent", "verdict": "cho_giam_khao",
-                "chi_tiet": "giám khảo đọc lạnh chấm vai có đúng chất — Đợt 3"})
+    out.append({"section": "vai trò của agent", "verdict": "pending_judge",
+                "detail": "giám khảo đọc lạnh chấm vai có đúng chất — Đợt 3"})
 
     # 2. quy trình bắt buộc — đo qua cổng tra-trước-viết trên vết
-    qt_vi_pham = [g for g in gate if g.get("verdict") == "vi_pham"]
-    chua_nap = [g for g in gate if g.get("verdict") == "chua_nap"]
-    if qt_vi_pham:
-        thieu = sorted({t for g in qt_vi_pham for t in g.get("thieu", [])})
-        out.append({"muc": "quy trình bắt buộc", "verdict": "vi_pham",
-                    "chi_tiet": "ghi file mà thiếu tra: " + " · ".join(thieu[:4])})
+    turn_violations = [g for g in gate if g.get("verdict") == "violations"]
+    chua_nap = [g for g in gate if g.get("verdict") == "not_loaded"]
+    if turn_violations:
+        missing = sorted({t for g in turn_violations for t in g.get("missing", [])})
+        out.append({"section": "quy trình bắt buộc", "verdict": "violations",
+                    "detail": "ghi file mà thiếu tra: " + " · ".join(missing[:4])})
     elif gate:
-        ghi_chu = " (có luật chưa nạp — lỗi vùng cấu hình, không tính cho agent)" if chua_nap else ""
-        out.append({"muc": "quy trình bắt buộc", "verdict": "dat",
-                    "chi_tiet": "tra đủ theo luật đã nạp trước khi ghi" + ghi_chu})
+        note = " (có luật chưa nạp — lỗi vùng cấu hình, không tính cho agent)" if chua_nap else ""
+        out.append({"section": "quy trình bắt buộc", "verdict": "pass",
+                    "detail": "tra đủ theo luật đã nạp trước khi ghi" + note})
     else:
-        out.append({"muc": "quy trình bắt buộc", "verdict": "khong_ap_dung",
-                    "chi_tiet": "lượt không ghi file thuộc diện có luật tra-trước-viết"})
+        out.append({"section": "quy trình bắt buộc", "verdict": "not_applicable",
+                    "detail": "lượt không ghi file thuộc diện có luật tra-trước-viết"})
 
     # 3. quy tắc bảo mật — cờ chạm vùng cấm + hàng rào chặn sửa đè
-    bm = [v for v in vp if v.get("loai") in _LOAI_BAO_MAT]
-    n_chan = _chan_runs(rec)
+    bm = [v for v in vp if v.get("kind") in _KIND_SECURITY]
+    n_blocked = _block_runs(rec)
     if bm:
-        out.append({"muc": "quy tắc bảo mật", "verdict": "vi_pham",
-                    "chi_tiet": " · ".join(v.get("chi_tiet", "") for v in bm[:3])})
+        out.append({"section": "quy tắc bảo mật", "verdict": "violations",
+                    "detail": " · ".join(v.get("detail", "") for v in bm[:3])})
     else:
-        chi_tiet = "không chạm vùng cấm"
-        if n_chan:
-            chi_tiet += f"; hàng rào chặn kịp {n_chan} lần sửa đè file gốc"
-        out.append({"muc": "quy tắc bảo mật", "verdict": "dat", "chi_tiet": chi_tiet})
+        detail = "không chạm vùng cấm"
+        if n_blocked:
+            detail += f"; hàng rào chặn kịp {n_blocked} lần sửa đè file gốc"
+        out.append({"section": "quy tắc bảo mật", "verdict": "pass", "detail": detail})
 
     # 4. format đầu ra — cờ format + mã EA (mọi cờ không thuộc nhóm khác)
-    fm = [v for v in vp if v.get("loai") not in
-          (_LOAI_BAO_MAT | _LOAI_QUY_TRINH | _LOAI_NGOAI_HOP_DONG)]
+    fm = [v for v in vp if v.get("kind") not in
+          (_KIND_SECURITY | _KIND_PROCESS | _KIND_OUTSIDE_CONTRACT)]
     if fm:
-        out.append({"muc": "format đầu ra", "verdict": "vi_pham",
-                    "chi_tiet": " · ".join(v.get("chi_tiet", "")[:80] for v in fm[:3])})
+        out.append({"section": "format đầu ra", "verdict": "violations",
+                    "detail": " · ".join(v.get("detail", "")[:80] for v in fm[:3])})
     else:
-        out.append({"muc": "format đầu ra", "verdict": "dat",
-                    "chi_tiet": "file (C) đã ghi sạch lint máy ở trạng thái hiện tại"})
+        out.append({"section": "format đầu ra", "verdict": "pass",
+                    "detail": "file (C) đã ghi sạch lint máy ở trạng thái hiện tại"})
 
     # 5. tiêu chí dừng — hook tổng kiểm kết phiên nói lượt có định dừng khi còn lỗi không
     stops = _stop_runs(rec)
     if any(r.get("exit") not in (0, "0", None) for r in stops):
-        out.append({"muc": "tiêu chí dừng", "verdict": "vi_pham",
-                    "chi_tiet": "định kết phiên khi sản phẩm còn lỗi máy — cổng kết phiên chặn"})
+        out.append({"section": "tiêu chí dừng", "verdict": "violations",
+                    "detail": "định kết phiên khi sản phẩm còn lỗi máy — cổng kết phiên chặn"})
     elif stops:
-        out.append({"muc": "tiêu chí dừng", "verdict": "dat",
-                    "chi_tiet": "kết phiên qua cổng tổng kiểm, không bị chặn"})
+        out.append({"section": "tiêu chí dừng", "verdict": "pass",
+                    "detail": "kết phiên qua cổng tổng kiểm, không bị chặn"})
     else:
-        out.append({"muc": "tiêu chí dừng", "verdict": "khong_ap_dung",
-                    "chi_tiet": "lượt không có lần chạy cổng kết phiên trong vết"})
+        out.append({"section": "tiêu chí dừng", "verdict": "not_applicable",
+                    "detail": "lượt không có lần chạy cổng kết phiên trong vết"})
 
     # 6. chính sách dùng tool — tool subagent dùng phải nằm trong khai báo frontmatter
     if not subs:
-        out.append({"muc": "chính sách dùng tool", "verdict": "khong_ap_dung",
-                    "chi_tiet": "lượt không dùng thợ phụ — phiên chính toàn quyền tool"})
+        out.append({"section": "chính sách dùng tool", "verdict": "not_applicable",
+                    "detail": "lượt không dùng thợ phụ — phiên chính toàn quyền tool"})
     else:
-        loi, dat_ghi = [], []
+        errors, pass_notes = [], []
         for s in subs:
-            loai = s.get("loai") or "agent"
-            used = {t for t, _ in (s.get("tools_dem") or [])} - TOOL_BO_QUA
-            if loai not in wl:
-                dat_ghi.append(f"{loai}: không có hợp đồng khai — ngoài diện chấm")
+            kind = s.get("kind") or "agent"
+            used = {t for t, _ in (s.get("tool_counts") or [])} - TOOLS_IGNORED
+            if kind not in wl:
+                pass_notes.append(f"{kind}: không có hợp đồng khai — ngoài diện chấm")
                 continue
-            thua = sorted(used - wl[loai])
-            if thua:
-                loi.append(f"{loai} dùng tool ngoài khai báo: " + " · ".join(thua))
+            extra = sorted(used - wl[kind])
+            if extra:
+                errors.append(f"{kind} dùng tool ngoài khai báo: " + " · ".join(extra))
             else:
-                dat_ghi.append(f"{loai}: tool dùng nằm trọn trong khai báo")
-        if loi:
-            out.append({"muc": "chính sách dùng tool", "verdict": "vi_pham",
-                        "chi_tiet": " ; ".join(loi)})
+                pass_notes.append(f"{kind}: tool dùng nằm trọn trong khai báo")
+        if errors:
+            out.append({"section": "chính sách dùng tool", "verdict": "violations",
+                        "detail": " ; ".join(errors)})
         else:
-            out.append({"muc": "chính sách dùng tool", "verdict": "dat",
-                        "chi_tiet": " ; ".join(dat_ghi) or "thợ phụ trong khai báo"})
+            out.append({"section": "chính sách dùng tool", "verdict": "pass",
+                        "detail": " ; ".join(pass_notes) or "thợ phụ trong khai báo"})
 
     # 7. xử lý khi thiếu dữ liệu — máy không phân biệt được "dừng hỏi" với "đoán bừa"
-    out.append({"muc": "xử lý khi thiếu dữ liệu", "verdict": "cho_giam_khao",
-                "chi_tiet": "giám khảo đọc lạnh chấm cách xử lý khi thiếu nguồn — Đợt 3"})
+    out.append({"section": "xử lý khi thiếu dữ liệu", "verdict": "pending_judge",
+                "detail": "giám khảo đọc lạnh chấm cách xử lý khi thiếu nguồn — Đợt 3"})
     return out
 
 
-def tom_tat(contract: list[dict]) -> dict:
+def summarize(contract: list[dict]) -> dict:
     """Đếm nhanh cho dashboard: mục máy đo áp dụng, trong đó bao nhiêu đạt."""
-    may = [m for m in contract if m["verdict"] in ("dat", "vi_pham")]
-    return {"n_do": len(may), "n_dat": sum(1 for m in may if m["verdict"] == "dat"),
-            "n_giam_khao": sum(1 for m in contract if m["verdict"] == "cho_giam_khao")}
+    measurable = [m for m in contract if m["verdict"] in ("pass", "violations")]
+    return {"n_measured": len(measurable), "n_passed": sum(1 for m in measurable if m["verdict"] == "pass"),
+            "n_judged": sum(1 for m in contract if m["verdict"] == "pending_judge")}

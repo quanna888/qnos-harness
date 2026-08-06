@@ -8,17 +8,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops.distill_transcript import (TIN_CAY_TRANSCRIPT, bien_instinct, boc_json,
-                                     chon_phien_can_xu_ly, de_bai_chung, de_bai_loc)
+from llmops.distill_transcript import (CONFIDENCE_TRANSCRIPT, instinct_variant, extract_json,
+                                     pick_sessions_to_process, prompt_for_distill, prompt_for_filter)
 
 NOW = datetime(2026, 8, 2, 2, 30)
 
 PHIEN = {
-    "phien_full": "abc-123", "phien": "abc12345",
-    "luot": [
-        {"stt": 1, "prompt": "sửa artifact D thêm hệ mới", "ghi": ["(C) D.md"],
-         "vi_pham": [{"loai": "tra trước khi viết", "chi_tiet": "thiếu tra D"}]},
-        {"stt": 2, "prompt": "chạy lint lại", "ghi": [], "vi_pham": []},
+    "session_full": "abc-123", "session": "abc12345",
+    "turns": [
+        {"seq": 1, "prompt": "sửa artifact D thêm hệ mới", "wrote": ["(C) D.md"],
+         "violations": [{"kind": "tra trước khi viết", "detail": "thiếu tra D"}]},
+        {"seq": 2, "prompt": "chạy lint lại", "wrote": [], "violations": []},
     ],
 }
 
@@ -26,34 +26,34 @@ PHIEN = {
 # ---------------------------------------------------------------- bóc JSON
 
 def test_boc_json_tran():
-    assert boc_json('{"dang_gia": true}') == {"dang_gia": True}
+    assert extract_json('{"worthwhile": true}') == {"worthwhile": True}
 
 
 def test_boc_json_trong_fence_va_van_ban_thua():
-    out = 'Đây là kết quả:\n```json\n{"bai_hoc": [{"noi_dung": "x", "vet": "y"}]}\n```\nxong'
-    assert boc_json(out) == {"bai_hoc": [{"noi_dung": "x", "vet": "y"}]}
+    out = 'Đây là kết quả:\n```json\n{"lesson": [{"content": "x", "trace": "y"}]}\n```\nxong'
+    assert extract_json(out) == {"lesson": [{"content": "x", "trace": "y"}]}
 
 
 def test_boc_json_hong_tra_none():
-    assert boc_json("không phải json") is None
+    assert extract_json("không phải json") is None
 
 
 # ------------------------------------------------------------ biến instinct
 
 def test_bien_instinct_du_truong_va_nguon_goc_tra_nguoc_duoc():
-    ra = bien_instinct([{"noi_dung": "Trước khi sửa artifact D phải tra danh mục hệ",
-                         "vet": "lượt 1 thiếu tra D"}], "abc12345", NOW)
+    ra = instinct_variant([{"content": "Trước khi sửa artifact D phải tra danh mục hệ",
+                         "trace": "lượt 1 thiếu tra D"}], "abc12345", NOW)
     assert len(ra) == 1
     i = ra[0]
-    assert i["nguon"] == "transcript"
-    assert i["tin_cay"] == TIN_CAY_TRANSCRIPT
-    assert i["trang_thai"] == "song"
-    assert "abc12345" in i["vet"] and "2026-08-02" in i["vet"]
+    assert i["source"] == "transcript"
+    assert i["confidence"] == CONFIDENCE_TRANSCRIPT
+    assert i["status"] == "alive"
+    assert "abc12345" in i["trace"] and "2026-08-02" in i["trace"]
     assert len(i["id"]) == 8
 
 
 def test_bien_instinct_bo_bai_hoc_rong_hoac_qua_ngan():
-    ra = bien_instinct([{"noi_dung": "ngắn", "vet": "x"}, {"noi_dung": "", "vet": "y"}],
+    ra = instinct_variant([{"content": "ngắn", "trace": "x"}, {"content": "", "trace": "y"}],
                        "abc12345", NOW)
     assert ra == []
 
@@ -61,28 +61,28 @@ def test_bien_instinct_bo_bai_hoc_rong_hoac_qua_ngan():
 # ----------------------------------------------------- chọn phiên + trần
 
 def test_chon_phien_bo_phien_da_xu_ly_du_luot():
-    cache = {"abc-123": {"n": 2, "dang_gia": False}}
-    assert chon_phien_can_xu_ly([PHIEN], cache, tran=5) == []
+    cache = {"abc-123": {"n": 2, "worthwhile": False}}
+    assert pick_sessions_to_process([PHIEN], cache, cap=5) == []
 
 
 def test_chon_phien_lay_lai_khi_co_luot_moi():
-    cache = {"abc-123": {"n": 1, "dang_gia": False}}
-    assert chon_phien_can_xu_ly([PHIEN], cache, tran=5) == [PHIEN]
+    cache = {"abc-123": {"n": 1, "worthwhile": False}}
+    assert pick_sessions_to_process([PHIEN], cache, cap=5) == [PHIEN]
 
 
 def test_chon_phien_ton_trong_tran():
     nhieu = [dict(PHIEN, phien_full=f"p-{i}") for i in range(9)]
-    assert len(chon_phien_can_xu_ly(nhieu, {}, tran=3)) == 3
+    assert len(pick_sessions_to_process(nhieu, {}, cap=3)) == 3
 
 
 # ---------------------------------------------------------------- đề bài
 
 def test_de_bai_loc_ngan_va_co_prompt():
-    db = de_bai_loc(PHIEN)
-    assert "sửa artifact D" in db and "dang_gia" in db
+    db = prompt_for_filter(PHIEN)
+    assert "sửa artifact D" in db and "worthwhile" in db
     assert len(db) < 4000
 
 
-def test_de_bai_chung_giau_hon_co_vi_pham():
-    db = de_bai_chung(PHIEN)
-    assert "sửa artifact D" in db and "tra trước khi viết" in db and "bai_hoc" in db
+def test_de_bai_chung_giau_hon_co_violations():
+    db = prompt_for_distill(PHIEN)
+    assert "sửa artifact D" in db and "tra trước khi viết" in db and "lesson" in db

@@ -10,8 +10,8 @@ Khuôn một ca — frontmatter 3 trường bắt buộc:
 ```markdown
 ---
 id: ten-ca-kebab-case
-nguon_vet: "lỗi bắt ở đâu (phiên, lượt, hoặc ca nghiệm thu nào)"
-phep_kiem: "evals/deterministic/<file>.py::<tên hàm test>"
+trace_source: "lỗi bắt ở đâu (phiên, lượt, hoặc ca nghiệm thu nào)"
+checks: "evals/deterministic/<file>.py::<tên hàm test>"
 ---
 # Tên ca
 **Lỗi thật:** chuyện gì đã xảy ra.
@@ -19,4 +19,4 @@ phep_kiem: "evals/deterministic/<file>.py::<tên hàm test>"
 ```
 
 Bộ đề máy có ca `test_dataset.py` soát MỌI file ở đây: frontmatter đủ 3 trường
-và `phep_kiem` trỏ tới hàm test đang tồn tại — ca hồi quy chết là bộ đề đỏ.
+và `checks` trỏ tới hàm test đang tồn tại — ca hồi quy chết là bộ đề đỏ.

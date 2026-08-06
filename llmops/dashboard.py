@@ -21,8 +21,8 @@ import html
 import json
 
 from llmops.config import DASHBOARD_DIR, DASHBOARD_FILE, TRACE_FILE
-from llmops.cold_read_judge import nap_giam_khao
-from llmops.session_recap import nap_recap
+from llmops.cold_read_judge import load_judgements
+from llmops.session_recap import load_recaps
 
 CSS = """
 :root{
@@ -133,12 +133,12 @@ svg{width:1300px;height:900px;display:block}
 .tag{font-size:10px;padding:0 5px;border-radius:3px;background:var(--good-soft);color:var(--good)}
 .tag.b{background:var(--bad-soft);color:var(--bad)}
 .tag.w{background:var(--warn-soft);color:var(--warn)}
-.tag.nghi{background:var(--hero-soft);color:var(--hero)}
+.tag.idle{background:var(--hero-soft);color:var(--hero)}
 .li.recap{border-left:3px solid var(--accent);background:var(--accent-soft)}
 .li.recap .c{color:var(--ink)}
-.li.nghi{border-left:3px solid var(--hero)}
+.li.idle{border-left:3px solid var(--hero)}
 .li.noi{border-left:3px solid var(--good)}
-.li.loi{border-color:var(--bad);background:var(--bad-soft)}
+.li.errors{border-color:var(--bad);background:var(--bad-soft)}
 .hgrp{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);
   border-radius:6px;padding:7px 9px;margin-bottom:6px;cursor:pointer;color:var(--ink);font-size:12px}
 .hgrp:hover{border-color:var(--accent)}
@@ -148,7 +148,7 @@ svg{width:1300px;height:900px;display:block}
 .runs{margin:2px 0 10px;padding-left:10px;border-left:2px solid var(--line2)}
 .run{font-size:11px;color:var(--ink2);padding:3px 6px;border-bottom:1px dotted var(--line)}
 .run b{color:var(--ink3);font-weight:600}
-.run.loi{color:var(--bad)}
+.run.errors{color:var(--bad)}
 .diff{font-family:var(--mono);font-size:10.5px;margin-top:4px}
 .diff .a{color:var(--good)}.diff .r{color:var(--bad)}
 .empty{color:var(--ink3);font-style:italic;font-size:12px}
@@ -297,7 +297,7 @@ SVG = """<svg viewBox="0 0 1300 900" xmlns="http://www.w3.org/2000/svg">
 </svg>"""
 
 # Định nghĩa từng ô — hiện ở panel phải khi bấm "ⓘ định nghĩa"
-DINH_NGHIA = [
+DEFINITIONS = [
     ("Harness — máy Giám đốc", [
         ("gateway", "Gateway Interface", "Cửa vào của lượt: chạy qua app nào, phiên bản nào, chế độ quyền nào.", "entrypoint · version · permissionMode"),
         ("um", "User message", "Nguyên văn câu Giám đốc gõ ra lệnh cho lượt.", "dòng user thật trong transcript"),
@@ -322,7 +322,7 @@ DINH_NGHIA = [
         ("trace", "Trace", "Lượt đã được gom thành vết.", "traces/turn-traces.jsonl"),
         ("det", "Deterministic", "Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong, không cần nạp gì vào lượt (thanh tra đến sau). 4 phép: bảo mật · format · tra trước khi viết · mã EA; riêng phép tra-trước-viết đối chiếu với luật ĐÃ NẠP đọc từ ô System prompt. Cộng máy chấm hợp đồng agent 7 mục: 5 mục đo từ vết (quy trình · bảo mật · format · tiêu chí dừng · chính sách tool), 2 mục chờ giám khảo (vai trò · xử lý thiếu dữ liệu).", "llmops/turn_checks.py + llmops/contract.py — chạy lúc make dashboard"),
         ("judge", "LLM-as-judge", "Giám khảo đọc lạnh — lần gọi model riêng không mang ngữ cảnh người viết, chấm 2 mục hợp đồng máy không đo được (vai trò đúng chất · xử lý thiếu dữ liệu); điểm thay verdict chờ-giám-khảo trong bảng hợp đồng 7 mục. Chạy offline lúc build, cache theo lượt, chỉ chấm lượt có ghi file.", "llmops/cold_read_judge.py — claude -p, cache traces/cold-read-judge.json"),
-        ("obs", "Observe & Diagnose", "Tổng hợp cờ của lượt thành chẩn đoán khoanh vùng.", "suy ra từ vi_pham"),
+        ("obs", "Observe & Diagnose", "Tổng hợp cờ của lượt thành chẩn đoán khoanh vùng.", "suy ra từ violations"),
         ("release", "Gate · Release", "Cổng release bộ luật/skill — chưa lắp (Đợt 3).", "—"),
     ]),
 ]
@@ -337,16 +337,16 @@ function k(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1000?Math.round(n/1000)+'k
 function setT(id,v){const e=document.getElementById(id); if(e) e.textContent=v;}
 function cur(){
   const s=S[sel.s]; if(!s||sel.l==null) return null;
-  const l=s.luot[sel.l];
+  const l=s.turns[sel.l];
   return sel.sub==null ? l : (l.subs[sel.sub]||null);
 }
-function curLuot(){const s=S[sel.s]; return s&&sel.l!=null ? s.luot[sel.l] : null}
+function curLuot(){const s=S[sel.s]; return s&&sel.l!=null ? s.turns[sel.l] : null}
 
 function gateText(l){
-  if(!l.gate || !l.gate.length) return l.n_luat_ctx ? 'không ghi file có luật' : 'chưa có luật nạp';
-  const vi=l.gate.filter(g=>g.verdict==='vi_pham');
-  const cn=l.gate.filter(g=>g.verdict==='chua_nap');
-  if(vi.length){const thieu=[...new Set(vi.flatMap(g=>g.thieu))]; return 'THIẾU: '+thieu.slice(0,2).join(', ')}
+  if(!l.gate || !l.gate.length) return l.n_rules_ctx ? 'không ghi file có luật' : 'chưa có luật nạp';
+  const vi=l.gate.filter(g=>g.verdict==='violations');
+  const cn=l.gate.filter(g=>g.verdict==='not_loaded');
+  if(vi.length){const thieu=[...new Set(vi.flatMap(g=>g.missing))]; return 'THIẾU: '+thieu.slice(0,2).join(', ')}
   if(cn.length) return 'luật chưa nạp ('+cn.length+' ca)';
   return 'đã tra đủ theo luật';
 }
@@ -363,9 +363,9 @@ function veSoDo(){
   setT('t_gw', (c.ver?'v'+c.ver:'')+(c.perm?' · quyền '+c.perm:''));
   setT('t_um','User message · 1');
   setT('t_sys','System prompt · '+(o.sys?o.sys.length:0)+' luật');
-  setT('t_ch','Chat history · '+(isSub?'subagent':('lượt '+l.stt+'/'+s.luot.length+(c.nen?' · NÉN':''))));
+  setT('t_ch','Chat history · '+(isSub?'subagent':('lượt '+l.seq+'/'+s.turns.length+(c.compacted?' · NÉN':''))));
   setT('t_wm',(1+(o.sys?o.sys.length:0)+(o.chat?o.chat.length:0))+' mục');
-  const td=c.tools_dem||[];
+  const td=c.tool_counts||[];
   setT('t_tool1', td[0]?td[0][0]+' × '+td[0][1]:'—');
   setT('t_tool2', td[1]?td[1][0]+' × '+td[1][1]:'');
   setT('t_tool3', td[2]?td[2][0]+' × '+td[2][1]:'');
@@ -373,24 +373,24 @@ function veSoDo(){
        +(!isSub&&l.subs.length?' · '+l.subs.length+' subagent':''));
   setT('t_model', c.model||'—');
   setT('t_think', c.think+' bước nghĩ · '+k(c.tok_in)+' vào / '+k(c.tok_out)+' ra');
-  setT('t_result', (c.ghi?c.ghi.length:0)+' file ghi');
+  setT('t_result', (c.wrote?c.wrote.length:0)+' file ghi');
   const hk=c.hooks||{pre:0,post:0,stop:0};
   setT('t_hpre','pre · '+hk.pre); setT('t_hpost','post · '+hk.post); setT('t_hstop','stop · '+hk.stop);
-  const nbt=(hk.bat_thuong||[]).length;
+  const nbt=(hk.anomaly||[]).length;
   setT('t_hfail', nbt?(nbt+' lần bất thường'):'không lần nào bất thường');
   setT('t_gate', isSub?'chấm ở lượt cha':gateText(l));
   setT('t_proc',(o.proc?o.proc.length:0)+' skill');
   setT('t_sem',(o.sem?o.sem.length:0)+' mục');
   setT('t_epi', o.epi&&o.epi.length?'có nạp tóm tắt phiên trước':'0');
-  setT('t_db', c.n_dong+' dòng');
+  setT('t_db', c.n_lines+' dòng');
   setT('t_trace','đã ghi vết');
-  const vp=isSub?[]:(l.vi_pham||[]);
-  const tt=isSub?null:(l.hop_dong_tt||null);
+  const vp=isSub?[]:(l.violations||[]);
+  const tt=isSub?null:(l.contract_summary||null);
   setT('t_det', (vp.length?(vp.length+' cờ'):'0 cờ')
-       +(tt&&tt.n_do?(' · '+tt.n_dat+'/'+tt.n_do+' mục đạt'):''));
+       +(tt&&tt.n_measured?(' · '+tt.n_passed+'/'+tt.n_measured+' mục đạt'):''));
   const gk=isSub?null:(l.cold_read_judge||null);
-  setT('t_judge', gk?'đã chấm 2 mục':(l.ghi&&l.ghi.length?'chưa chấm':'không chấm'));
-  setT('t_obs', vp.length?[...new Set(vp.map(v=>v.loai))].join(' · '):'chưa thấy dấu hiệu');
+  setT('t_judge', gk?'đã chấm 2 mục':(l.wrote&&l.wrote.length?'chưa chấm':'không chấm'));
+  setT('t_obs', vp.length?[...new Set(vp.map(v=>v.kind))].join(' · '):'chưa thấy dấu hiệu');
   document.querySelectorAll('.hit').forEach(h=>h.classList.toggle('on',h.dataset.k===box));
 }
 
@@ -404,7 +404,7 @@ function muc(it){
   let h='<div class="li"><div class="h">'+(it.ts?'<span>'+esc(it.ts)+'</span>':'')
    +'<b>'+esc(it.n)+'</b></div>';
   if(it.c) h+='<div class="c">'+esc(it.c)+'</div>';
-  if(it.cu||it.moi) h+='<div class="diff"><div class="r">− '+esc(it.cu)+'</div><div class="a">+ '+esc(it.moi)+'</div></div>';
+  if(it.old||it.new) h+='<div class="diff"><div class="r">− '+esc(it.old)+'</div><div class="a">+ '+esc(it.new)+'</div></div>';
   return h+'</div>';
 }
 
@@ -420,20 +420,20 @@ function veSide(){
         sel.l=+b.dataset.l;sel.sub=null;ve()});
       return }
     el.innerHTML='<div class="empty">Chọn phiên bên trái, bấm một vạch trên dải lượt — hoặc dán câu văn sai vào ô tìm phía trên.</div>';return}
-  if(!box){el.innerHTML='<h3>Lượt '+l.stt+(sel.sub!=null?' › subagent':'')+'</h3>'
-    +'<div class="sub">'+esc(c.gio||l.gio)+'</div>'
-    +'<div class="li"><div class="c">'+esc(sel.sub!=null?c.mo_ta:l.prompt)+'</div></div>'
+  if(!box){el.innerHTML='<h3>Lượt '+l.seq+(sel.sub!=null?' › subagent':'')+'</h3>'
+    +'<div class="sub">'+esc(c.hour||l.hour)+'</div>'
+    +'<div class="li"><div class="c">'+esc(sel.sub!=null?c.description:l.prompt)+'</div></div>'
     +'<div class="empty">Bấm một ô trên sơ đồ để xem log của vùng đó.</div>';return}
   const o=c.o; let items=[], note='';
   if(box==='agent'){
-    let h='<h3>LLM agent</h3><div class="sub">lượt '+l.stt+' — dòng thời gian suy nghĩ + lời trả lời</div>';
-    if(c.n_nghi_rong) h+='<div class="li"><div class="c" style="font-style:italic">'
-      +c.n_nghi_rong+' bước suy nghĩ — Claude Code KHÔNG ghi nội dung suy nghĩ vào bản ghi phiên này (chỉ lưu chữ ký).</div></div>';
+    let h='<h3>LLM agent</h3><div class="sub">lượt '+l.seq+' — dòng thời gian suy nghĩ + lời trả lời</div>';
+    if(c.n_idle_gaps) h+='<div class="li"><div class="c" style="font-style:italic">'
+      +c.n_idle_gaps+' bước suy nghĩ — Claude Code KHÔNG ghi nội dung suy nghĩ vào bản ghi phiên này (chỉ lưu chữ ký).</div></div>';
     const tl=o.agent||[];
-    if(!tl.length&&!c.n_nghi_rong) h+='<div class="empty">Lượt này không có suy nghĩ / lời trả lời nào.</div>';
+    if(!tl.length&&!c.n_idle_gaps) h+='<div class="empty">Lượt này không có suy nghĩ / lời trả lời nào.</div>';
     h+=tl.map(t=>{const nghi=t.n==='suy nghĩ';
-      return '<div class="li '+(nghi?'nghi':'noi')+'"><div class="h"><span>'+esc(t.ts)+'</span>'
-       +'<span class="tag '+(nghi?'nghi':'')+'">'+esc(t.n)+'</span></div>'
+      return '<div class="li '+(nghi?'idle':'noi')+'"><div class="h"><span>'+esc(t.ts)+'</span>'
+       +'<span class="tag '+(nghi?'idle':'')+'">'+esc(t.n)+'</span></div>'
        +'<div class="c">'+esc(t.c)+'</div></div>'}).join('');
     el.innerHTML=h; return;
   }
@@ -441,21 +441,21 @@ function veSide(){
     const hk=c.hooks||{nhom:[],bat_thuong:[]};
     const key=sel.s+'/'+sel.l+'/'+sel.sub;
     if(key!==hookKey){moHook={};hookKey=key}
-    let h='<h3>Hooks</h3><div class="sub">lượt '+l.stt+' · '+(hk.n||0)+' lần hook chạy · '
-      +(hk.nhom||[]).length+' hook</div>';
-    const bt=hk.bat_thuong||[];
+    let h='<h3>Hooks</h3><div class="sub">lượt '+l.seq+' · '+(hk.n||0)+' lần hook chạy · '
+      +(hk.group||[]).length+' hook</div>';
+    const bt=hk.anomaly||[];
     if(bt.length){h+='<div class="sub" style="color:var(--bad)">BẤT THƯỜNG — '+bt.length+' lần:</div>'
-      +bt.map(r=>'<div class="li loi"><div class="h"><span>'+esc(r.ts)+'</span><b>'+esc(r.ten)+'</b>'
+      +bt.map(r=>'<div class="li loi"><div class="h"><span>'+esc(r.ts)+'</span><b>'+esc(r.name)+'</b>'
         +(r.tool?'<span>tool: '+esc(r.tool)+'</span>':'')
         +'<span class="tag b">'+(r.ev==='PostToolUseFailure'?'tool fail':'stderr / exit≠0')+'</span></div>'
         +'<div class="c">'+esc(r.err||('exit '+r.exit))+'</div></div>').join('');
     } else h+='<div class="empty">Không lần chạy nào bất thường trong lượt này.</div>';
     h+='<div class="sub" style="margin-top:8px">Tất cả hook của lượt — bấm xổ từng lần chạy:</div>';
-    h+=(hk.nhom||[]).map((g,gi)=>{
+    h+=(hk.group||[]).map((g,gi)=>{
       let s='<button class="hgrp" data-g="'+gi+'"><div class="gh"><b>'+(moHook[gi]?'▾':'▸')+' '
-        +esc(g.ten)+'</b><span>× '+g.n+'</span><span>'+esc(g.script)+'</span><span>~'+g.ms_tb+'ms</span>'
-        +(g.n_bat_thuong?'<span class="tag b">'+g.n_bat_thuong+' bất thường</span>':'')+'</div></button>';
-      if(moHook[gi]) s+='<div class="runs">'+g.runs.map(r=>'<div class="run'+(r.bat_thuong?' loi':'')+'">'
+        +esc(g.name)+'</b><span>× '+g.n+'</span><span>'+esc(g.script)+'</span><span>~'+g.ms_avg+'ms</span>'
+        +(g.n_anomaly?'<span class="tag b">'+g.n_anomaly+' bất thường</span>':'')+'</div></button>';
+      if(moHook[gi]) s+='<div class="runs">'+g.runs.map(r=>'<div class="run'+(r.anomaly?' loi':'')+'">'
         +esc(r.ts)+' · <b>'+(r.tool?esc(r.tool):'—')+'</b> · exit '+esc(r.exit)+' · '+esc(r.ms)+'ms'
         +(r.err?' · '+esc(r.err.slice(0,120)):'')+'</div>').join('')
         +(g.cat?'<div class="run">… còn '+g.cat+' lần nữa (log đầy đủ trong transcript gốc)</div>':'')+'</div>';
@@ -469,23 +469,23 @@ function veSide(){
   else if(box==='result'){items=o.result||[]; note='Kết quả lượt tạo ra — file đã ghi, đoạn cũ so đoạn mới.'}
   else if(box==='gate'){
     if(sel.sub!=null){note='Gate chấm ở lượt cha — subagent không chấm riêng.'}
-    else{note='Ô này KHÔNG giữ log (luật gắn nhãn theo cơ chế). Kết luận suy ra từ Agentic Tools + khối luật tra-truoc-viet đã nạp ('+l.n_luat_ctx+' luật trong ngữ cảnh):';
-      items=(l.gate||[]).map(g=>({n:g.verdict==='dat'?'ĐẠT':(g.verdict==='vi_pham'?'VI PHẠM':'LUẬT CHƯA NẠP'),
-        c:'ghi '+g.file.split('/').pop()+' (luật «'+g.target+'»)'+(g.thieu.length?' — thiếu: '+g.thieu.join(' · '):'')}))}}
-  else if(box==='um') items=[{ts:c.gio||l.gio,n:'câu Giám đốc gõ',c:sel.sub!=null?c.mo_ta:l.prompt}];
+    else{note='Ô này KHÔNG giữ log (luật gắn nhãn theo cơ chế). Kết luận suy ra từ Agentic Tools + khối luật tra-truoc-viet đã nạp ('+l.n_rules_ctx+' luật trong ngữ cảnh):';
+      items=(l.gate||[]).map(g=>({n:g.verdict==='pass'?'ĐẠT':(g.verdict==='violations'?'VI PHẠM':'LUẬT CHƯA NẠP'),
+        c:'ghi '+g.file.split('/').pop()+' (luật «'+g.target+'»)'+(g.missing.length?' — thiếu: '+g.missing.join(' · '):'')}))}}
+  else if(box==='um') items=[{ts:c.hour||l.hour,n:'câu Giám đốc gõ',c:sel.sub!=null?c.description:l.prompt}];
   else if(box==='working'){note='Ô gộp — tổng của User message + System prompt + Chat history, không có dữ liệu riêng.'}
-  else if(box==='db') items=[{n:c.n_dong+' dòng bản ghi',c:'lượt này chiếm bấy nhiêu dòng trong transcript gốc'}];
-  else if(box==='det'){const vp=sel.sub!=null?[]:(l.vi_pham||[]);
+  else if(box==='db') items=[{n:c.n_lines+' dòng bản ghi',c:'lượt này chiếm bấy nhiêu dòng trong transcript gốc'}];
+  else if(box==='det'){const vp=sel.sub!=null?[]:(l.violations||[]);
     note='Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong. 4 phép (llmops/turn_checks.py): bảo mật · format · tra trước khi viết · mã EA; cộng hợp đồng agent 7 mục (llmops/contract.py) bên dưới.';
-    items=vp.map(v=>({n:v.loai,c:v.chi_tiet+(v.duong_dan?' — '+v.duong_dan.split('/').pop():'')}));
+    items=vp.map(v=>({n:v.kind,c:v.detail+(v.path?' — '+v.path.split('/').pop():'')}));
     if(!vp.length) note+=' Lượt này 0 cờ.';
     const hd=sel.sub!=null?[]:(l.contract||[]);
     if(hd.length){
-      const NHAN={dat:'ĐẠT',vi_pham:'VI PHẠM',cho_giam_khao:'CHỜ GIÁM KHẢO',khong_ap_dung:'KHÔNG ÁP DỤNG'};
+      const LABELS={pass:'ĐẠT',violations:'VI PHẠM',pending_judge:'CHỜ GIÁM KHẢO',not_applicable:'KHÔNG ÁP DỤNG'};
       items.push({n:'Hợp đồng agent — 7 mục',c:'chấm trên vết, đo ngoài model; 2 mục chờ giám khảo đọc lạnh (Đợt 3); subagent chấm gộp ở lượt cha.'});
-      hd.forEach(m=>items.push({n:NHAN[m.verdict]+' — '+m.muc,c:m.chi_tiet||''}));}}
-  else if(box==='obs'){const vp=sel.sub!=null?[]:(l.vi_pham||[]);
-    items=vp.length?[{n:'khoanh vùng',c:vp.some(v=>v.loai==='luật chưa nạp')
+      hd.forEach(m=>items.push({n:LABELS[m.verdict]+' — '+m.section,c:m.detail||''}));}}
+  else if(box==='obs'){const vp=sel.sub!=null?[]:(l.violations||[]);
+    items=vp.length?[{n:'khoanh vùng',c:vp.some(v=>v.kind==='luật chưa nạp')
       ?'Có luật hiện hành chưa vào ngữ cảnh → lỗi vùng System prompt (cấu hình nạp), chưa buộc tội model.'
       :'Luật đã nạp mà vẫn dính cờ → lỗi vùng LLM agent / quy trình — siết skill hoặc hook.'}]
       :[{n:'chẩn đoán',c:'chưa thấy dấu hiệu bất thường'}]}
@@ -493,21 +493,21 @@ function veSide(){
   else if(box==='judge'){
     const gk=sel.sub!=null?null:(l.cold_read_judge||null);
     note='Giám khảo đọc lạnh — chạy OFFLINE lúc build dashboard qua claude -p, chấm 2 mục hợp đồng máy không đo được; điểm cache theo lượt (traces/cold-read-judge.json), chỉ chấm lượt có ghi file.';
-    if(gk){const NH={dat:'ĐẠT',vi_pham:'VI PHẠM',khong_ap_dung:'KHÔNG ÁP DỤNG'};
-      items=[{n:NH[gk.vai_tro.verdict]+' — vai trò của agent',c:gk.vai_tro.ly_do},
-             {n:NH[gk.thieu_du_lieu.verdict]+' — xử lý khi thiếu dữ liệu',c:gk.thieu_du_lieu.ly_do},
+    if(gk){const LBL={pass:'ĐẠT',violations:'VI PHẠM',not_applicable:'KHÔNG ÁP DỤNG'};
+      items=[{n:LBL[gk.role.verdict]+' — vai trò của agent',c:gk.role.reason},
+             {n:LBL[gk.missing_data.verdict]+' — xử lý khi thiếu dữ liệu',c:gk.missing_data.reason},
              {n:'model chấm',c:gk.model}];}
-    else if(l.ghi&&l.ghi.length) note+=' Lượt này CHƯA được chấm — chạy make dashboard lần nữa (mỗi lần chấm tối đa theo trần QNOS_JUDGE_MAX).';
+    else if(l.wrote&&l.wrote.length) note+=' Lượt này CHƯA được chấm — chạy make dashboard lần nữa (mỗi lần chấm tối đa theo trần QNOS_JUDGE_MAX).';
     else note+=' Lượt này không ghi file — không thuộc diện chấm.'}
   else if(box==='release') note='Ô vay từ kiến trúc tham chiếu — harness chưa lắp (hạng mục 2 Đợt 3).';
   else items=o[box]||[];
 
-  let h='<h3>'+esc(TEN[box])+'</h3><div class="sub">lượt '+l.stt+(sel.sub!=null?' · trong subagent':'')+'</div>';
+  let h='<h3>'+esc(TEN[box])+'</h3><div class="sub">lượt '+l.seq+(sel.sub!=null?' · trong subagent':'')+'</div>';
   if(note) h+='<div class="li"><div class="c">'+esc(note)+'</div></div>';
   if(box==='tools'&&sel.sub==null&&l.subs.length){
     h+='<div class="sub">Subagent gọi trong lượt này — bấm để mở vào trong:</div>';
     l.subs.forEach((s,j)=>{h+='<button class="subbtn" data-j="'+j+'">▸ '
-      +esc(s.loai)+' — '+esc(s.mo_ta||'')+(s.ghi&&s.ghi.length?' · ghi '+s.ghi.length+' file':'')+'</button>'});
+      +esc(s.kind)+' — '+esc(s.description||'')+(s.wrote&&s.wrote.length?' · ghi '+s.wrote.length+' file':'')+'</button>'});
   }
   if(!items.length&&!note) h+='<div class="empty">Lượt này không có gì rơi vào vùng đó.</div>';
   h+=items.map(muc).join('');
@@ -521,36 +521,36 @@ function veStrip(){
   if(sel.sub!=null){
     bars.innerHTML='<div class="bar on w" style="flex:0 0 120px;max-width:120px"></div>';
     info.textContent='đang ở trong subagent — bấm "quay ra" trên thanh đầu';return}
-  info.textContent=s.luot.length+' lượt';
-  bars.innerHTML=s.luot.map((l,i)=>{
-    const cls=(l.vi_pham&&l.vi_pham.length)?'f':((l.ghi&&l.ghi.length)?'w':'');
-    return '<div class="bar '+cls+(sel.l===i?' on':'')+'" data-i="'+i+'" title="Lượt '+l.stt+' · '+esc((l.prompt||'').slice(0,70))+'"></div>'}).join('');
+  info.textContent=s.turns.length+' lượt';
+  bars.innerHTML=s.turns.map((l,i)=>{
+    const cls=(l.violations&&l.violations.length)?'f':((l.wrote&&l.wrote.length)?'w':'');
+    return '<div class="bar '+cls+(sel.l===i?' on':'')+'" data-i="'+i+'" title="Lượt '+l.seq+' · '+esc((l.prompt||'').slice(0,70))+'"></div>'}).join('');
   bars.querySelectorAll('.bar').forEach(b=>b.onclick=()=>{sel.l=+b.dataset.i;sel.sub=null;defMode=false;ve()});
 }
 
-let navSt={q:'',co:false,ghi:false,sort:'moi'};
-const NAV_SORTS=[['moi','mới nhất'],['cu','cũ nhất'],['luot','nhiều lượt'],['co','nhiều cờ']];
+let navSt={q:'',co:false,ghi:false,sort:'new'};
+const NAV_SORTS=[['new','mới nhất'],['old','cũ nhất'],['turns','nhiều lượt'],['co','nhiều cờ']];
 function veNav(){
   const list=S.map((s,i)=>({s,i,
-      nv:s.luot.filter(l=>l.vi_pham&&l.vi_pham.length).length,
-      nGhi:s.luot.filter(l=>l.ghi&&l.ghi.length).length,
-      ts:s.luot[0].ts||''}))
+      nv:s.turns.filter(l=>l.violations&&l.violations.length).length,
+      nGhi:s.turns.filter(l=>l.wrote&&l.wrote.length).length,
+      ts:s.turns[0].ts||''}))
     .filter(x=>{
       if(navSt.q&&!((x.s.title||'')+' '+x.s.id8).toLowerCase().includes(navSt.q))return false;
       if(navSt.co&&!x.nv)return false;
-      if(navSt.ghi&&!x.nGhi)return false;
+      if(navSt.wrote&&!x.nGhi)return false;
       return true});
   list.sort({moi:(a,b)=>b.ts.localeCompare(a.ts),cu:(a,b)=>a.ts.localeCompare(b.ts),
-             luot:(a,b)=>b.s.luot.length-a.s.luot.length,co:(a,b)=>b.nv-a.nv}[navSt.sort]);
+             luot:(a,b)=>b.s.turns.length-a.s.turns.length,co:(a,b)=>b.nv-a.nv}[navSt.sort]);
   document.getElementById('nav').innerHTML='<div class="grp">Phiên ('+S.length+')</div>'
    +'<div class="ntools"><input type="search" id="navq" placeholder="tìm phiên (tên / mã)…" value="'+esc(navSt.q)+'">'
    +'<div class="nrow"><button class="tgl'+(navSt.co?' on':'')+'" id="nfco">cờ</button>'
-   +'<button class="tgl'+(navSt.ghi?' on':'')+'" id="nfghi">ghi file</button>'
+   +'<button class="tgl'+(navSt.wrote?' on':'')+'" id="nfghi">ghi file</button>'
    +'<button class="tgl on" id="nsort">↕ '+NAV_SORTS.find(x=>x[0]===navSt.sort)[1]+'</button></div>'
    +'<div class="ncnt">hiện '+list.length+'/'+S.length+' phiên</div></div>'
    +(list.map(({s,i,nv})=>'<button class="sess'+(i===sel.s?' on':'')+'" data-i="'+i+'">'
      +esc(s.title||s.id8)
-     +'<small>'+esc(s.id8)+' · '+esc(s.ngay)+' · '+s.luot.length+' lượt'
+     +'<small>'+esc(s.id8)+' · '+esc(s.date)+' · '+s.turns.length+' lượt'
      +(nv?' · <span class="vp">'+nv+' cờ</span>':'')+'</small></button>').join('')
     ||'<div class="empty">Không phiên nào khớp.</div>');
   document.querySelectorAll('.sess').forEach(b=>b.onclick=()=>{
@@ -560,14 +560,14 @@ function veNav(){
   q.oninput=e=>{navSt.q=e.target.value.toLowerCase();veNav();
     const q2=document.getElementById('navq');q2.focus();q2.setSelectionRange(q2.value.length,q2.value.length)};
   document.getElementById('nfco').onclick=()=>{navSt.co=!navSt.co;veNav()};
-  document.getElementById('nfghi').onclick=()=>{navSt.ghi=!navSt.ghi;veNav()};
+  document.getElementById('nfghi').onclick=()=>{navSt.wrote=!navSt.wrote;veNav()};
   document.getElementById('nsort').onclick=()=>{
     const i=NAV_SORTS.findIndex(x=>x[0]===navSt.sort);
     navSt.sort=NAV_SORTS[(i+1)%NAV_SORTS.length][0];veNav()};
 }
 
 /* ---- menu panel phải (hộp chọn thả xuống) ---- */
-const MENU_NHOM=[
+const MENU_GROUPS=[
   ['Harness',['gateway','um','sys','chat','working']],
   ['Loop',['agent','tools','hooks','result','gate']],
   ['Memory',['proc','sem','epi','db']],
@@ -575,8 +575,8 @@ const MENU_NHOM=[
 ];
 function veMenu(){
   let opts='<option value="__tq">— Tổng quan lượt / phiên —</option>';
-  for(const [vung,keys] of MENU_NHOM){
-    opts+='<optgroup label="'+vung+'">'+keys.map(k=>'<option value="'+k+'"'
+  for(const [zone,keys] of MENU_GROUPS){
+    opts+='<optgroup label="'+zone+'">'+keys.map(k=>'<option value="'+k+'"'
       +(box===k&&!defMode?' selected':'')+'>'+TEN[k]+'</option>').join('')+'</optgroup>';
   }
   opts+='<option value="__def"'+(defMode?' selected':'')+'>ⓘ định nghĩa các ô</option>';
@@ -592,19 +592,19 @@ function veMenu(){
 
 /* ---- thẻ mô tả phiên (khi chọn phiên, chưa chọn lượt) ---- */
 function moTaPhien(s){
-  const luot=s.luot, n=luot.length;
-  const nGhi=luot.filter(l=>l.ghi&&l.ghi.length).length;
-  const co={}; luot.forEach(l=>(l.vi_pham||[]).forEach(v=>co[v.loai]=(co[v.loai]||0)+1));
+  const luot=s.turns, n=luot.length;
+  const nGhi=luot.filter(l=>l.wrote&&l.wrote.length).length;
+  const co={}; luot.forEach(l=>(l.violations||[]).forEach(v=>co[v.kind]=(co[v.kind]||0)+1));
   const models=[...new Set(luot.map(l=>l.model).filter(Boolean))];
   const nSub=luot.reduce((x,l)=>x+(l.subs?l.subs.length:0),0);
   const tokOut=luot.reduce((x,l)=>x+(l.tok_out||0),0);
-  const nNen=luot.filter(l=>l.nen).length;
+  const nNen=luot.filter(l=>l.compacted).length;
   const fileDem={};
-  luot.forEach(l=>(l.ghi||[]).forEach(f=>fileDem[f]=(fileDem[f]||0)+1));
+  luot.forEach(l=>(l.wrote||[]).forEach(f=>fileDem[f]=(fileDem[f]||0)+1));
   const topFile=Object.entries(fileDem).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const gioCuoi=(luot[n-1].ts||'').slice(11,16);
   return '<div class="scard"><h3>'+esc(s.title||('Phiên '+s.id8))+'</h3>'
-   +'<div class="sub">'+esc(s.id8)+' · '+esc(s.ngay)+' · '+esc(luot[0].gio)+' → '+esc(gioCuoi)+'</div>'
+   +'<div class="sub">'+esc(s.id8)+' · '+esc(s.date)+' · '+esc(luot[0].hour)+' → '+esc(gioCuoi)+'</div>'
    +(s.recap?'<div class="li recap"><div class="h"><b>Recap</b></div><div class="c">'+esc(s.recap)+'</div></div>':'')
    +'<div class="li"><div class="kv">'
    +'<span>Lượt</span><div>'+n+' — trong đó '+nGhi+' lượt có ghi file</div>'
@@ -619,8 +619,8 @@ function moTaPhien(s){
      +topFile.map(([f,d])=>esc(f)+' × '+d).join('\n')+'</div></div>':'')
    +'<div class="sub" style="margin-top:10px">Các lệnh của phiên — bấm để nhảy vào lượt:</div>'
    +luot.filter(l=>l.prompt).slice(0,12).map(l=>
-     '<button class="lenh" data-l="'+(l.stt-1)+'"><b>Lượt '+l.stt
-     +(l.vi_pham&&l.vi_pham.length?' · cờ':'')+'</b> '+esc((l.prompt||'').slice(0,90))+'</button>').join('')
+     '<button class="lenh" data-l="'+(l.seq-1)+'"><b>Lượt '+l.seq
+     +(l.violations&&l.violations.length?' · cờ':'')+'</b> '+esc((l.prompt||'').slice(0,90))+'</button>').join('')
    +(n>12?'<div class="empty">… còn '+(n-12)+' lượt nữa trên dải lượt phía trên.</div>':'')
    +'</div>';
 }
@@ -629,9 +629,9 @@ function veCrumb(){
   const el=document.getElementById('crumb'), s=S[sel.s];
   if(!s){el.innerHTML='';return}
   let h='phiên <b>'+s.id8+'</b>';
-  if(sel.l!=null) h+=' › lượt <b>'+s.luot[sel.l].stt+'</b>';
-  if(sel.sub!=null){h+=' › subagent <b>'+esc(s.luot[sel.l].subs[sel.sub].loai)
-    +'</b><button id="out">quay ra lượt '+s.luot[sel.l].stt+'</button>'}
+  if(sel.l!=null) h+=' › lượt <b>'+s.turns[sel.l].seq+'</b>';
+  if(sel.sub!=null){h+=' › subagent <b>'+esc(s.turns[sel.l].subs[sel.sub].kind)
+    +'</b><button id="out">quay ra lượt '+s.turns[sel.l].seq+'</button>'}
   el.innerHTML=h;
   const o=document.getElementById('out'); if(o) o.onclick=()=>{sel.sub=null;ve()};
 }
@@ -640,12 +640,12 @@ function timKiem(q){
   q=q.trim().toLowerCase().replace(/\s+/g,' ');
   if(q.length<6){return null}
   const hits=[];
-  S.forEach((s,si)=>s.luot.forEach((l,li)=>{
+  S.forEach((s,si)=>s.turns.forEach((l,li)=>{
     const noi=[['prompt',l.prompt],
-               ['file ghi',(l.ghi_abs&&l.ghi_abs.length?l.ghi_abs:l.ghi||[]).join(' \n ')]];
-    (l.o.result||[]).forEach(r=>{noi.push(['+ '+r.n,r.moi]);noi.push(['− '+r.n,r.cu])});
+               ['file ghi',(l.wrote_abs&&l.wrote_abs.length?l.wrote_abs:l.wrote||[]).join(' \n ')]];
+    (l.o.result||[]).forEach(r=>{noi.push(['+ '+r.n,r.new]);noi.push(['− '+r.n,r.old])});
     (l.subs||[]).forEach(sb=>{noi.push(['sub file ghi',(sb.o.result||[]).map(r=>r.n).join(' ')]);
-      (sb.o.result||[]).forEach(r=>{noi.push(['sub + '+r.n,r.moi])})});
+      (sb.o.result||[]).forEach(r=>{noi.push(['sub + '+r.n,r.new])})});
     for(const [nhan,t] of noi){
       if(!t) continue;
       const tt=t.toLowerCase().replace(/\s+/g,' ');
@@ -663,7 +663,7 @@ function veSearch(hits,q){
   el.innerHTML='<h3>Thủ phạm khả dĩ — '+hits.length+' chỗ khớp</h3>'
    +'<div class="sub">bấm để nhảy vào đúng lượt</div>'
    +hits.map((h,x)=>'<button class="hitrow" data-x="'+x+'"><b>'+esc(S[h.si].id8)+' · lượt '
-     +S[h.si].luot[h.li].stt+'</b> — '+esc(h.nhan)+'<br>…'+esc(h.snippet)+'…</button>').join('');
+     +S[h.si].turns[h.li].seq+'</b> — '+esc(h.nhan)+'<br>…'+esc(h.snippet)+'…</button>').join('');
   el.querySelectorAll('.hitrow').forEach(b=>b.onclick=()=>{
     const h=hits[+b.dataset.x];
     sel={s:h.si,l:h.li,sub:null};box='result';defMode=false;ve()});
@@ -720,13 +720,13 @@ ve();apDungZoom();
 
 def _defs_html() -> str:
     out = ['<h3>Định nghĩa các ô</h3><div class="sub">tên ô cố định — số liệu theo lượt đang chọn</div>']
-    for vung, boxes in DINH_NGHIA:
-        out.append(f'<div class="dz">{html.escape(vung)}</div>')
-        for _k, ten, la_gi, nguon in boxes:
+    for zone, boxes in DEFINITIONS:
+        out.append(f'<div class="dz">{html.escape(zone)}</div>')
+        for _k, item_name, la_gi, source in boxes:
             out.append(
-                f'<div class="li"><div class="h"><b>{html.escape(ten)}</b></div>'
+                f'<div class="li"><div class="h"><b>{html.escape(item_name)}</b></div>'
                 f'<div class="c">{html.escape(la_gi)}</div>'
-                f'<div class="c" style="opacity:.65;margin-top:2px">Nguồn: {html.escape(nguon)}</div></div>')
+                f'<div class="c" style="opacity:.65;margin-top:2px">Nguồn: {html.escape(source)}</div></div>')
     return "".join(out)
 
 
@@ -741,12 +741,12 @@ def _load_sessions() -> list[dict]:
             if not line:
                 continue
             r = json.loads(line)
-            s = by_phien.setdefault(r["phien_full"], {
-                "id8": r["phien"], "ngay": (r.get("ts") or "")[:10],
-                "title": r.get("phien_title") or "", "luot": []})
-            s["luot"].append(r)
+            s = by_phien.setdefault(r["session_full"], {
+                "id8": r["session"], "date": (r.get("ts") or "")[:10],
+                "title": r.get("session_title") or "", "turns": []})
+            s["turns"].append(r)
     sessions = list(by_phien.values())
-    sessions.sort(key=lambda s: (s["luot"][0].get("ts") or ""))
+    sessions.sort(key=lambda s: (s["turns"][0].get("ts") or ""))
     return sessions
 
 
@@ -787,12 +787,12 @@ def render(sessions: list[dict]) -> str:
 
 def main() -> None:
     sessions = _load_sessions()
-    nap_recap(sessions)
-    nap_giam_khao(sessions)
+    load_recaps(sessions)
+    load_judgements(sessions)
     DASHBOARD_DIR.mkdir(exist_ok=True)
     DASHBOARD_FILE.write_text(render(sessions), encoding="utf-8")
-    n_luot = sum(len(s["luot"]) for s in sessions)
-    print(f"✓ dashboard → {DASHBOARD_FILE} ({len(sessions)} phiên · {n_luot} lượt)")
+    n_turns = sum(len(s["turns"]) for s in sessions)
+    print(f"✓ dashboard → {DASHBOARD_FILE} ({len(sessions)} phiên · {n_turns} lượt)")
 
 
 if __name__ == "__main__":

@@ -65,13 +65,13 @@ def test_agent_ghi_trong_vung_khai_cho_qua():
 def test_agent_ghi_ngoai_vung_khai_bi_chan():
     verdict, ly_do = phan_quyet(
         "ea-writer", f"{GOC}/QN OS/02 Chess Moves (Long-Term Planning)/(C) x.md", KHAI)
-    assert verdict == "chan"
+    assert verdict == "blocked"
     assert "ea-writer" in ly_do and "writes_to" in ly_do
 
 
 def test_agent_chi_doc_ghi_dau_cung_bi_chan():
     verdict, _ = phan_quyet("ea-reviewer", f"{GOC}/QN OS/00 Notes/x.md", KHAI)
-    assert verdict == "chan"
+    assert verdict == "blocked"
 
 
 def test_thu_muc_tam_luon_cho_qua():
@@ -83,7 +83,7 @@ def test_thu_muc_tam_luon_cho_qua():
 def test_duong_dan_lach_bang_dau_cham_van_bi_chan():
     verdict, _ = phan_quyet(
         "ea-writer", f"{GOC}/QN OS/07 EA Artifacts/../02 Chess Moves (Long-Term Planning)/x.md", KHAI)
-    assert verdict == "chan"
+    assert verdict == "blocked"
 
 
 # ------------------------------------------- hàng rào cấu trúc trên hợp đồng thật

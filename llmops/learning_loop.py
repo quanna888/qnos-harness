@@ -23,12 +23,12 @@ Một cửa ra: instinct tin cậy ≥ 0.7 được hook SessionStart nạp vào
 (tối đa 6). Bài học gắn với một thư mục cụ thể thì KHÔNG sống ở đây — thăng cấp
 vào file luật vùng `rules/area/<vùng>.md` để chỉ nạp khi phiên chạm thư mục đó;
 kho này chỉ giữ bài học không thuộc thư mục nào. Cụm instinct đủ dày được lệnh
---de-xuat gợi ý nâng thành skill; MỌI vật hóa đi qua release gate.
+--suggest gợi ý nâng thành skill; MỌI vật hóa đi qua release gate.
 
-Chạy:  python3 -m llmops.learning_loop --chung-cat   # chưng cả hai kênh vào kho
-       python3 -m llmops.learning_loop --xem          # xem kho theo tin cậy
-       python3 -m llmops.learning_loop --tat <id>     # tắt một instinct sai
-       python3 -m llmops.learning_loop --de-xuat      # gom cụm gợi ý nâng thành skill
+Chạy:  python3 -m llmops.learning_loop --distill   # chưng cả hai kênh vào kho
+       python3 -m llmops.learning_loop --show          # xem kho theo tin cậy
+       python3 -m llmops.learning_loop --disable <id>     # tắt một instinct sai
+       python3 -m llmops.learning_loop --suggest      # gom cụm gợi ý nâng thành skill
 """
 
 from __future__ import annotations
@@ -42,145 +42,145 @@ from pathlib import Path
 
 from llmops.config import INSTINCT_STORE, VAULT_QN_OS
 
-KHO_FILE = INSTINCT_STORE
+STORE_FILE = INSTINCT_STORE
 LESSONS_FILE = VAULT_QN_OS / "tasks" / "lessons.md"
 
-TIN_CAY_TAY = 0.9          # bài học tay đã qua Giám đốc xác nhận
-NGUONG_TIEM = 0.7
-TRAN_TIEM = 6
+CONFIDENCE_MANUAL = 0.9          # bài học tay đã qua Giám đốc xác nhận
+INJECT_THRESHOLD = 0.7
+INJECT_CAP = 6
 
 
-def _id(noi_dung: str) -> str:
-    chuan = " ".join(noi_dung.lower().split())
+def _id(content: str) -> str:
+    chuan = " ".join(content.lower().split())
     return hashlib.sha1(chuan.encode("utf-8")).hexdigest()[:8]
 
 
 # ---------------------------------------------------------------- kênh TAY
 
-def chung_tu_lessons(text: str) -> list[dict]:
+def distill_from_lessons(text: str) -> list[dict]:
     """Bóc mục «Luật rút ra» của từng bài trong sổ tay thành instinct ứng viên.
     Hàm thuần trên chuỗi — bộ đề máy kiểm được."""
     ra = []
-    for phan in re.split(r"^## ", text, flags=re.MULTILINE)[1:]:
-        dong_dau = phan.splitlines()[0].strip()
+    for part in re.split(r"^## ", text, flags=re.MULTILINE)[1:]:
+        dong_dau = part.splitlines()[0].strip()
         m = re.search(r"\*\*Luật rút ra:\*\*\s*(.+?)(?=\n- \*\*|\n## |\Z)",
-                      phan, re.DOTALL)
+                      part, re.DOTALL)
         if not m:
             continue
-        noi_dung = " ".join(m.group(1).split())[:400]
-        ra.append({"id": _id(noi_dung), "noi_dung": noi_dung, "nguon": "tay",
-                   "tin_cay": TIN_CAY_TAY, "trang_thai": "song",
-                   "vet": f"tasks/lessons.md — mục «{dong_dau[:80]}»"})
+        content = " ".join(m.group(1).split())[:400]
+        ra.append({"id": _id(content), "content": content, "source": "manual",
+                   "confidence": CONFIDENCE_MANUAL, "status": "alive",
+                   "trace": f"tasks/lessons.md — mục «{dong_dau[:80]}»"})
     return ra
 
 
 # ---------------------------------------------------------------- kho
 
-def doc_kho() -> list[dict]:
-    if not KHO_FILE.exists():
+def read_store() -> list[dict]:
+    if not STORE_FILE.exists():
         return []
-    return [json.loads(x) for x in KHO_FILE.read_text(encoding="utf-8").splitlines() if x.strip()]
+    return [json.loads(x) for x in STORE_FILE.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def ghi_kho(kho: list[dict]) -> None:
-    KHO_FILE.parent.mkdir(parents=True, exist_ok=True)
-    KHO_FILE.write_text("".join(json.dumps(i, ensure_ascii=False) + "\n" for i in kho),
+def write_store(store: list[dict]) -> None:
+    STORE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STORE_FILE.write_text("".join(json.dumps(i, ensure_ascii=False) + "\n" for i in store),
                         encoding="utf-8")
 
 
-def nhap_kho(kho: list[dict], ung_vien: list[dict]) -> tuple[list[dict], int, int]:
+def add_to_store(store: list[dict], candidates: list[dict]) -> tuple[list[dict], int, int]:
     """Trộn ứng viên vào kho: id mới thì thêm; id có rồi thì cập nhật tin cậy
     (lấy mức cao hơn) — trạng thái tắt do người đặt thì GIỮ, máy không bật lại."""
-    theo_id = {i["id"]: i for i in kho}
-    them = cap_nhat = 0
-    for uv in ung_vien:
-        cu = theo_id.get(uv["id"])
+    by_id = {i["id"]: i for i in store}
+    added = updated = 0
+    for uv in candidates:
+        cu = by_id.get(uv["id"])
         if cu is None:
-            uv = {**uv, "luc": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-            theo_id[uv["id"]] = uv
-            them += 1
-        elif uv["tin_cay"] > cu["tin_cay"]:
-            cu["tin_cay"] = uv["tin_cay"]
-            cu["vet"] = uv["vet"]
-            cap_nhat += 1
-    return list(theo_id.values()), them, cap_nhat
+            uv = {**uv, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            by_id[uv["id"]] = uv
+            added += 1
+        elif uv["confidence"] > cu["confidence"]:
+            cu["confidence"] = uv["confidence"]
+            cu["trace"] = uv["trace"]
+            updated += 1
+    return list(by_id.values()), added, updated
 
 
-def chon_tiem(kho: list[dict], nguong: float = NGUONG_TIEM,
-              tran: int = TRAN_TIEM) -> list[dict]:
+def pick_to_inject(store: list[dict], threshold: float = INJECT_THRESHOLD,
+              cap: int = INJECT_CAP) -> list[dict]:
     """Instinct được tiêm đầu phiên: sống, tin cậy đạt ngưỡng, lấy tối đa `tran`."""
-    song = [i for i in kho if i.get("trang_thai") == "song" and i.get("tin_cay", 0) >= nguong]
-    song.sort(key=lambda i: -i["tin_cay"])
-    return song[:tran]
+    song = [i for i in store if i.get("status") == "alive" and i.get("confidence", 0) >= threshold]
+    song.sort(key=lambda i: -i["confidence"])
+    return song[:cap]
 
 
 # ---------------------------------------------------------------- cửa ra phụ
 
-_TU_BO_QUA = {"khi", "một", "các", "cho", "trong", "phải", "trước", "sau", "với",
+_STOPWORDS = {"khi", "một", "các", "cho", "trong", "phải", "trước", "after", "với",
               "của", "vào", "thì", "được", "không", "hay", "rồi", "mới", "này"}
 
 
-def goi_y_cum(kho: list[dict], nguong_cum: int = 3) -> list[list[dict]]:
+def suggest_clusters(store: list[dict], cluster_threshold: int = 3) -> list[list[dict]]:
     """Gom instinct sống theo từ khóa chung (≥2 từ nội dung trùng); cụm đủ dày
     là ứng viên nâng thành skill — chỉ GỢI Ý, người quyết, cửa ra qua release gate."""
-    song = [i for i in kho if i.get("trang_thai") == "song"]
-    tu = {i["id"]: {w for w in re.findall(r"[a-zà-ỹ0-9\-]{3,}", i["noi_dung"].lower())
-                    if w not in _TU_BO_QUA} for i in song}
-    cum: list[list[dict]] = []
-    da_xep: set[str] = set()
+    song = [i for i in store if i.get("status") == "alive"]
+    tu = {i["id"]: {w for w in re.findall(r"[a-zà-ỹ0-9\-]{3,}", i["content"].lower())
+                    if w not in _STOPWORDS} for i in song}
+    cluster: list[list[dict]] = []
+    ranked: set[str] = set()
     for i in song:
-        if i["id"] in da_xep:
+        if i["id"] in ranked:
             continue
-        nhom = [i]
+        group = [i]
         for j in song:
-            if j["id"] != i["id"] and j["id"] not in da_xep \
+            if j["id"] != i["id"] and j["id"] not in ranked \
                     and len(tu[i["id"]] & tu[j["id"]]) >= 2:
-                nhom.append(j)
-        if len(nhom) >= nguong_cum:
-            cum.append(nhom)
-            da_xep.update(x["id"] for x in nhom)
-    return cum
+                group.append(j)
+        if len(group) >= cluster_threshold:
+            cluster.append(group)
+            ranked.update(x["id"] for x in group)
+    return cluster
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--chung-cat", action="store_true")
-    ap.add_argument("--xem", action="store_true")
-    ap.add_argument("--tat")
-    ap.add_argument("--de-xuat", action="store_true")
+    ap.add_argument("--distill", action="store_true")
+    ap.add_argument("--show", action="store_true")
+    ap.add_argument("--disable")
+    ap.add_argument("--suggest", action="store_true")
     args = ap.parse_args()
-    kho = doc_kho()
+    store = read_store()
 
-    if args.chung_cat:
+    if args.distill:
         uv = []
         if LESSONS_FILE.exists():
-            uv += chung_tu_lessons(LESSONS_FILE.read_text(encoding="utf-8"))
-        kho, them, cap_nhat = nhap_kho(kho, uv)
-        ghi_kho(kho)
-        print(f"✓ chưng cất: {them} instinct mới · {cap_nhat} bồi tin cậy · kho {len(kho)} dòng")
+            uv += distill_from_lessons(LESSONS_FILE.read_text(encoding="utf-8"))
+        store, added, updated = add_to_store(store, uv)
+        write_store(store)
+        print(f"✓ chưng cất: {added} instinct mới · {updated} bồi tin cậy · kho {len(store)} dòng")
 
-    if args.tat:
-        for i in kho:
-            if i["id"] == args.tat:
-                i["trang_thai"] = "tat"
-                print(f"✓ đã tắt {i['id']}: {i['noi_dung'][:70]}")
-        ghi_kho(kho)
+    if args.disable:
+        for i in store:
+            if i["id"] == args.disable:
+                i["status"] = "off"
+                print(f"✓ đã tắt {i['id']}: {i['content'][:70]}")
+        write_store(store)
 
-    if args.xem or args.chung_cat or args.tat:
-        tiem = {i["id"] for i in chon_tiem(kho)}
-        for i in sorted(kho, key=lambda x: -x.get("tin_cay", 0)):
-            dau = "➤" if i["id"] in tiem else ("·" if i["trang_thai"] == "song" else "✗")
-            print(f' {dau} {i["id"]} {i["tin_cay"]:.2f} [{i["nguon"]}] {i["noi_dung"][:90]}')
-        print(f"(➤ = sẽ tiêm đầu phiên: tin cậy ≥ {NGUONG_TIEM}, tối đa {TRAN_TIEM})")
+    if args.show or args.distill or args.disable:
+        injected = {i["id"] for i in pick_to_inject(store)}
+        for i in sorted(store, key=lambda x: -x.get("confidence", 0)):
+            dau = "➤" if i["id"] in injected else ("·" if i["status"] == "alive" else "✗")
+            print(f' {dau} {i["id"]} {i["confidence"]:.2f} [{i["source"]}] {i["content"][:90]}')
+        print(f"(➤ = sẽ tiêm đầu phiên: tin cậy ≥ {INJECT_THRESHOLD}, tối đa {INJECT_CAP})")
 
-    if args.de_xuat:
-        cum = goi_y_cum(kho)
-        if not cum:
+    if args.suggest:
+        cluster = suggest_clusters(store)
+        if not cluster:
             print("Chưa cụm nào đủ dày (≥3 instinct chung chủ đề) để nâng thành skill.")
-        for k, nhom in enumerate(cum, 1):
+        for k, group in enumerate(cluster, 1):
             print(f"Cụm {k} — ứng viên nâng thành skill (qua release gate):")
-            for i in nhom:
-                print(f"   {i['id']} {i['noi_dung'][:90]}")
+            for i in group:
+                print(f"   {i['id']} {i['content'][:90]}")
 
 
 if __name__ == "__main__":

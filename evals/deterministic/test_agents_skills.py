@@ -35,9 +35,9 @@ def test_moi_agent_du_hop_dong_7_muc_va_frontmatter():
         fm = _frontmatter(text)
         assert fm.get("name") == f.stem, f"{f.name}: name lệch tên file"
         assert fm.get("description") and fm.get("tools"), f"{f.name}: thiếu description/tools"
-        for muc in range(1, 8):
-            assert re.search(rf"^## {muc}\. ", text, re.MULTILINE), \
-                f"{f.name}: thiếu mục hợp đồng số {muc}"
+        for section in range(1, 8):
+            assert re.search(rf"^## {section}\. ", text, re.MULTILINE), \
+                f"{f.name}: thiếu mục hợp đồng số {section}"
 
 
 def test_whitelists_nhan_du_doi_tho():
@@ -48,12 +48,12 @@ def test_whitelists_nhan_du_doi_tho():
 
 def test_skill_khai_du_phan_cho_may():
     can = {"write-strategy-talk": "co", "write-ops-report": "khong"}
-    for ten, vong in can.items():
-        text = (REPO / "skills" / ten / "SKILL.md").read_text(encoding="utf-8")
+    for item_name, vong in can.items():
+        text = (REPO / "skills" / item_name / "SKILL.md").read_text(encoding="utf-8")
         fm = _frontmatter(text)
-        assert fm.get("name") == ten and fm.get("description")
-        assert fm.get("vong_nghien_cuu") == vong, f"{ten}: khai vòng nghiên cứu sai"
-        assert fm.get("agent_thi_cong"), f"{ten}: thiếu agent thi công"
+        assert fm.get("name") == item_name and fm.get("description")
+        assert fm.get("vong_nghien_cuu") == vong, f"{item_name}: khai vòng nghiên cứu sai"
+        assert fm.get("agent_thi_cong"), f"{item_name}: thiếu agent thi công"
         assert "nap_bat_buoc" in text and "gates" in text
 
 
@@ -96,14 +96,14 @@ def test_ten_skill_dung_chuan():
         f = skill_dir / "SKILL.md"
         if not f.exists():
             continue
-        ten = skill_dir.name
-        assert TEN_HOP_LE.match(ten), f"tên thư mục sai chuẩn: {ten}"
-        assert len(ten) <= 64, f"tên dài quá 64 ký tự: {ten}"
+        item_name = skill_dir.name
+        assert TEN_HOP_LE.match(item_name), f"tên thư mục sai chuẩn: {item_name}"
+        assert len(item_name) <= 64, f"tên dài quá 64 ký tự: {item_name}"
         for tu in TU_KHOA_CAM:
-            assert tu not in ten, f"{ten}: chứa từ khóa dành riêng '{tu}'"
+            assert tu not in item_name, f"{item_name}: chứa từ khóa dành riêng '{tu}'"
         fm = _frontmatter(f.read_text(encoding="utf-8"))
-        assert fm.get("name") == ten, \
-            f"{ten}: trường name ({fm.get('name')}) lệch tên thư mục"
+        assert fm.get("name") == item_name, \
+            f"{item_name}: trường name ({fm.get('name')}) lệch tên thư mục"
 
 
 def test_ten_agent_dung_chuan():
@@ -111,11 +111,11 @@ def test_ten_agent_dung_chuan():
     (nguồn: code.claude.com/docs/en/sub-agents, bảng frontmatter)."""
     for f in sorted((REPO / "agents").glob("*.md")):
         fm = _frontmatter(f.read_text(encoding="utf-8"))
-        ten = fm.get("name")
-        if not ten:
+        item_name = fm.get("name")
+        if not item_name:
             continue
-        assert TEN_HOP_LE.match(ten), f"tên agent sai chuẩn: {ten}"
-        assert ten == f.stem, f"{f.name}: name ({ten}) lệch tên file"
+        assert TEN_HOP_LE.match(item_name), f"tên agent sai chuẩn: {item_name}"
+        assert item_name == f.stem, f"{f.name}: name ({item_name}) lệch tên file"
 
 
 def test_skill_nhap_tu_ngoai_khai_nguon():
@@ -203,9 +203,9 @@ def test_hook_va_gate_bat_dau_bang_dong_tu():
 
     ten_hook = {script[:-3] for _, _, _, script, _ in HOOK_MANIFEST}
     ten_gate = {f.stem for f in (REPO / "gates").glob("*.py") if f.stem != "__init__"}
-    for ten in sorted(ten_hook | ten_gate):
-        assert ten.startswith(DONG_TU_MO_DAU), \
-            f"{ten}: tên hook/gate phải mở đầu bằng động từ {DONG_TU_MO_DAU}"
+    for item_name in sorted(ten_hook | ten_gate):
+        assert item_name.startswith(DONG_TU_MO_DAU), \
+            f"{item_name}: tên hook/gate phải mở đầu bằng động từ {DONG_TU_MO_DAU}"
 
 
 def test_id_hook_khop_ten_script():
@@ -223,7 +223,7 @@ def test_ten_agent_la_nguoi_lam():
     """Agent là một người thợ, nên tên kết thúc bằng đuôi chỉ người làm."""
     for f in sorted((REPO / "agents").glob("*.md")):
         fm = _frontmatter(f.read_text(encoding="utf-8"))
-        ten = fm.get("name")
-        if not ten:
+        item_name = fm.get("name")
+        if not item_name:
             continue
-        assert ten.endswith("er"), f"{ten}: tên agent phải là người làm (đuôi -er)"
+        assert item_name.endswith("er"), f"{item_name}: tên agent phải là người làm (đuôi -er)"

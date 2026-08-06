@@ -6,7 +6,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from llmops.config import DASHBOARD_DIR
 
 
-class KhongCache(SimpleHTTPRequestHandler):
+class NoCacheHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, must-revalidate")
         super().end_headers()
@@ -17,7 +17,7 @@ class KhongCache(SimpleHTTPRequestHandler):
 
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 9831
-    handler = partial(KhongCache, directory=str(DASHBOARD_DIR))
+    handler = partial(NoCacheHandler, directory=str(DASHBOARD_DIR))
     print(f"→ http://localhost:{port} (no-cache)")
     ThreadingHTTPServer(("", port), handler).serve_forever()
 

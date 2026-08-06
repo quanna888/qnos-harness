@@ -1,7 +1,7 @@
 ---
 id: trace-before-first-command-dropped
-nguon_vet: "ca nghiệm thu Đợt 3 hạng mục 3 — phiên 66b0099c, tiêm instinct thành công nhưng dashboard không hiện"
-phep_kiem: "evals/deterministic/test_learning_loop.py::test_luot_dau_gom_ca_hang_truoc_lenh"
+trace_source: "ca nghiệm thu Đợt 3 hạng mục 3 — phiên 66b0099c, tiêm instinct thành công nhưng dashboard không hiện"
+checks: "evals/deterministic/test_learning_loop.py::test_luot_dau_gom_ca_hang_truoc_lenh"
 ---
 # Vết trước câu lệnh đầu tiên bị bỏ rơi
 

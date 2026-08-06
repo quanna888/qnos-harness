@@ -19,32 +19,32 @@ from .config import TRACES_DIR
 RECAP_FILE = TRACES_DIR / "session-recap.json"
 MODEL = "claude-haiku-4-5-20251001"
 TIMEOUT_S = 120
-SO_LUONG_SONG_SONG = 4
+PARALLELISM = 4
 
 
-def _de_bai(luot: list[dict]) -> str:
+def _prompt_of(turns: list[dict]) -> str:
     """Ghép đề bài cho LLM từ vết một phiên: lệnh các lượt + file ghi + câu chốt cuối."""
-    lenh = []
-    for l in luot:
+    command = []
+    for l in turns:
         p = " ".join((l.get("prompt") or "").split())
         if p:
-            lenh.append(f"Lượt {l.get('stt')}: {p[:250]}")
-    if len(lenh) > 40:  # phiên dài: giữ mở đầu (việc gì) + đoạn cuối (đến đâu)
-        lenh = lenh[:8] + ["…"] + lenh[-30:]
+            command.append(f"Lượt {l.get('seq')}: {p[:250]}")
+    if len(command) > 40:  # phiên dài: giữ mở đầu (việc gì) + đoạn cuối (đến đâu)
+        command = command[:8] + ["…"] + command[-30:]
 
     files: dict[str, int] = {}
-    for l in luot:
-        for f in l.get("ghi") or []:
+    for l in turns:
+        for f in l.get("wrote") or []:
             files[f] = files.get(f, 0) + 1
     top = " · ".join(f for f, _ in sorted(files.items(), key=lambda x: -x[1])[:6])
 
-    chot = ""
-    for l in reversed(luot):
+    final = ""
+    for l in reversed(turns):
         for e in reversed((l.get("o") or {}).get("agent") or []):
             if e.get("n") == "trả lời" and e.get("c"):
-                chot = e["c"][:1200]
+                final = e["c"][:1200]
                 break
-        if chot:
+        if final:
             break
 
     return (
@@ -52,26 +52,26 @@ def _de_bai(luot: list[dict]) -> str:
         " tiếng Việt: phiên đang làm việc gì, đã làm được những gì chính,"
         " và đang chờ / còn dở gì. Viết thẳng nội dung recap, không mở đầu,"
         " không markdown, không gạch đầu dòng.\n\n"
-        "Các lệnh người dùng theo lượt:\n" + "\n".join(lenh)
+        "Các lệnh người dùng theo lượt:\n" + "\n".join(command)
         + (f"\n\nFile đã ghi nhiều nhất: {top}" if top else "")
-        + (f"\n\nCâu trả lời chốt của lượt cuối:\n{chot}" if chot else "")
+        + (f"\n\nCâu trả lời chốt của lượt cuối:\n{final}" if final else "")
     )
 
 
-def _goi_llm(de_bai: str) -> str | None:
+def _goi_llm(prompt_of: str) -> str | None:
     try:
         r = subprocess.run(
             ["claude", "-p", "--model", MODEL],
-            input=de_bai, capture_output=True, text=True, timeout=TIMEOUT_S)
+            input=prompt_of, capture_output=True, text=True, timeout=TIMEOUT_S)
     except (OSError, subprocess.TimeoutExpired):
         return None
     out = (r.stdout or "").strip()
     return out if r.returncode == 0 and out else None
 
 
-def nap_recap(sessions: list[dict], goi=None) -> None:
+def load_recaps(sessions: list[dict], call_fn=None) -> None:
     """Gắn s['recap'] cho từng phiên; sinh mới cho phiên thiếu / có lượt mới."""
-    goi = goi or _goi_llm
+    call_fn = call_fn or _goi_llm
     cache: dict[str, dict] = {}
     if RECAP_FILE.exists():
         try:
@@ -79,27 +79,27 @@ def nap_recap(sessions: list[dict], goi=None) -> None:
         except (json.JSONDecodeError, OSError):
             cache = {}
 
-    sinh_moi = os.environ.get("QNOS_RECAP", "1") != "0"
-    can_sinh = []
+    newly_generated = os.environ.get("QNOS_RECAP", "1") != "0"
+    needs_generate = []
     for s in sessions:
-        key = s["luot"][0].get("phien_full") or s["id8"]
+        key = s["turns"][0].get("session_full") or s["id8"]
         s["_recap_key"] = key
         cu = cache.get(key)
-        if cu and cu.get("n") == len(s["luot"]):
+        if cu and cu.get("n") == len(s["turns"]):
             s["recap"] = cu.get("recap") or ""
         else:
             s["recap"] = (cu or {}).get("recap") or ""  # tạm giữ bản cũ nếu có
-            if sinh_moi:
-                can_sinh.append(s)
+            if newly_generated:
+                needs_generate.append(s)
 
-    if can_sinh:
-        print(f"  recap: sinh {len(can_sinh)} phiên (model {MODEL})…")
-        with ThreadPoolExecutor(max_workers=SO_LUONG_SONG_SONG) as pool:
-            ket_qua = list(pool.map(lambda s: goi(_de_bai(s["luot"])), can_sinh))
-        for s, recap in zip(can_sinh, ket_qua):
+    if needs_generate:
+        print(f"  recap: sinh {len(needs_generate)} phiên (model {MODEL})…")
+        with ThreadPoolExecutor(max_workers=PARALLELISM) as pool:
+            result = list(pool.map(lambda s: call_fn(_prompt_of(s["turns"])), needs_generate))
+        for s, recap in zip(needs_generate, result):
             if recap:
                 s["recap"] = recap
-                cache[s["_recap_key"]] = {"n": len(s["luot"]), "recap": recap}
+                cache[s["_recap_key"]] = {"n": len(s["turns"]), "recap": recap}
         TRACES_DIR.mkdir(exist_ok=True)
         RECAP_FILE.write_text(
             json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")

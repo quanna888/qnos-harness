@@ -163,7 +163,7 @@ def _write_state(remove: bool) -> None:
             print(f"✓ xóa trạng thái cài {STATE.name}")
         return
     state = {
-        "nguon": str(REPO),
+        "source": str(REPO),
         "settings": [str(p) for p in SETTINGS_TARGETS],
         "hooks": [{"id": h[0], "event": h[1], "matcher": h[2], "script": h[3]}
                   for h in HOOK_MANIFEST],

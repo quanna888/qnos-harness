@@ -50,7 +50,7 @@ def lint_errors(fp: str, *, ea: bool = True) -> list[str]:
     if ea and EA_DIR_SEGMENT in fp and Path(fp).name != EA_D_PATH.name:
         try:
             for f in lint_ea_artifact.lint_file(fp):
-                errors.append(f"  [{f['loai']}] {f['chi_tiet']}")
+                errors.append(f"  [{f['kind']}] {f['detail']}")
         except (OSError, ValueError):
             pass
 
