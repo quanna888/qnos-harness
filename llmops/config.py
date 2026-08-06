@@ -14,7 +14,7 @@ HOME = Path.home()
 VAULT_ROOT = HOME / "Projects" / "AI Brain"
 VAULT_QN_OS = VAULT_ROOT / "QN OS"
 LINTER = Path(__file__).resolve().parents[1] / "gates" / "lint_document.py"
-# Artifact D = nguồn sự thật danh mục hệ thống + Bộ giải pháp (cho ea_lint)
+# Artifact D = nguồn sự thật danh mục hệ thống + Bộ giải pháp (cho lint_ea_artifact)
 EA_D_PATH = VAULT_ROOT / "QN OS" / "07 EA Artifacts" / "(C) D — Applications Map.md"
 EA_DIR_SEGMENT = "/07 EA Artifacts/"
 

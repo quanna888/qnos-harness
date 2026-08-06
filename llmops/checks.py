@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from gates import ea_lint
+from gates import lint_ea_artifact
 from llmops import rule_matcher
 from llmops.config import (
     EA_D_PATH,
@@ -155,7 +155,7 @@ def _ea_valid() -> tuple[set, set, set]:
     global _EA_VALID
     if _EA_VALID is None:
         try:
-            _EA_VALID = ea_lint.valid_from_d(EA_D_PATH.read_text(encoding="utf-8"))
+            _EA_VALID = lint_ea_artifact.valid_from_d(EA_D_PATH.read_text(encoding="utf-8"))
         except OSError:
             _EA_VALID = (set(), set(), set())
     return _EA_VALID
@@ -179,7 +179,7 @@ def check_ea(events: list[dict]) -> list[dict]:
             text = Path(fp).read_text(encoding="utf-8")
         except OSError:
             continue
-        for f in ea_lint.check_text(text, codes, prefixes, gps):
+        for f in lint_ea_artifact.check_text(text, codes, prefixes, gps):
             violations.append({"loai": f["loai"], "chi_tiet": f["chi_tiet"], "duong_dan": fp})
     return violations
 

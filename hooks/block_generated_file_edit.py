@@ -4,7 +4,7 @@ và file máy-sinh (frontmatter `do_not_edit: true` / `generated_from:`).
 Ba ranh giới phạm vi (chốt ở ticket thiết kế trong vault, chép lại ở hooks/README.md):
   1. Chỉ bắt tool Write/Edit của model (sửa tay) — script sinh chạy qua Bash không thuộc phạm vi.
   2. `99 Templates/` chỉ chặn sửa đè file ĐANG TỒN TẠI; tạo template mới vẫn ghi được.
-  3. `98 Ignore/` không nằm ở đây — thùng rác mềm chỉ bảo vệ chiều đọc (hook no_read_zone_notice).
+  3. `98 Ignore/` không nằm ở đây — thùng rác mềm chỉ bảo vệ chiều đọc (hook warn_no_read_zone).
 
 Chặn = exit 2: tool không chạy, lý do trả về model để nó đổi hướng ngay trong phiên.
 Đây là bản MÁY-SINH cấu hình: sửa ở qnos-harness rồi chạy `make install`, KHÔNG sửa trong vault.

@@ -1,4 +1,4 @@
-"""ea_lint — cổng kiểm riêng cho artifact EA: mã tham chiếu phải có thật trong artifact D.
+"""lint_ea_artifact — cổng kiểm riêng cho artifact EA: mã tham chiếu phải có thật trong artifact D.
 
 Nguồn sự thật:
   - Mã hệ (PAY-02, FIN-01…) = cột 1 các bảng "Danh mục hệ thống" trong artifact D.
@@ -10,7 +10,7 @@ PAY-07 chưa tồn tại. Tiền tố lạ (ADR-016, ISO-42010) bị bỏ qua, k
 
 Hàm thuần `valid_from_d` + `check_text` để bộ đề kiểm được; phần CLI mỏng cho hook gọi.
 
-Chạy: python3 gates/ea_lint.py <file.md>   (exit 1 nếu có lỗi)
+Chạy: python3 gates/lint_ea_artifact.py <file.md>   (exit 1 nếu có lỗi)
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import re
 import sys
 from pathlib import Path
 
-# cho phép chạy trực tiếp `python3 gates/ea_lint.py` (hook gọi) — nạp repo root vào path
+# cho phép chạy trực tiếp `python3 gates/lint_ea_artifact.py` (hook gọi) — nạp repo root vào path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from llmops.config import EA_D_PATH
@@ -77,7 +77,7 @@ def lint_file(file_path: str, d_text: str | None = None) -> list[dict]:
 
 def main() -> None:
     if len(sys.argv) < 2:
-        print("dùng: python3 gates/ea_lint.py <file.md>")
+        print("dùng: python3 gates/lint_ea_artifact.py <file.md>")
         raise SystemExit(2)
     target = sys.argv[1]
     findings = lint_file(target)

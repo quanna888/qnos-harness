@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from hooks import hook_gate
-from hooks.session_end_check import changed_files
+from hooks.check_session_end import changed_files
 
 REPO = Path(__file__).resolve().parents[2]
 HOOKS = REPO / "hooks"
@@ -37,21 +37,21 @@ def test_gate_profile_minimal_chi_bat_hook_an_toan(monkeypatch):
     monkeypatch.setenv("QNOS_DISABLED_HOOKS", "")
     assert hook_gate.enabled("block-generated-file-edit")
     assert not hook_gate.enabled("lint-on-write")
-    assert not hook_gate.enabled("no-read-zone-notice")
+    assert not hook_gate.enabled("warn-no-read-zone")
 
 
 def test_gate_standard_mac_dinh_chua_bat_hook_nhac(monkeypatch):
     monkeypatch.delenv("QNOS_HOOK_PROFILE", raising=False)
     monkeypatch.setenv("QNOS_DISABLED_HOOKS", "")
-    assert hook_gate.enabled("session-end-check")
-    assert not hook_gate.enabled("no-read-zone-notice")
+    assert hook_gate.enabled("check-session-end")
+    assert not hook_gate.enabled("warn-no-read-zone")
 
 
 def test_gate_disabled_thang_profile(monkeypatch):
     monkeypatch.setenv("QNOS_HOOK_PROFILE", "strict")
-    monkeypatch.setenv("QNOS_DISABLED_HOOKS", "lint-on-write, no-read-zone-notice")
+    monkeypatch.setenv("QNOS_DISABLED_HOOKS", "lint-on-write, warn-no-read-zone")
     assert not hook_gate.enabled("lint-on-write")
-    assert not hook_gate.enabled("no-read-zone-notice")
+    assert not hook_gate.enabled("warn-no-read-zone")
     assert hook_gate.enabled("block-generated-file-edit")
 
 
@@ -96,12 +96,12 @@ def test_chan_tat_duoc_bang_bien_moi_truong(tmp_path):
     assert proc.returncode == 0
 
 
-# ---- no-read-zone-notice -----------------------------------------------------
+# ---- warn-no-read-zone -----------------------------------------------------
 
 def test_nhac_khi_doc_98_ignore_o_muc_strict():
     payload = {"tool_name": "Read",
                "tool_input": {"file_path": "/x/QN OS/98 Ignore/cu.md"}}
-    proc = _run("no_read_zone_notice.py", payload, profile="strict")
+    proc = _run("warn_no_read_zone.py", payload, profile="strict")
     assert proc.returncode == 0
     assert "98 Ignore" in proc.stderr
 
@@ -109,19 +109,19 @@ def test_nhac_khi_doc_98_ignore_o_muc_strict():
 def test_khong_nhac_o_muc_standard():
     payload = {"tool_name": "Read",
                "tool_input": {"file_path": "/x/QN OS/98 Ignore/cu.md"}}
-    proc = _run("no_read_zone_notice.py", payload, profile="standard")
+    proc = _run("warn_no_read_zone.py", payload, profile="standard")
     assert proc.returncode == 0
     assert proc.stderr == ""
 
 
 def test_khong_nhac_file_ngoai_vung(tmp_path):
     payload = {"tool_name": "Read", "tool_input": {"file_path": "/x/QN OS/GOALS.md"}}
-    proc = _run("no_read_zone_notice.py", payload, profile="strict")
+    proc = _run("warn_no_read_zone.py", payload, profile="strict")
     assert proc.returncode == 0
     assert proc.stderr == ""
 
 
-# ---- session-end-check ---------------------------------------------------
+# ---- check-session-end ---------------------------------------------------
 
 def _transcript_line(tool, fp):
     return json.dumps({"type": "assistant", "message": {"content": [
@@ -144,20 +144,20 @@ def test_tong_kiem_cho_qua_khi_khong_co_file_thuoc_dien(tmp_path):
     tp = tmp_path / "phien.jsonl"
     tp.write_text(_transcript_line("Write", str(tmp_path / "ngoai-vault.md")) + "\n",
                   encoding="utf-8")
-    proc = _run("session_end_check.py", {"transcript_path": str(tp)})
+    proc = _run("check_session_end.py", {"transcript_path": str(tp)})
     assert proc.returncode == 0
 
 
 def test_tong_kiem_khong_transcript_thi_cho_qua():
-    proc = _run("session_end_check.py", {})
+    proc = _run("check_session_end.py", {})
     assert proc.returncode == 0
 
 
 def test_tong_kiem_tat_duoc_bang_bien_moi_truong(tmp_path):
     tp = tmp_path / "phien.jsonl"
     tp.write_text("", encoding="utf-8")
-    proc = _run("session_end_check.py", {"transcript_path": str(tp)},
-                disabled="session-end-check")
+    proc = _run("check_session_end.py", {"transcript_path": str(tp)},
+                disabled="check-session-end")
     assert proc.returncode == 0
 
 

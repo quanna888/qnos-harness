@@ -59,10 +59,10 @@ def test_format_gom_ca_co_ma_ea():
 
 
 def test_tieu_chi_dung_theo_hook_tong_kiem():
-    stop_fail = {"nhom": [{"runs": [{"ev": "Stop", "script": "session_end_check.py", "exit": 2}]}]}
+    stop_fail = {"nhom": [{"runs": [{"ev": "Stop", "script": "check_session_end.py", "exit": 2}]}]}
     assert _muc(contract.cham(_rec(hooks=stop_fail), wl=WL),
                 "tiêu chí dừng")["verdict"] == "vi_pham"
-    stop_ok = {"nhom": [{"runs": [{"ev": "Stop", "script": "session_end_check.py", "exit": 0}]}]}
+    stop_ok = {"nhom": [{"runs": [{"ev": "Stop", "script": "check_session_end.py", "exit": 0}]}]}
     assert _muc(contract.cham(_rec(hooks=stop_ok), wl=WL),
                 "tiêu chí dừng")["verdict"] == "dat"
     assert _muc(contract.cham(_rec(), wl=WL), "tiêu chí dừng")["verdict"] == "khong_ap_dung"
@@ -99,8 +99,8 @@ def test_script_label_uu_tien_ten_script_khong_lay_trinh_thong_dich():
     # Ca hồi quy: lệnh hook = <đường dẫn python3.14> "<đường dẫn script.py>" —
     # nhãn phải là tên script, không phải tên trình thông dịch.
     from llmops.collector import _script_label
-    cmd = '/opt/homebrew/opt/python@3.14/bin/python3.14 "/x/qnos-harness/hooks/session_end_check.py"'
-    assert _script_label(cmd) == "session_end_check.py"
+    cmd = '/opt/homebrew/opt/python@3.14/bin/python3.14 "/x/qnos-harness/hooks/check_session_end.py"'
+    assert _script_label(cmd) == "check_session_end.py"
     assert _script_label('node -e "code..."') == "node -e (inline)"
 
 

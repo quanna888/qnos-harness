@@ -78,8 +78,8 @@ def test_bao_cao_khong_co_do_ghi_sach():
 
 def test_manifest_co_hook_chay_bu_va_script_ton_tai():
     data = json.loads((REPO / "manifests" / "hooks.json").read_text(encoding="utf-8"))
-    hook = next((h for h in data["hooks"] if h["id"] == "night-shift-catchup"), None)
-    assert hook is not None, "manifest thiếu hook night-shift-catchup"
+    hook = next((h for h in data["hooks"] if h["id"] == "catch-up-night-shift"), None)
+    assert hook is not None, "manifest thiếu hook catch-up-night-shift"
     assert hook["event"] == "SessionStart"
     assert (REPO / "hooks" / hook["script"]).exists()
 

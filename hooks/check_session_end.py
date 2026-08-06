@@ -20,7 +20,7 @@ from hooks import gate_calls, hook_gate
 from llmops import checks
 from llmops.config import WRITE_TOOLS
 
-HOOK_ID = "session-end-check"
+HOOK_ID = "check-session-end"
 
 
 def changed_files(transcript_path: str) -> list[str]:
@@ -59,7 +59,7 @@ def main() -> None:
     if not tp or not Path(tp).exists():
         sys.exit(0)
 
-    ea = hook_gate.enabled("ea-lint-on-write")
+    ea = hook_gate.enabled("lint-ea-artifact-on-write")
     loi_theo_file: list[str] = []
     n_kiem = 0
     for fp in changed_files(tp):

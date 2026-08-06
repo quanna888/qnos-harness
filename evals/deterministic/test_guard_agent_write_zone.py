@@ -1,4 +1,4 @@
-"""Bộ đề cho hook agent-write-zone-guard — hàng rào vùng ghi của agent (hạng mục 1
+"""Bộ đề cho hook guard-agent-write-zone — hàng rào vùng ghi của agent (hạng mục 1
 ticket Nhịp bảo trì đêm): agent có hợp đồng chỉ được Write/Edit trong vùng đã
 khai `writes_to:`; phiên chính và agent ngoài danh sách hợp đồng không bị chặn;
 thư mục tạm luôn ghi được. Bằng chứng nền: payload PreToolUse của lần ghi từ
@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from hooks.agent_write_zone_guard import boc_writes_to, phan_quyet
+from hooks.guard_agent_write_zone import boc_writes_to, phan_quyet
 from llmops.config import VAULT_ROOT
 
 REPO = Path(__file__).resolve().parents[2]

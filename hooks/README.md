@@ -32,15 +32,15 @@ Lệnh cài đọc manifest (cái-gì-cài-đi-đâu) và ghi file trạng thái
 | Hook | Matcher | Hành vi | Exit code | Trạng thái |
 |------|---------|---------|-----------|------------|
 | `block-generated-file-edit` | `Write\|Edit` | Chặn sửa ĐÈ file đang tồn tại trong `99 Templates/` (template gốc) và file máy-sinh có `do_not_edit: true` / `generated_from:` trong frontmatter. Tạo file mới không chặn. | 2 (chặn) | Có sẵn |
-| `no-read-zone-notice` | `Read` | Nhắc luật khi đọc `98 Ignore/` (thùng rác mềm — không nạp context từ đây). Không chặn cứng: Giám đốc chỉ định trực tiếp là ngoại lệ hợp lệ mà máy không phân biệt được. | 0 (nhắc) | Có sẵn |
-| `agent-write-zone-guard` | `Write\|Edit` | Agent có hợp đồng trong `agents/` chỉ được ghi trong vùng khai `writes_to:` của hợp đồng (nhận diện qua trường `agent_type` trong payload — chỉ có ở lần ghi từ subagent). Phiên chính, agent ngoài danh sách hợp đồng và thư mục tạm không chặn. Hợp đồng khai `writes_to: []` = agent chỉ đọc, chặn mọi lần ghi. | 2 (chặn) | Có sẵn |
+| `warn-no-read-zone` | `Read` | Nhắc luật khi đọc `98 Ignore/` (thùng rác mềm — không nạp context từ đây). Không chặn cứng: Giám đốc chỉ định trực tiếp là ngoại lệ hợp lệ mà máy không phân biệt được. | 0 (nhắc) | Có sẵn |
+| `guard-agent-write-zone` | `Write\|Edit` | Agent có hợp đồng trong `agents/` chỉ được ghi trong vùng khai `writes_to:` của hợp đồng (nhận diện qua trường `agent_type` trong payload — chỉ có ở lần ghi từ subagent). Phiên chính, agent ngoài danh sách hợp đồng và thư mục tạm không chặn. Hợp đồng khai `writes_to: []` = agent chỉ đọc, chặn mọi lần ghi. | 2 (chặn) | Có sẵn |
 
 ## Hook PostToolUse
 
 | Hook | Matcher | Hành vi | Exit code | Trạng thái |
 |------|---------|---------|-----------|------------|
 | `lint-on-write` | `Write\|Edit` | File `(C)*.md` trong vault: chạy `lint_document.py` (chuẩn văn bản chung). Lỗi → trả nguyên văn cho model tự sửa, tối đa ba vòng. | 2 (ép sửa) | Có sẵn — `lint_on_write.py` |
-| `ea-lint-on-write` | `Write\|Edit` | File trong `07 EA Artifacts/` (trừ artifact D): chạy thêm `gates/ea_lint.py` (mã hệ / bộ giải pháp khớp danh mục D). | 2 (ép sửa) | Có sẵn — `lint_on_write.py` |
+| `lint-ea-artifact-on-write` | `Write\|Edit` | File trong `07 EA Artifacts/` (trừ artifact D): chạy thêm `gates/lint_ea_artifact.py` (mã hệ / bộ giải pháp khớp danh mục D). | 2 (ép sửa) | Có sẵn — `lint_on_write.py` |
 
 Hai hook trên chung một script: `lint_on_write.py` chạy hai gate nối tiếp trong một lần gọi. Danh sách miễn lint: `00 Notes/` · `01 Journals/` · `04 Reviews/` · `99 Templates/` · `98 Ignore/` · ADR · file wayfinder (frontmatter `wayfinder:`) — theo phạm vi áp của chuẩn văn bản.
 
@@ -48,7 +48,7 @@ Hai hook trên chung một script: `lint_on_write.py` chạy hai gate nối ti�
 
 | Hook | Sự kiện | Hành vi | Exit code | Trạng thái |
 |------|---------|---------|-----------|------------|
-| `session-end-check` | `Stop` | Chạy lại hai gate lint với MỌI file `(C)` đã đổi trong phiên. Còn lỗi máy → chặn kết phiên. | 2 (chặn) | Có sẵn |
+| `check-session-end` | `Stop` | Chạy lại hai gate lint với MỌI file `(C)` đã đổi trong phiên. Còn lỗi máy → chặn kết phiên. | 2 (chặn) | Có sẵn |
 | `load-instincts` | `SessionStart` | Tiêm instinct sống có tin cậy ≥ 0.7 từ kho vòng học (`~/.config/qnos/instincts/kho-instinct.jsonl`) vào ngữ cảnh đầu phiên, tối đa 6. Kho rỗng → im lặng. | 0 (tiêm ngữ cảnh) | Có sẵn |
 
 ## Ranh giới phạm vi chặn
@@ -66,8 +66,8 @@ Ba ranh giới để hook không chặn nhầm việc hợp lệ:
 - `QNOS_HOOK_PROFILE` — `minimal` | `standard` (mặc định) | `strict`
   - `minimal`: chỉ hook an toàn (`block-generated-file-edit`)
   - `standard`: thêm hai hook lint + tổng kiểm kết phiên
-  - `strict`: thêm hook nhắc (`no-read-zone-notice`)
-- `QNOS_DISABLED_HOOKS` — danh sách id hook muốn tắt, phân cách bằng dấu phẩy. Ví dụ: `QNOS_DISABLED_HOOKS=no-read-zone-notice,session-end-check`
+  - `strict`: thêm hook nhắc (`warn-no-read-zone`)
+- `QNOS_DISABLED_HOOKS` — danh sách id hook muốn tắt, phân cách bằng dấu phẩy. Ví dụ: `QNOS_DISABLED_HOOKS=warn-no-read-zone,check-session-end`
 
 Tắt hẳn một hook: xóa khỏi manifest rồi `make install` lại — đừng sửa `.claude/settings.json` trong vault.
 

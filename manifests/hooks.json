@@ -2,11 +2,11 @@
   "_doc": "Manifest hook của harness — install/install.py đọc file này để merge vào QN OS/.claude/settings.json. Trường: id hiển thị · event · matcher · script (tên file trong hooks/, cũng là marker gỡ bản cũ) · timeout giây.",
   "hooks": [
     {"id": "block-generated-file-edit", "event": "PreToolUse", "matcher": "Write|Edit", "script": "block_generated_file_edit.py", "timeout": 30},
-    {"id": "agent-write-zone-guard", "event": "PreToolUse", "matcher": "Write|Edit", "script": "agent_write_zone_guard.py", "timeout": 15},
-    {"id": "no-read-zone-notice", "event": "PreToolUse", "matcher": "Read", "script": "no_read_zone_notice.py", "timeout": 15},
-    {"id": "lint-on-write · ea-lint-on-write", "event": "PostToolUse", "matcher": "Write|Edit", "script": "lint_on_write.py", "timeout": 90},
-    {"id": "session-end-check", "event": "Stop", "matcher": "*", "script": "session_end_check.py", "timeout": 180},
+    {"id": "guard-agent-write-zone", "event": "PreToolUse", "matcher": "Write|Edit", "script": "guard_agent_write_zone.py", "timeout": 15},
+    {"id": "warn-no-read-zone", "event": "PreToolUse", "matcher": "Read", "script": "warn_no_read_zone.py", "timeout": 15},
+    {"id": "lint-on-write · lint-ea-artifact-on-write", "event": "PostToolUse", "matcher": "Write|Edit", "script": "lint_on_write.py", "timeout": 90},
+    {"id": "check-session-end", "event": "Stop", "matcher": "*", "script": "check_session_end.py", "timeout": 180},
     {"id": "load-instincts", "event": "SessionStart", "matcher": "startup|resume|clear", "script": "load_instincts.py", "timeout": 20},
-    {"id": "night-shift-catchup", "event": "SessionStart", "matcher": "startup", "script": "night_shift_catchup.py", "timeout": 15}
+    {"id": "catch-up-night-shift", "event": "SessionStart", "matcher": "startup", "script": "catch_up_night_shift.py", "timeout": 15}
   ]
 }

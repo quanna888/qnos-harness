@@ -188,3 +188,42 @@ def test_skill_khai_du_file_kem():
                 continue  # .venv, __pycache__: rác chạy máy
             assert p.name in than, \
                 f"{skill_dir.name}: SKILL.md không nhắc file kèm {p.relative_to(skill_dir)}"
+
+
+# --- Luật dạng ngữ pháp của tên theo tầng (CLAUDE.md điều 8) ---
+
+# Động từ mở đầu hợp lệ cho hook và cổng kiểm. Thêm động từ mới thì thêm vào đây,
+# không đặt tên ngoài danh sách (luật điều 8).
+DONG_TU_MO_DAU = ("block", "guard", "warn", "check", "catch_up", "load", "lint", "collect", "gate")
+
+
+def test_hook_va_gate_bat_dau_bang_dong_tu():
+    """Hook và cổng kiểm là thứ máy thi hành, nên tên phải mở đầu bằng động từ."""
+    from install.install import HOOK_MANIFEST
+
+    ten_hook = {script[:-3] for _, _, _, script, _ in HOOK_MANIFEST}
+    ten_gate = {f.stem for f in (REPO / "gates").glob("*.py") if f.stem != "__init__"}
+    for ten in sorted(ten_hook | ten_gate):
+        assert ten.startswith(DONG_TU_MO_DAU), \
+            f"{ten}: tên hook/gate phải mở đầu bằng động từ {DONG_TU_MO_DAU}"
+
+
+def test_id_hook_khop_ten_script():
+    """Id hook trong manifest phải là chính tên script viết bằng gạch ngang —
+    hai chỗ lệch nhau thì đọc log không truy ra file."""
+    from install.install import HOOK_MANIFEST
+
+    for hook_id, _, _, script, _ in HOOK_MANIFEST:
+        cho_phep = {p.strip() for p in hook_id.split("·")}
+        assert script[:-3].replace("_", "-") in cho_phep, \
+            f"id '{hook_id}' không khớp script {script}"
+
+
+def test_ten_agent_la_nguoi_lam():
+    """Agent là một người thợ, nên tên kết thúc bằng đuôi chỉ người làm."""
+    for f in sorted((REPO / "agents").glob("*.md")):
+        fm = _frontmatter(f.read_text(encoding="utf-8"))
+        ten = fm.get("name")
+        if not ten:
+            continue
+        assert ten.endswith("er"), f"{ten}: tên agent phải là người làm (đuôi -er)"

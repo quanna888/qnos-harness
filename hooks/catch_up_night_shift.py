@@ -21,7 +21,7 @@ from hooks import hook_gate
 from llmops.night_shift import MARKER_FILE, can_chay
 from llmops.config import REPO_ROOT, TRACES_DIR
 
-HOOK_ID = "night-shift-catchup"
+HOOK_ID = "catch-up-night-shift"
 LOG_FILE = TRACES_DIR / "ca-dem.log"
 
 

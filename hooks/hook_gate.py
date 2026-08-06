@@ -16,13 +16,13 @@ _RANK = {"minimal": 0, "standard": 1, "strict": 2}
 # id hook → mức chạy tối thiểu để hook bật (khai ở hooks/README.md mục Tùy biến)
 _MIN_PROFILE = {
     "block-generated-file-edit": 0,   # an toàn — bật ở mọi mức
-    "agent-write-zone-guard": 0,      # an toàn — hàng rào vùng ghi của agent, bật ở mọi mức
+    "guard-agent-write-zone": 0,      # an toàn — hàng rào vùng ghi của agent, bật ở mọi mức
     "lint-on-write": 1,
-    "ea-lint-on-write": 1,
-    "session-end-check": 1,
+    "lint-ea-artifact-on-write": 1,
+    "check-session-end": 1,
     "load-instincts": 1,           # tiêm bài học vòng học vào đầu phiên
-    "night-shift-catchup": 1,         # lưới chạy bù ca đêm — kích tiến trình nền khi quá hạn
-    "no-read-zone-notice": 2,      # chỉ nhắc — mức strict mới bật
+    "catch-up-night-shift": 1,         # lưới chạy bù ca đêm — kích tiến trình nền khi quá hạn
+    "warn-no-read-zone": 2,      # chỉ nhắc — mức strict mới bật
 }
 
 

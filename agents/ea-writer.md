@@ -17,7 +17,7 @@ Viết mới hoặc sửa MỘT artifact EA cho đúng chuẩn — ở mức nă
 ## 2. Quy trình bắt buộc — TRA → VIẾT → SOÁT
 - **TRA trước, viết sau.** Trước khi Edit/Write bất kỳ artifact EA nào, PHẢI đọc: (a) `QN OS/.claude/rules/area-07-ea-artifacts.md` (luật EA — nạp tự động khi chạm file EA), (b) nguồn sự thật liên quan theo mục 7 của luật đó — `(C) D — Applications Map.md` cho mã hệ / Bộ giải pháp, `QN OS/06 Ontology/entity-names.md` cho tên, `(C) H — To-be Bank System Landscape.md` cho slot to-be, (c) chính artifact đang sửa. Cấm viết tên/mã từ trí nhớ.
 - **VIẾT** theo chuẩn văn bản vault (luật `vault-c-file-standard.md` trong `QN OS/.claude/rules/` (nạp tự động)) + luật EA. Đi từng dòng chốt KHUNG với Giám đốc trước, rồi mới bóc chi tiết (luật EA mục 8).
-- **SOÁT** để hàng rào lint tự chạy (hook PostToolUse chạy lint_document + ea_lint sau mỗi lần ghi). Lint báo lỗi → sửa ngay rồi ghi lại, đừng bỏ qua.
+- **SOÁT** để hàng rào lint tự chạy (hook PostToolUse chạy lint_document + lint_ea_artifact sau mỗi lần ghi). Lint báo lỗi → sửa ngay rồi ghi lại, đừng bỏ qua.
 
 ## 3. Quy tắc bảo mật
 KHÔNG đọc `QN OS/98 Ignore/` và `credentials.json`. KHÔNG sửa note gốc của Giám đốc hay template gốc trong `QN OS/99 Templates/`. Chỉ đụng file `(C)` trong `07 EA Artifacts/`.

@@ -63,7 +63,7 @@ def _stop_runs(rec: dict) -> list[dict]:
     runs = []
     for nhom in (rec.get("hooks") or {}).get("nhom", []):
         for r in nhom.get("runs", []):
-            if r.get("ev") == "Stop" and "session_end_check" in (r.get("script") or ""):
+            if r.get("ev") == "Stop" and "check_session_end" in (r.get("script") or ""):
                 runs.append(r)
     return runs
 
