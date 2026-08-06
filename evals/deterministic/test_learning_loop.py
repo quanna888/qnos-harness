@@ -98,7 +98,7 @@ def test_luot_dau_gom_ca_hang_truoc_lenh(tmp_path):
     # Ca hồi quy: hook SessionStart (tiêm instinct) đứng TRƯỚC câu lệnh đầu tiên
     # trong transcript — lượt đầu phải gom từ đầu file, bỏ là mất vết tiêm.
     import json as _json
-    from llmops.collector import boc_phien
+    from llmops.turn_traces import boc_phien
     rows = [
         {"type": "attachment", "timestamp": "2026-01-01T08:00:00Z",
          "attachment": {"type": "hook_success", "hookName": "SessionStart:startup",

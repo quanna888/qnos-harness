@@ -35,13 +35,13 @@ TRANSCRIPT_DIRS = [
 # Dữ liệu riêng của người dùng — sống NGOÀI repo, cùng chỗ với secret (~/.config/qnos):
 # kho instinct là vết học từ phiên thật, không phải mã nguồn nên không vào git.
 CONFIG_HOME = HOME / ".config" / "qnos"
-INSTINCT_STORE = CONFIG_HOME / "instincts" / "kho-instinct.jsonl"
+INSTINCT_STORE = CONFIG_HOME / "instincts" / "instinct-store.jsonl"
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 # Hợp đồng agent (frontmatter tools/model) — nguồn cho máy chấm hợp đồng 7 mục
 AGENTS_DIR = REPO_ROOT / "agents"
 TRACES_DIR = REPO_ROOT / "traces"
-TRACE_FILE = TRACES_DIR / "luot-viec.jsonl"
+TRACE_FILE = TRACES_DIR / "turn-traces.jsonl"
 DASHBOARD_DIR = REPO_ROOT / "dashboard"
 DASHBOARD_FILE = DASHBOARD_DIR / "index.html"
 

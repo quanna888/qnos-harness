@@ -13,17 +13,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from hooks import hook_gate
+from hooks import hook_switch
 
 HOOK_ID = "warn-no-read-zone"
 IGNORE_SEGMENT = "/98 Ignore/"
 
 
 def main() -> None:
-    if not hook_gate.enabled(HOOK_ID):
+    if not hook_switch.enabled(HOOK_ID):
         sys.exit(0)
 
-    fp = (hook_gate.read_stdin().get("tool_input") or {}).get("file_path", "")
+    fp = (hook_switch.read_stdin().get("tool_input") or {}).get("file_path", "")
     if fp and IGNORE_SEGMENT in fp:
         print("Nhắc luật vault: file này nằm trong 98 Ignore/ (thùng rác mềm — không tự "
               "đọc / tham chiếu / tổng hợp khi build context). Chỉ đọc tiếp nếu Giám đốc "

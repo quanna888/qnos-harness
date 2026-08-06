@@ -100,8 +100,8 @@
       "stamp": true
     },
     {
-      "src": "commands/hoc.md",
-      "dst": "QN OS/.claude/commands/hoc.md",
+      "src": "commands/learn.md",
+      "dst": "QN OS/.claude/commands/learn.md",
       "stamp": true
     },
     {

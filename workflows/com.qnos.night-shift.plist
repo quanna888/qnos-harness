@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
     <!-- Ca đêm tất định của harness (hạng mục 2 ticket Nhịp bảo trì đêm).
-         Cài: make dem-lich (copy vào ~/Library/LaunchAgents + bootstrap).
+         Cài: make night-schedule (copy vào ~/Library/LaunchAgents + bootstrap).
          RunAtLoad = chạy bù lúc đăng nhập nếu máy tắt qua giờ lịch —
          idempotent nhờ marker trong llmops/night_shift.py, không sinh bản trùng. -->
     <key>Label</key>
-    <string>com.qnos.ca-dem</string>
+    <string>com.qnos.night-shift</string>
     <key>ProgramArguments</key>
     <array>
         <string>/opt/homebrew/bin/python3</string>
@@ -21,8 +21,8 @@
     <key>RunAtLoad</key>
     <true/>
     <key>StandardOutPath</key>
-    <string>__REPO__/traces/ca-dem.log</string>
+    <string>__REPO__/traces/night-shift.log</string>
     <key>StandardErrorPath</key>
-    <string>__REPO__/traces/ca-dem.log</string>
+    <string>__REPO__/traces/night-shift.log</string>
 </dict>
 </plist>

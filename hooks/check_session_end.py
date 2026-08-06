@@ -16,8 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from hooks import gate_calls, hook_gate
-from llmops import checks
+from hooks import gate_call, hook_switch
+from llmops import turn_checks
 from llmops.config import WRITE_TOOLS
 
 HOOK_ID = "check-session-end"
@@ -51,22 +51,22 @@ def changed_files(transcript_path: str) -> list[str]:
 
 
 def main() -> None:
-    if not hook_gate.enabled(HOOK_ID):
+    if not hook_switch.enabled(HOOK_ID):
         sys.exit(0)
 
-    data = hook_gate.read_stdin()
+    data = hook_switch.read_stdin()
     tp = data.get("transcript_path", "")
     if not tp or not Path(tp).exists():
         sys.exit(0)
 
-    ea = hook_gate.enabled("lint-ea-artifact-on-write")
+    ea = hook_switch.enabled("lint-ea-artifact-on-write")
     loi_theo_file: list[str] = []
     n_kiem = 0
     for fp in changed_files(tp):
-        if not checks.lintable(fp) or not Path(fp).exists() or gate_calls.is_wayfinder(fp):
+        if not turn_checks.lintable(fp) or not Path(fp).exists() or gate_call.is_wayfinder(fp):
             continue
         n_kiem += 1
-        errors = gate_calls.lint_errors(fp, ea=ea)
+        errors = gate_call.lint_errors(fp, ea=ea)
         if errors:
             loi_theo_file.append(f"«{Path(fp).name}»:\n" + "\n".join(errors))
 

@@ -33,7 +33,7 @@ def test_bam_ngan_va_hex():
 # --------------------------------------------------------------------- sổ ghi
 
 def test_doc_so_tra_dau_theo_duong_dan(tmp_path):
-    p = tmp_path / "dau-chuan.jsonl"
+    p = tmp_path / "standard-ledger.jsonl"
     p.write_text(dong_so("a.md", "aaa", "2026-08-04T00:00:00") + "\n"
                  + dong_so("b.md", "bbb", "2026-08-04T00:00:00") + "\n",
                  encoding="utf-8")
@@ -41,7 +41,7 @@ def test_doc_so_tra_dau_theo_duong_dan(tmp_path):
 
 
 def test_doc_so_dong_sau_thang_dong_truoc_cung_file(tmp_path):
-    p = tmp_path / "dau-chuan.jsonl"
+    p = tmp_path / "standard-ledger.jsonl"
     p.write_text(dong_so("a.md", "cũ", "2026-08-01T00:00:00") + "\n"
                  + dong_so("a.md", "mới", "2026-08-04T00:00:00") + "\n",
                  encoding="utf-8")
@@ -53,14 +53,14 @@ def test_doc_so_file_chua_ton_tai_tra_rong(tmp_path):
 
 
 def test_doc_so_bo_qua_dong_hong(tmp_path):
-    p = tmp_path / "dau-chuan.jsonl"
+    p = tmp_path / "standard-ledger.jsonl"
     p.write_text("{không phải json}\n" + dong_so("a.md", "aaa", "x") + "\n",
                  encoding="utf-8")
     assert doc_so(p) == {"a.md": "aaa"}
 
 
 def test_ghi_so_roi_doc_lai_khop(tmp_path):
-    p = tmp_path / "dau-chuan.jsonl"
+    p = tmp_path / "standard-ledger.jsonl"
     ghi_so(p, {"a.md": "aaa", "b.md": "bbb"}, "dau12", "2026-08-04T00:00:00")
     assert doc_so(p) == {"a.md": "aaa", "b.md": "bbb"}
 
@@ -86,7 +86,7 @@ def test_gieo_khong_ghi_de_dau_cu(tmp_path, monkeypatch):
     """Chạy lại trong ca đêm không được xóa tín hiệu lệch của file đang chờ đọc."""
     from llmops import standard_ledger as dc
 
-    p = tmp_path / "dau-chuan.jsonl"
+    p = tmp_path / "standard-ledger.jsonl"
     ghi_so(p, {"QN OS/(C) A.md": "dấu cũ"}, "dấu cũ", "2026-08-01T00:00:00")
     monkeypatch.setattr(dc, "SO_FILE", p)
     monkeypatch.setattr(dc, "dau_hien_hanh", lambda: "dấu mới")
@@ -102,7 +102,7 @@ def test_danh_dau_tat_ca_chi_doi_dau_khong_them_file(tmp_path, monkeypatch):
     sổ, không nạp thêm file nào — người quyết «thay đổi này không đòi đọc lại»."""
     from llmops import standard_ledger as dc
 
-    p = tmp_path / "dau-chuan.jsonl"
+    p = tmp_path / "standard-ledger.jsonl"
     ghi_so(p, {"QN OS/(C) A.md": "cũ", "QN OS/(C) B.md": "cũ"}, "cũ", "2026-08-01T00:00:00")
     monkeypatch.setattr(dc, "SO_FILE", p)
     monkeypatch.setattr(dc, "dau_hien_hanh", lambda: "mới")
@@ -116,7 +116,7 @@ def test_danh_dau_tat_ca_chi_doi_dau_khong_them_file(tmp_path, monkeypatch):
 def test_danh_dau_tat_ca_so_rong_thi_khong_lam_gi(tmp_path, monkeypatch):
     from llmops import standard_ledger as dc
 
-    p = tmp_path / "dau-chuan.jsonl"
+    p = tmp_path / "standard-ledger.jsonl"
     monkeypatch.setattr(dc, "SO_FILE", p)
     monkeypatch.setattr(dc, "dau_hien_hanh", lambda: "mới")
     assert dc.danh_dau_tat_ca() == 0
@@ -125,7 +125,7 @@ def test_danh_dau_tat_ca_so_rong_thi_khong_lam_gi(tmp_path, monkeypatch):
 def test_danh_dau_dong_dau_lai_mot_file(tmp_path, monkeypatch):
     from llmops import standard_ledger as dc
 
-    p = tmp_path / "dau-chuan.jsonl"
+    p = tmp_path / "standard-ledger.jsonl"
     ghi_so(p, {"QN OS/(C) A.md": "dấu cũ", "QN OS/(C) B.md": "dấu cũ"},
            "dấu cũ", "2026-08-01T00:00:00")
     monkeypatch.setattr(dc, "SO_FILE", p)

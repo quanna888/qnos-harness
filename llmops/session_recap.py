@@ -1,8 +1,8 @@
 """Sinh recap phiên bằng LLM (Haiku) — chạy OFFLINE lúc build dashboard.
 
-Nguyên tắc: không chạy trong lượt; chỉ đọc vết đã gom (traces/luot-viec.jsonl)
+Nguyên tắc: không chạy trong lượt; chỉ đọc vết đã gom (traces/turn-traces.jsonl)
 rồi viết 2–3 câu "phiên đang làm gì · đã làm được gì · đang chờ gì".
-Cache traces/recap.json theo (mã phiên, số lượt) — phiên không có lượt mới
+Cache traces/session-recap.json theo (mã phiên, số lượt) — phiên không có lượt mới
 thì không tốn token lại. Máy không mạng / CLI lỗi → giữ recap cũ hoặc bỏ trống.
 
 Tắt sinh mới (chỉ dùng cache): QNOS_RECAP=0 make dashboard
@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from .config import TRACES_DIR
 
-RECAP_FILE = TRACES_DIR / "recap.json"
+RECAP_FILE = TRACES_DIR / "session-recap.json"
 MODEL = "claude-haiku-4-5-20251001"
 TIMEOUT_S = 120
 SO_LUONG_SONG_SONG = 4

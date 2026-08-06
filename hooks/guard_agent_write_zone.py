@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from hooks import hook_gate
+from hooks import hook_switch
 from llmops.config import VAULT_ROOT
 
 HOOK_ID = "guard-agent-write-zone"
@@ -92,10 +92,10 @@ def phan_quyet(agent_type: str | None, file_path: str,
 
 
 def main() -> None:
-    if not hook_gate.enabled(HOOK_ID):
+    if not hook_switch.enabled(HOOK_ID):
         sys.exit(0)
 
-    d = hook_gate.read_stdin()
+    d = hook_switch.read_stdin()
     fp = (d.get("tool_input") or {}).get("file_path", "")
     if not fp:
         sys.exit(0)

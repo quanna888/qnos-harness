@@ -2,7 +2,7 @@
 
 Harness vận hành vault QN OS: Claude Code là cỗ máy chính, repo này là toàn bộ máy móc quản trị quanh nó — quy trình từng loại việc, hợp đồng agent, cổng kiểm, vết chạy, bộ đề và dashboard.
 
-Chi tiết thi công: [docs/kien-truc.md](docs/kien-truc.md). Bản thiết kế đã duyệt sống trong vault riêng, không công khai ở đây.
+Chi tiết thi công: [docs/architecture.md](docs/architecture.md). Bản thiết kế đã duyệt sống trong vault riêng, không công khai ở đây.
 
 > **In English.** A governance harness for Claude Code driving a large Obsidian knowledge
 > vault. It answers one question: when the model writes something wrong into the vault,
@@ -11,7 +11,7 @@ Chi tiết thi công: [docs/kien-truc.md](docs/kien-truc.md). Bản thiết kế
 > the fault; violations that repeat get distilled into "instincts" injected into the next
 > session's context. Rules live here as the single source and are materialized into the
 > vault, never edited in place. Written in Vietnamese — that is the operating language of
-> the vault it governs. See [docs/kien-truc.md](docs/kien-truc.md) for the architecture.
+> the vault it governs. See [docs/architecture.md](docs/architecture.md) for the architecture.
 >
 > **What is NOT here:** the vault content itself, session traces, and the learned instinct
 > store. Those are one person's real work data and live outside this repo (traces are
@@ -26,7 +26,7 @@ make serve       # như trên nhưng phục vụ tại http://localhost:9831
 make eval        # chạy bộ đề máy
 ```
 
-Dashboard = bàn khám nghiệm theo lượt: dán câu văn sai vào ô tìm → nhảy đến lượt đã viết nó; sơ đồ kiến trúc hiện trạng thái của một lượt để khoanh vùng nguyên nhân (luật tra-trước-viết sống trong CLAUDE.md của vault, máy chấm phân biệt "vi phạm" với "luật chưa nạp"). Chi tiết: [docs/kien-truc.md](docs/kien-truc.md).
+Dashboard = bàn khám nghiệm theo lượt: dán câu văn sai vào ô tìm → nhảy đến lượt đã viết nó; sơ đồ kiến trúc hiện trạng thái của một lượt để khoanh vùng nguyên nhân (luật tra-trước-viết sống trong CLAUDE.md của vault, máy chấm phân biệt "vi phạm" với "luật chưa nạp"). Chi tiết: [docs/architecture.md](docs/architecture.md).
 
 ## Cấu trúc
 
@@ -38,7 +38,7 @@ Dashboard = bàn khám nghiệm theo lượt: dán câu văn sai vào ô tìm �
 | `gates/` | Máy kiểm chạy trên sản phẩm (lint, kiểm EA…) |
 | `llmops/` | Bộ gom vết · bộ chấm · dashboard |
 | `evals/` | Bộ đề máy `deterministic/` · bộ đề giám khảo `judged/` · ca hồi quy `dataset/` |
-| `commands/` | Shim mỏng gọi máy trong phiên (`/hoc` · `/instinct-status` · `/release`) |
+| `commands/` | Shim mỏng gọi máy trong phiên (`/learn` · `/instinct-status` · `/release`) |
 | `rules/` | BẢN GỐC luật vault — vật hóa về `QN OS/.claude/rules/` + 2 hub CLAUDE.md; mọi file bắt buộc có `paths:` |
 | `hooks/` | Script hook Claude Code (exit 2 = chặn, marker khi cho qua) |
 | `manifests/` | `hooks.json` + `files.json` — danh mục cài máy đọc, install.py chỉ đọc từ đây |

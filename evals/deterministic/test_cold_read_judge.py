@@ -67,8 +67,8 @@ def test_merge_thay_2_muc_va_tinh_lai_tom_tat():
 def test_nap_dung_cache_va_ton_trong_tran(tmp_path, monkeypatch):
     monkeypatch.setattr(cold_read_judge, "GIAM_KHAO_FILE", tmp_path / "gk.json")
     monkeypatch.setattr(cold_read_judge, "TRACES_DIR", tmp_path)
-    monkeypatch.setenv("QNOS_GIAM_KHAO", "1")
-    monkeypatch.setenv("QNOS_GIAM_KHAO_MAX", "1")
+    monkeypatch.setenv("QNOS_JUDGE", "1")
+    monkeypatch.setenv("QNOS_JUDGE_MAX", "1")
     goi_dem = []
 
     def goi(prompt):
@@ -90,7 +90,7 @@ def test_nap_dung_cache_va_ton_trong_tran(tmp_path, monkeypatch):
 def test_nap_tat_sinh_moi_chi_dung_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(cold_read_judge, "GIAM_KHAO_FILE", tmp_path / "gk.json")
     monkeypatch.setattr(cold_read_judge, "TRACES_DIR", tmp_path)
-    monkeypatch.setenv("QNOS_GIAM_KHAO", "0")
+    monkeypatch.setenv("QNOS_JUDGE", "0")
     goi_dem = []
     cold_read_judge.nap_giam_khao([{"luot": [_rec()]}], goi=lambda p: goi_dem.append(p))
     assert not goi_dem

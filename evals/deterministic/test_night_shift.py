@@ -85,8 +85,8 @@ def test_manifest_co_hook_chay_bu_va_script_ton_tai():
 
 
 def test_plist_ca_dem_dung_khoa_bat_buoc():
-    text = (REPO / "workflows" / "com.qnos.ca-dem.plist").read_text(encoding="utf-8")
-    for khoa in ("com.qnos.ca-dem", "RunAtLoad", "StartCalendarInterval",
+    text = (REPO / "workflows" / "com.qnos.night-shift.plist").read_text(encoding="utf-8")
+    for khoa in ("com.qnos.night-shift", "RunAtLoad", "StartCalendarInterval",
                  "llmops.night_shift", "/opt/homebrew/bin/python3"):
         assert khoa in text, f"plist thiếu {khoa}"
 

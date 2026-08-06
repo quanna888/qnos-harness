@@ -98,7 +98,7 @@ def test_doc_whitelist_tu_agents_that():
 def test_script_label_uu_tien_ten_script_khong_lay_trinh_thong_dich():
     # Ca hồi quy: lệnh hook = <đường dẫn python3.14> "<đường dẫn script.py>" —
     # nhãn phải là tên script, không phải tên trình thông dịch.
-    from llmops.collector import _script_label
+    from llmops.turn_traces import _script_label
     cmd = '/opt/homebrew/opt/python@3.14/bin/python3.14 "/x/qnos-harness/hooks/check_session_end.py"'
     assert _script_label(cmd) == "check_session_end.py"
     assert _script_label('node -e "code..."') == "node -e (inline)"
@@ -107,7 +107,7 @@ def test_script_label_uu_tien_ten_script_khong_lay_trinh_thong_dich():
 def test_collector_doc_duoc_attachment_hook_blocking_error():
     # Ca hồi quy: lần hook CHẶN nằm ở attachment hook_blocking_error — collector
     # phải đưa vào hook_runs với exit 2, script đúng tên file.
-    from llmops.collector import _Quet
+    from llmops.turn_traces import _Quet
     q = _Quet()
     q.quet_dong({"type": "attachment", "timestamp": "2026-01-01T10:00:00Z",
                  "attachment": {"type": "hook_blocking_error", "hookName": "PostToolUse:Edit",

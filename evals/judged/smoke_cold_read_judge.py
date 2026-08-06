@@ -1,9 +1,9 @@
 """Đề giám khảo smoke — gọi model THẬT qua claude -p, người chạy tự đọc kết quả.
 
-Lấy lượt mới nhất có ghi file trong traces/luot-viec.jsonl, chấm 2 mục hợp đồng,
+Lấy lượt mới nhất có ghi file trong traces/turn-traces.jsonl, chấm 2 mục hợp đồng,
 in đề bài rút gọn + điểm trả về. Không ghi cache (chạy khô để người thẩm định).
 
-Chạy: python3 -m evals.judged.smoke_giam_khao
+Chạy: python3 -m evals.judged.smoke_cold_read_judge
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 """Bộ gom vết — đọc bản ghi phiên Claude Code, đúc thành vết theo LƯỢT.
 
 Một lượt = một lần Giám đốc gõ lệnh, tới khi Claude dừng lại chờ. Mỗi lượt
-thành MỘT dòng trong traces/luot-viec.jsonl, chứa:
+thành MỘT dòng trong traces/turn-traces.jsonl, chứa:
   - dữ liệu đổ vào từng ô của sơ đồ (System prompt · Chat history · Tools ·
     Hooks · Result · ba trụ bộ nhớ …) — luật gắn nhãn: theo cơ chế, mỗi sự
     kiện đúng một nhà;
@@ -10,7 +10,7 @@ thành MỘT dòng trong traces/luot-viec.jsonl, chứa:
     "vi phạm" với "luật chưa nạp";
   - subagent của lượt nhúng làm bản ghi con (đọc từ <phiên>/subagents/).
 
-Chạy: python3 -m llmops.collector [--days 7]
+Chạy: python3 -m llmops.turn_traces [--days 7]
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from llmops import checks, contract, rule_matcher
+from llmops import turn_checks, contract, rule_matcher
 from llmops.config import (
     DEFAULT_DAYS,
     SKIP_CMDS,
@@ -395,7 +395,7 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
         })
         rec["gate"] = rule_matcher.cham_gate(pairs, q.skills,
                                      rules_ctx, rule_matcher.rules_hien_hanh())
-        checks.annotate_luot(rec, q.events, pairs, rules_ctx, lint_cache)
+        turn_checks.annotate_luot(rec, q.events, pairs, rules_ctx, lint_cache)
         rec["contract"] = contract.cham(rec)
         rec["hop_dong_tt"] = contract.tom_tat(rec["contract"])
         records.append(rec)

@@ -49,7 +49,7 @@ Hai hook trên chung một script: `lint_on_write.py` chạy hai gate nối ti�
 | Hook | Sự kiện | Hành vi | Exit code | Trạng thái |
 |------|---------|---------|-----------|------------|
 | `check-session-end` | `Stop` | Chạy lại hai gate lint với MỌI file `(C)` đã đổi trong phiên. Còn lỗi máy → chặn kết phiên. | 2 (chặn) | Có sẵn |
-| `load-instincts` | `SessionStart` | Tiêm instinct sống có tin cậy ≥ 0.7 từ kho vòng học (`~/.config/qnos/instincts/kho-instinct.jsonl`) vào ngữ cảnh đầu phiên, tối đa 6. Kho rỗng → im lặng. | 0 (tiêm ngữ cảnh) | Có sẵn |
+| `load-instincts` | `SessionStart` | Tiêm instinct sống có tin cậy ≥ 0.7 từ kho vòng học (`~/.config/qnos/instincts/instinct-store.jsonl`) vào ngữ cảnh đầu phiên, tối đa 6. Kho rỗng → im lặng. | 0 (tiêm ngữ cảnh) | Có sẵn |
 
 ## Ranh giới phạm vi chặn
 
@@ -122,11 +122,11 @@ if __name__ == "__main__":
 
 ## Ghi chú
 
-- Mọi lần hook chạy đều để vết trong transcript (`hook_success` / `hookEvent`) — bộ gom `llmops/collector.py` đọc được, quyết định chặn hiện trên dashboard khám nghiệm theo lượt.
+- Mọi lần hook chạy đều để vết trong transcript (`hook_success` / `hookEvent`) — bộ gom `llmops/turn_traces.py` đọc được, quyết định chặn hiện trên dashboard khám nghiệm theo lượt.
 - Nghiệm thu mỗi hook = một ca kiểm trong `evals/deterministic/` + một ca chạy thật ghi trong ticket thiết kế.
 
 ## Liên quan
 
 - Ticket thiết kế (nguồn quyết định): `QN OS/03 Projects/Harness vận hành vault/(C) Ticket — Áp quy ước everything-claude-code vào Đợt 2 harness.md`
-- Kiến trúc thi công: `docs/kien-truc.md`
+- Kiến trúc thi công: `docs/architecture.md`
 - Khuôn gốc: [everything-claude-code — hooks/README.md](https://github.com/affaan-m/ECC/blob/main/hooks/README.md)

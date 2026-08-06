@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from hooks import hook_gate
+from hooks import hook_switch
 
 HOOK_ID = "block-generated-file-edit"
 TEMPLATE_SEGMENT = "/99 Templates/"
@@ -43,10 +43,10 @@ def _la_may_sinh(fp: str) -> bool:
 
 
 def main() -> None:
-    if not hook_gate.enabled(HOOK_ID):
+    if not hook_switch.enabled(HOOK_ID):
         sys.exit(0)
 
-    fp = (hook_gate.read_stdin().get("tool_input") or {}).get("file_path", "")
+    fp = (hook_switch.read_stdin().get("tool_input") or {}).get("file_path", "")
     if not fp or not Path(fp).exists():
         sys.exit(0)  # file mới → không phải sửa đè, cho qua
 

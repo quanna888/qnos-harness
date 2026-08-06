@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from hooks import hook_gate
+from hooks import hook_switch
 from hooks.check_session_end import changed_files
 
 REPO = Path(__file__).resolve().parents[2]
@@ -30,29 +30,29 @@ def _edit(fp):
     return {"tool_name": "Edit", "tool_input": {"file_path": str(fp)}}
 
 
-# ---- hook_gate: mức chạy và tắt chọn lọc ----------------------------------
+# ---- hook_switch: mức chạy và tắt chọn lọc ----------------------------------
 
 def test_gate_profile_minimal_chi_bat_hook_an_toan(monkeypatch):
     monkeypatch.setenv("QNOS_HOOK_PROFILE", "minimal")
     monkeypatch.setenv("QNOS_DISABLED_HOOKS", "")
-    assert hook_gate.enabled("block-generated-file-edit")
-    assert not hook_gate.enabled("lint-on-write")
-    assert not hook_gate.enabled("warn-no-read-zone")
+    assert hook_switch.enabled("block-generated-file-edit")
+    assert not hook_switch.enabled("lint-on-write")
+    assert not hook_switch.enabled("warn-no-read-zone")
 
 
 def test_gate_standard_mac_dinh_chua_bat_hook_nhac(monkeypatch):
     monkeypatch.delenv("QNOS_HOOK_PROFILE", raising=False)
     monkeypatch.setenv("QNOS_DISABLED_HOOKS", "")
-    assert hook_gate.enabled("check-session-end")
-    assert not hook_gate.enabled("warn-no-read-zone")
+    assert hook_switch.enabled("check-session-end")
+    assert not hook_switch.enabled("warn-no-read-zone")
 
 
 def test_gate_disabled_thang_profile(monkeypatch):
     monkeypatch.setenv("QNOS_HOOK_PROFILE", "strict")
     monkeypatch.setenv("QNOS_DISABLED_HOOKS", "lint-on-write, warn-no-read-zone")
-    assert not hook_gate.enabled("lint-on-write")
-    assert not hook_gate.enabled("warn-no-read-zone")
-    assert hook_gate.enabled("block-generated-file-edit")
+    assert not hook_switch.enabled("lint-on-write")
+    assert not hook_switch.enabled("warn-no-read-zone")
+    assert hook_switch.enabled("block-generated-file-edit")
 
 
 # ---- block-generated-file-edit --------------------------------------------------
@@ -178,7 +178,7 @@ def test_install_phu_diem_vao_phien():
             f"đích lạ ngoài .claude và không phải hub/chuẩn: {dst}"
 
 
-# ---- lint-on-write: cổng bật/tắt (thân kiểm đã có bộ đề riêng ở test_checks) --
+# ---- lint-on-write: cổng bật/tắt (thân kiểm đã có bộ đề riêng ở test_turn_checks) --
 
 def test_lint_khi_ghi_tat_duoc_bang_bien_moi_truong(tmp_path):
     f = tmp_path / "QN OS" / "(C) X.md"

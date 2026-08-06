@@ -7,12 +7,12 @@ Giám khảo KHÔNG mang ngữ cảnh người viết — chỉ đọc vết lư
 
 Nguyên tắc theo bản thiết kế đã duyệt: không chạy trong lượt; điểm giám khảo
 thay verdict `cho_giam_khao` trong bảng hợp đồng 7 mục; 5 mục máy giữ nguyên.
-Cache traces/giam-khao.json theo (phiên, lượt) — lượt đã chấm không tốn token lại.
+Cache traces/cold-read-judge.json theo (phiên, lượt) — lượt đã chấm không tốn token lại.
 
-Điều khiển: QNOS_GIAM_KHAO=0 (chỉ dùng cache, không sinh mới) ·
-QNOS_GIAM_KHAO_MAX (trần số lượt chấm mới mỗi lần build, mặc định 12 — lượt bị
+Điều khiển: QNOS_JUDGE=0 (chỉ dùng cache, không sinh mới) ·
+QNOS_JUDGE_MAX (trần số lượt chấm mới mỗi lần build, mặc định 12 — lượt bị
 trượt trần được nói thẳng ra stdout, không cắt im lặng) ·
-QNOS_GIAM_KHAO_MODEL (mặc định Haiku).
+QNOS_JUDGE_MODEL (mặc định Haiku).
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from llmops import contract
 from llmops.config import AGENTS_DIR, TRACES_DIR
 
-GIAM_KHAO_FILE = TRACES_DIR / "giam-khao.json"
+GIAM_KHAO_FILE = TRACES_DIR / "cold-read-judge.json"
 MODEL_MAC_DINH = "claude-haiku-4-5-20251001"
 TIMEOUT_S = 120
 SO_LUONG_SONG_SONG = 4
@@ -127,8 +127,8 @@ def _goi_llm(model: str, prompt: str) -> str | None:
 
 def nap_giam_khao(sessions: list[dict], goi=None) -> None:
     """Gắn điểm giám khảo cho các lượt đáng chấm của mọi phiên: lượt đã có trong
-    cache dùng lại; lượt mới chấm tối đa QNOS_GIAM_KHAO_MAX (ưu tiên mới nhất)."""
-    model = os.environ.get("QNOS_GIAM_KHAO_MODEL", MODEL_MAC_DINH)
+    cache dùng lại; lượt mới chấm tối đa QNOS_JUDGE_MAX (ưu tiên mới nhất)."""
+    model = os.environ.get("QNOS_JUDGE_MODEL", MODEL_MAC_DINH)
     goi = goi or (lambda p: _goi_llm(model, p))
     cache: dict[str, dict] = {}
     if GIAM_KHAO_FILE.exists():
@@ -147,13 +147,13 @@ def nap_giam_khao(sessions: list[dict], goi=None) -> None:
         else:
             chua_cham.append(l)
 
-    sinh_moi = os.environ.get("QNOS_GIAM_KHAO", "1") != "0"
-    tran = int(os.environ.get("QNOS_GIAM_KHAO_MAX", "12"))
+    sinh_moi = os.environ.get("QNOS_JUDGE", "1") != "0"
+    tran = int(os.environ.get("QNOS_JUDGE_MAX", "12"))
     if sinh_moi and chua_cham:
         chua_cham.sort(key=lambda l: l.get("ts") or "", reverse=True)
         chon, truot = chua_cham[:tran], chua_cham[tran:]
         print(f"  giám khảo: chấm {len(chon)} lượt (model {model})"
-              + (f" — {len(truot)} lượt trượt trần QNOS_GIAM_KHAO_MAX={tran}, "
+              + (f" — {len(truot)} lượt trượt trần QNOS_JUDGE_MAX={tran}, "
                  "sẽ chấm ở các lần build sau" if truot else "") + "…")
         de_bais = []
         for l in chon:

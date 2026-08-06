@@ -4,10 +4,10 @@ của ca đêm, đúc bài học ứng viên từ transcript trong ngày vào kh
 Hai tầng đúng thiết kế ticket (kinh tế token: lọc đọc đề bài NGẮN, chưng mới
 đọc đề bài giàu):
   1. LỌC — model rẻ (Haiku) chấm "phiên này có bài học đáng đúc không" trên
-     digest ngắn; verdict cache theo (phiên, số lượt) ở traces/chung-transcript-cache.json
+     digest ngắn; verdict cache theo (phiên, số lượt) ở traces/distill-transcript-cache.json
      — phiên không có lượt mới thì không bao giờ tốn token lại.
   2. CHƯNG — chỉ phiên đáng giá, tối đa TRẦN phiên mỗi lần chạy
-     (QNOS_DEM_TRAN_CHUNG, mặc định 5): model đọc digest giàu (vi phạm, file
+     (QNOS_NIGHT_DISTILL_CAP, mặc định 5): model đọc digest giàu (vi phạm, file
      ghi, hook lỗi) → trả JSON bài học; mỗi bài thành instinct ứng viên
      nguồn "transcript", tin cậy khởi điểm thấp, vet tra ngược được về phiên.
 
@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from llmops.config import TRACE_FILE, TRACES_DIR
 from llmops.learning_loop import _id, doc_kho, ghi_kho, nhap_kho
 
-CACHE_FILE = TRACES_DIR / "chung-transcript-cache.json"
+CACHE_FILE = TRACES_DIR / "distill-transcript-cache.json"
 MODEL = "claude-haiku-4-5-20251001"
 TIMEOUT_S = 120
 TIN_CAY_TRANSCRIPT = 0.35     # ứng viên máy chưng — dưới ngưỡng tiêm 0.7, chờ xác nhận
@@ -155,7 +155,7 @@ def _gom_phien() -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tran", type=int,
-                    default=int(os.environ.get("QNOS_DEM_TRAN_CHUNG", "5")),
+                    default=int(os.environ.get("QNOS_NIGHT_DISTILL_CAP", "5")),
                     help="trần số phiên xử lý mỗi lần chạy")
     args = ap.parse_args()
 

@@ -17,16 +17,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from hooks import hook_gate
+from hooks import hook_switch
 from llmops.night_shift import MARKER_FILE, can_chay
 from llmops.config import REPO_ROOT, TRACES_DIR
 
 HOOK_ID = "catch-up-night-shift"
-LOG_FILE = TRACES_DIR / "ca-dem.log"
+LOG_FILE = TRACES_DIR / "night-shift.log"
 
 
 def main() -> None:
-    if not hook_gate.enabled(HOOK_ID):
+    if not hook_switch.enabled(HOOK_ID):
         sys.exit(0)
 
     marker = None
@@ -45,7 +45,7 @@ def main() -> None:
                          cwd=REPO_ROOT, stdout=log, stderr=subprocess.STDOUT,
                          start_new_session=True)
     print(f"[qnos-harness] {HOOK_ID}: ca đêm chưa chạy hôm nay — đã kích chạy bù "
-          f"ở tiến trình nền (log: traces/ca-dem.log; báo cáo sẽ vào 01 Journals)")
+          f"ở tiến trình nền (log: traces/night-shift.log; báo cáo sẽ vào 01 Journals)")
     sys.exit(0)
 
 

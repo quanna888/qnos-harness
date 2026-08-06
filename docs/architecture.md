@@ -21,13 +21,13 @@ Một lượt = một lần Giám đốc gõ lệnh, tới khi Claude dừng l�
 ## Đường ống
 
 ```
-collector.py  đọc transcript + subagents MỘT LẦN → traces/luot-viec.jsonl
+turn_traces.py  đọc transcript + subagents MỘT LẦN → traces/turn-traces.jsonl
               (mỗi dòng MỘT LƯỢT: dữ liệu từng ô sơ đồ + hooks + nén ngữ cảnh
                + luật đã nạp + gate verdict + 4 phép chấm + subagent nhúng)
-checks.py     4 phép chấm mức lượt: bảo mật · format (lint_document) ·
+turn_checks.py     4 phép chấm mức lượt: bảo mật · format (lint_document) ·
               tra-trước-viết (qua rule_matcher.py) · mã EA (gates/lint_ea_artifact theo artifact D)
-recap.py      sinh recap 2–3 câu mỗi phiên bằng Haiku (`claude -p`) lúc build —
-              cache traces/recap.json theo (phiên, số lượt); phiên không đổi
+session_recap.py      sinh recap 2–3 câu mỗi phiên bằng Haiku (`claude -p`) lúc build —
+              cache traces/session-recap.json theo (phiên, số lượt); phiên không đổi
               không tốn token lại; QNOS_RECAP=0 tắt sinh mới (chỉ dùng cache)
 dashboard.py  → dashboard/index.html (tự chứa, mở local, make serve → :9831)
 ```
@@ -45,7 +45,7 @@ dashboard.py  → dashboard/index.html (tự chứa, mở local, make serve → 
 - Phiên trước ngày khối luật vào vault chấm ra "luật chưa nạp" (đúng sự thật lịch sử), không ra "vi phạm".
 - Phép format lint TRẠNG THÁI HIỆN TẠI của file — file đã được phiên sau sửa sạch thì không còn tính lỗi.
 - Vi phạm bảo mật chỉ khoanh vùng; Giám đốc chỉ định trực tiếp là ngoại lệ hợp lệ mà máy không phân biệt được.
-- Log mỗi ô có trần số mục (khai ở `collector.CAP`) — log đầy đủ vẫn nằm trong transcript gốc.
+- Log mỗi ô có trần số mục (khai ở `turn_traces.CAP`) — log đầy đủ vẫn nằm trong transcript gốc.
 - Tra cứu của subagent gộp vào cuối chuỗi reads của lượt cha tại điểm gọi — đủ đúng cho chấm "trước/sau", chưa xếp xen kẽ tuyệt đối khi nhiều agent chạy song song.
 
 ## Quy ước code

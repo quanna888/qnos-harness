@@ -1,17 +1,17 @@
 """Ca đêm tất định — hạng mục 2 ticket Nhịp bảo trì đêm (project Harness vận hành vault).
 
 Chuỗi năm bước tất định, không tốn token (QNOS_RECAP=0 — recap chỉ dùng cache):
-  1. gom vết + chấm      python -m llmops.collector --days 7
+  1. gom vết + chấm      python -m llmops.turn_traces --days 7
   2. chưng vòng học      python -m llmops.learning_loop --chung-cat  (hai kênh sẵn có)
   3. lint toàn vault     gates/lint_document.lint trên mọi file (C) ngoài vùng miễn
   4. gieo sổ dấu chuẩn   python -m llmops.standard_ledger --gieo  (chỉ nhận file mới)
   5. báo cáo sáng        file máy-sinh vào 01 Journals + marker, kèm mục điểm mù
 
 Pha gọi model (llmops.distill_transcript) chạy giữa bước 2 và 3, tắt bằng
-QNOS_DEM_LLM=0. Mục điểm mù của bước 5 do llmops/blind_spots.py sinh — sáu máy dò,
+QNOS_NIGHT_LLM=0. Mục điểm mù của bước 5 do llmops/blind_spots.py sinh — sáu máy dò,
 trong đó ba máy cấp kho đọc llmops/wikilink_adjacency.py và llmops/standard_ledger.py.
 
-Idempotent + chạy bù: marker traces/ca-dem-marker.json ghi NGAY khi bắt đầu
+Idempotent + chạy bù: marker traces/night-shift-marker.json ghi NGAY khi bắt đầu
 (trước việc nặng — chống hai tiến trình chạy trùng); cùng ngày chạy lại → thoát
 sớm trừ --force; máy tắt lúc giờ lịch → launchd RunAtLoad chạy lúc đăng nhập,
 hook SessionStart chạy bù khi mở phiên Claude — marker cũ hơn hôm nay nên ca
@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gates.lint_document import lint
 from llmops.config import EXEMPT_SEGMENTS, REPO_ROOT, TRACE_FILE, TRACES_DIR, VAULT_QN_OS
 
-MARKER_FILE = TRACES_DIR / "ca-dem-marker.json"
+MARKER_FILE = TRACES_DIR / "night-shift-marker.json"
 TRAN_CO_DO = 20          # trần số dòng cờ đỏ trong báo cáo — log đầy đủ ở traces/
 TRAN_GIO_LUOT = 24       # cờ đỏ lượt chỉ tính trong cửa sổ 24 giờ gần nhất
 
@@ -202,12 +202,12 @@ def main() -> None:
          "trang_thai": "dang_chay"}, ensure_ascii=False), encoding="utf-8")
 
     buoc: dict[str, str] = {}
-    buoc["gom vết + chấm (collector, không token)"] = _chay_module(["llmops.collector", "--days", "7"])
+    buoc["gom vết + chấm (collector, không token)"] = _chay_module(["llmops.turn_traces", "--days", "7"])
     buoc["chưng vòng học (hai kênh sẵn có)"] = _chay_module(["llmops.learning_loop", "--chung-cat"])
-    if os.environ.get("QNOS_DEM_LLM", "1") != "0":
+    if os.environ.get("QNOS_NIGHT_LLM", "1") != "0":
         buoc["chưng transcript (model rẻ, có trần)"] = _chay_module(["llmops.distill_transcript"])
     else:
-        buoc["chưng transcript (model rẻ, có trần)"] = "tắt bằng QNOS_DEM_LLM=0"
+        buoc["chưng transcript (model rẻ, có trần)"] = "tắt bằng QNOS_NIGHT_LLM=0"
     kq_lint, loi_lint = _lint_toan_vault()
     buoc["lint toàn vault file (C)"] = kq_lint
     # Gieo sổ dấu chuẩn TRƯỚC khi dò điểm mù: file (C) mới viết trong ngày nhận dấu

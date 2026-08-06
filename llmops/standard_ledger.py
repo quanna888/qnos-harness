@@ -10,7 +10,7 @@ DẤU CHUẨN = chuỗi băm ngắn của hai file quyết định kết quả c
 chuẩn (rules/full-text/document-standard.md) ghép với máy lint (gates/lint_document.py).
 Hai file đó đổi thì kết quả chấm đổi, nên chúng là nguồn duy nhất của dấu.
 
-SỔ để NGOÀI vault (traces/dau-chuan.jsonl) chứ không đóng dấu vào frontmatter:
+SỔ để NGOÀI vault (traces/standard-ledger.jsonl) chứ không đóng dấu vào frontmatter:
 chuẩn khai frontmatter đúng ba trường và linter kiểm điều đó, nên thêm trường thứ
 tư buộc phải sửa chính bản chuẩn — mà sửa chuẩn lại làm lệch dấu của mọi file,
 thành vòng tự ăn.
@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from llmops.config import (EXEMPT_SEGMENTS, LINTER, REPO_ROOT, TRACES_DIR,
                            VAULT_QN_OS)
 
-SO_FILE = TRACES_DIR / "dau-chuan.jsonl"
+SO_FILE = TRACES_DIR / "standard-ledger.jsonl"
 CHUAN_TOAN_VAN = REPO_ROOT / "rules" / "full-text" / "document-standard.md"
 DAI_DAU = 12
 

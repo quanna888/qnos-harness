@@ -2,7 +2,7 @@ PY = python3
 PORT = 9831
 
 trace:            ## gom vết 7 ngày gần nhất + chấm 3 phép kiểm
-	$(PY) -m llmops.collector --days 7
+	$(PY) -m llmops.turn_traces --days 7
 
 dashboard: trace  ## sinh dashboard rồi mở trong trình duyệt
 	$(PY) -m llmops.dashboard
@@ -12,27 +12,27 @@ serve: trace      ## sinh dashboard + phục vụ tại http://localhost:$(PORT)
 	$(PY) -m llmops.dashboard
 	@lsof -nP -iTCP:$(PORT) -sTCP:LISTEN -t | xargs kill 2>/dev/null || true
 	@echo "→ http://localhost:$(PORT)"
-	@$(PY) -m llmops.serve $(PORT)
+	@$(PY) -m llmops.dashboard_server $(PORT)
 
 eval:             ## chạy bộ đề máy
 	$(PY) -m pytest evals/deterministic -q
 
-hoc:              ## chưng cất vòng học: lessons.md + vết → kho instinct, rồi xem kho
+learn:              ## chưng cất vòng học: lessons.md + vết → kho instinct, rồi xem kho
 	$(PY) -m llmops.learning_loop --chung-cat
 
-dem:              ## ca đêm tất định: gom vết + chấm → chưng vòng học → lint toàn vault → gieo dấu chuẩn → báo cáo sáng
+night:              ## ca đêm tất định: gom vết + chấm → chưng vòng học → lint toàn vault → gieo dấu chuẩn → báo cáo sáng
 	$(PY) -m llmops.night_shift
 
-lan-can:          ## bảng lân cận wikilink: đếm mồ côi + cô lập hai chiều (thêm QUANH="tên file" để tra một file)
+adjacency:          ## bảng lân cận wikilink: đếm mồ côi + cô lập hai chiều (thêm QUANH="tên file" để tra một file)
 	$(PY) -m llmops.wikilink_adjacency $(if $(QUANH),--quanh "$(QUANH)",)
 
-dau-chuan:        ## sổ dấu chuẩn: báo file lệch bộ chuẩn hiện hành (GIEO=1 để nhận file mới vào sổ)
+standard:        ## sổ dấu chuẩn: báo file lệch bộ chuẩn hiện hành (GIEO=1 để nhận file mới vào sổ)
 	$(PY) -m llmops.standard_ledger $(if $(GIEO),--gieo,)
 
-dem-lich:         ## cài lịch ca đêm 02:17 + chạy bù lúc đăng nhập (launchd user agent)
-	sed 's|__REPO__|$(CURDIR)|g' workflows/com.qnos.ca-dem.plist > ~/Library/LaunchAgents/com.qnos.ca-dem.plist
-	launchctl bootout gui/$$(id -u)/com.qnos.ca-dem 2>/dev/null || true
-	launchctl bootstrap gui/$$(id -u) ~/Library/LaunchAgents/com.qnos.ca-dem.plist
+night-schedule:         ## cài lịch ca đêm 02:17 + chạy bù lúc đăng nhập (launchd user agent)
+	sed 's|__REPO__|$(CURDIR)|g' workflows/com.qnos.night-shift.plist > ~/Library/LaunchAgents/com.qnos.night-shift.plist
+	launchctl bootout gui/$$(id -u)/com.qnos.night-shift 2>/dev/null || true
+	launchctl bootstrap gui/$$(id -u) ~/Library/LaunchAgents/com.qnos.night-shift.plist
 	@echo "✓ lịch ca đêm đã cài (02:17 hằng ngày + chạy bù lúc đăng nhập)"
 
 install:          ## vật hóa hook lint vào vault .claude/settings.json (merge, idempotent)
@@ -48,4 +48,4 @@ git-hooks:        ## cài pre-commit chạy bộ đề (chặn commit đỏ)
 release:          ## bộ đề xanh + Giám đốc xác nhận → vật hóa bản mới vào vault (YES=1 khi đã duyệt trước)
 	$(PY) -m install.release $(if $(YES),--yes,)
 
-.PHONY: trace dashboard serve eval install uninstall release git-hooks dem dem-lich lan-can dau-chuan
+.PHONY: trace dashboard serve eval install uninstall release git-hooks learn night night-schedule adjacency standard

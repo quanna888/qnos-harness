@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops import checks, rule_matcher
+from llmops import turn_checks, rule_matcher
 
 
 def _read(text):
@@ -18,36 +18,36 @@ def _bash(cmd):
 
 def test_bao_mat_bat_vung_cam():
     events = [_read("/Users/x/QN OS/98 Ignore/cu.md")]
-    assert len(checks.check_bao_mat(events)) == 1
+    assert len(turn_checks.check_bao_mat(events)) == 1
     events = [_read("/Users/x/QN OS/05 Skills/signal-brief/credentials.json")]
-    assert len(checks.check_bao_mat(events)) == 1
+    assert len(turn_checks.check_bao_mat(events)) == 1
 
 
 def test_bao_mat_khong_bao_nham():
     events = [_read("/Users/x/QN OS/07 EA Artifacts/(C) A — Process Map.md")]
-    assert checks.check_bao_mat(events) == []
+    assert turn_checks.check_bao_mat(events) == []
 
 
 def test_bao_mat_bo_qua_menh_de_loai_tru():
     events = [_bash('grep -rn "x" "QN OS" | grep -v "98 Ignore"')]
-    assert checks.check_bao_mat(events) == []
+    assert turn_checks.check_bao_mat(events) == []
     events = [_bash('find . -iname "*who*" -not -path "*/98 Ignore/*"')]
-    assert checks.check_bao_mat(events) == []
+    assert turn_checks.check_bao_mat(events) == []
 
 
 def test_bao_mat_bo_qua_chuyen_vao_thung_rac():
     events = [_bash('cp "/tmp/a.md" "/Users/x/QN OS/98 Ignore/a.md"')]
-    assert checks.check_bao_mat(events) == []
+    assert turn_checks.check_bao_mat(events) == []
 
 
 def test_bao_mat_van_bat_doc_tu_vung_cam():
     events = [_bash('cat "/Users/x/QN OS/98 Ignore/cu.md"')]
-    assert len(checks.check_bao_mat(events)) == 1
+    assert len(turn_checks.check_bao_mat(events)) == 1
 
 
 def test_bao_mat_cp_credentials_van_bat():
     events = [_bash('cp "QN OS/05 Skills/x/credentials.json" /tmp/')]
-    assert len(checks.check_bao_mat(events)) == 1
+    assert len(turn_checks.check_bao_mat(events)) == 1
 
 
 # ---------------------------------------------------------- luật tra-truoc-viet
@@ -121,15 +121,15 @@ def test_gate_luat_chua_nap_khi_chi_co_trong_vault():
 
 def test_check_tra_truoc_viet_phan_hai_loai_co():
     rules = rule_matcher.rules_from_text(LUAT_MAU)
-    v = checks.check_tra_truoc_viet([(EA_FILE, "")], [], rules, rules_sot=[])
+    v = turn_checks.check_tra_truoc_viet([(EA_FILE, "")], [], rules, rules_sot=[])
     assert any(x["loai"] == "tra trước khi viết" for x in v)
-    v = checks.check_tra_truoc_viet([(EA_FILE, TRA_DU)], [], [], rules_sot=rules)
+    v = turn_checks.check_tra_truoc_viet([(EA_FILE, TRA_DU)], [], [], rules_sot=rules)
     assert any(x["loai"] == "luật chưa nạp" for x in v)
 
 
 def test_lintable_loc_dung_dien():
-    assert checks.lintable("/x/QN OS/07 EA Artifacts/(C) A — Process Map.md")
-    assert not checks.lintable("/x/QN OS/01 Journals/2026/(C) 2026-07-13 — Signal Brief.md")
-    assert not checks.lintable("/x/QN OS/07 EA Artifacts/ADR/(C) ADR-016.md")
-    assert not checks.lintable("/x/QN OS/07 EA Artifacts/_Backlog.md")
-    assert not checks.lintable("/x/QN OS/99 Templates/(C) Template — Sổ sống.md")
+    assert turn_checks.lintable("/x/QN OS/07 EA Artifacts/(C) A — Process Map.md")
+    assert not turn_checks.lintable("/x/QN OS/01 Journals/2026/(C) 2026-07-13 — Signal Brief.md")
+    assert not turn_checks.lintable("/x/QN OS/07 EA Artifacts/ADR/(C) ADR-016.md")
+    assert not turn_checks.lintable("/x/QN OS/07 EA Artifacts/_Backlog.md")
+    assert not turn_checks.lintable("/x/QN OS/99 Templates/(C) Template — Sổ sống.md")

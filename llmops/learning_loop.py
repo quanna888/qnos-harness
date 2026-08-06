@@ -1,9 +1,9 @@
 """Vòng học instinct — hai kênh nhập, một kho, một cửa ra.
 
 Instinct = một bài học nguyên tử kèm điểm tin cậy 0–1. Kho sống ở
-`~/.config/qnos/instincts/kho-instinct.jsonl` — NGOÀI repo, cùng chỗ với secret:
+`~/.config/qnos/instincts/instinct-store.jsonl` — NGOÀI repo, cùng chỗ với secret:
 kho là vết học chưng từ phiên thật của một người, không phải mã nguồn dùng chung.
-Mẫu định dạng để đọc: `instincts/kho-instinct.sample.jsonl` trong repo.
+Mẫu định dạng để đọc: `instincts/instinct-store.sample.jsonl` trong repo.
 
 Hai kênh nhập:
   - **tay** — chưng cất từ sổ bài học `QN OS/tasks/lessons.md` (mục "Luật rút ra"

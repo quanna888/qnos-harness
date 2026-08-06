@@ -8,13 +8,13 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 |---|---|
 | `agents/` | Hợp đồng 7 mục của đội thợ (frontmatter `tools` + `model` là cưỡng chế cứng) |
 | `skills/` | Quy trình từng loại việc — thân cho model, frontmatter cho máy chấm |
-| `commands/` | Shim mỏng gọi máy trong phiên (`/hoc` …) — ruột ở Makefile/llmops, không chứa logic |
+| `commands/` | Shim mỏng gọi máy trong phiên (`/learn` …) — ruột ở Makefile/llmops, không chứa logic |
 | `rules/` | Bản gốc luật vault — MỌI file bắt buộc có frontmatter `paths:` (luật chung dùng `"**/*"`; rule cấp project không có `paths:` sẽ KHÔNG được nạp) |
 | `hooks/` | Script hook Claude Code (exit 2 = chặn; pass phải in marker `[qnos-harness] <id>: …`) |
 | `manifests/` | `hooks.json` + `files.json` — danh mục cài; sửa danh mục ở ĐÂY, không hard-code vào install.py |
 | `mcp-configs/` | Template MCP với placeholder env — TUYỆT ĐỐI không secret trong repo, không vật hóa |
 | `examples/` | Ca mẫu đã nghiệm thu — chỉ đọc tham chiếu, không cài đi đâu |
-| `workflows/` | Automation máy chạy: pre-commit chạy bộ đề, chuỗi trace → hoc → release |
+| `workflows/` | Automation máy chạy: pre-commit chạy bộ đề, chuỗi trace → learn → release |
 | `plugins/` | Tài liệu + marketplace đóng gói plugin (manifest chuẩn ở `.claude-plugin/`) |
 | `install/` | `install.py` (vật hóa theo manifest) + `release.py` (nghi thức 4 bước) |
 | `llmops/` · `evals/` · `gates/` · `instincts/` · `traces/` | Máy chấm, bộ đề, cổng kiểm, kho instinct, vết chạy |
@@ -41,8 +41,10 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 | `llmops/` | Nơi chứa một khái niệm hoặc sinh ra một sổ; được truy cập chứ không được ra lệnh | danh từ khái niệm | `contract` · `standard_ledger` · `blind_spots` · `wikilink_adjacency` · `rule_matcher` |
 | `rules/` | Được nạp theo phạm vi; người đọc cần biết nó nói về cái gì | tiền tố phạm vi + chủ đề dạng danh từ | `vault-c-file-standard` · `area-07-ea-artifacts` |
 
+Hai chỗ KHÔNG áp luật này, có lý do: **đích Makefile** theo quy ước GNU (`all` · `install` · `clean` · `check` trộn cả danh từ và động từ) nên `make night`, `make adjacency`, `make standard` là hợp lệ · **định danh bên trong mã** (tên hàm, tên biến) chưa chuẩn hóa, vẫn còn tiếng Việt như `nap_recap`, `cham_gate`; đổi nhóm này là refactor lớn không đổi bề mặt nào bên ngoài, làm khi có lý do khác phải chạm vào file đó.
+
 Ba luật phụ: tên nói VIỆC chứ không nói công nghệ (`sync-meeting-notes` chứ không `fireflies-sync`; ngoại lệ là skill nhập từ ngoài giữ tên upstream) · cấm ẩn dụ (`deck-harness` là ca đã sửa) · cấm viết tắt (`write-job-post` chứ không `viet-jd`). Phép kiểm: `evals/deterministic/test_agents_skills.py` soi ký tự, layout, đuôi `-er` của agent, và danh sách động từ mở đầu hợp lệ cho `hooks/` với `gates/`; thêm động từ mới thì thêm vào danh sách đó, không đặt tên ngoài danh sách.
 
 ## Bảng lệnh
 
-`make install` vật hóa vào vault · `make trace` gom vết + chấm · `make dashboard` / `make serve` xem khám nghiệm · `make eval` bộ đề máy · `make hoc` chưng vòng học · `make release` phát hành qua cổng (`YES=1` chỉ khi Giám đốc đã duyệt trước trong chat).
+`make install` vật hóa vào vault · `make trace` gom vết + chấm · `make dashboard` / `make serve` xem khám nghiệm · `make eval` bộ đề máy · `make learn` chưng vòng học · `make release` phát hành qua cổng (`YES=1` chỉ khi Giám đốc đã duyệt trước trong chat).

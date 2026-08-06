@@ -8,7 +8,7 @@ Có lỗi → in ra stderr + exit 2: Claude Code đưa lỗi về cho model xử
 (vòng tự sửa). Không lỗi / không thuộc diện / hook tự lỗi → exit 0 (fail open, không cản việc).
 
 Hai id hook chung một script này — tắt riêng phần EA: QNOS_DISABLED_HOOKS=lint-ea-artifact-on-write.
-Thân kiểm sống ở gate_calls.py (dùng chung với hook tổng kiểm kết phiên).
+Thân kiểm sống ở gate_call.py (dùng chung với hook tổng kiểm kết phiên).
 Đây là bản MÁY-SINH: sửa ở qnos-harness rồi chạy `make install` lại, KHÔNG sửa trong vault.
 """
 
@@ -19,23 +19,23 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from hooks import gate_calls, hook_gate
-from llmops import checks
+from hooks import gate_call, hook_switch
+from llmops import turn_checks
 
 HOOK_ID = "lint-on-write"
 
 
 def main() -> None:
-    if not hook_gate.enabled(HOOK_ID):
+    if not hook_switch.enabled(HOOK_ID):
         sys.exit(0)
 
-    fp = (hook_gate.read_stdin().get("tool_input") or {}).get("file_path", "")
-    if not fp or not checks.lintable(fp) or not Path(fp).exists():
+    fp = (hook_switch.read_stdin().get("tool_input") or {}).get("file_path", "")
+    if not fp or not turn_checks.lintable(fp) or not Path(fp).exists():
         sys.exit(0)
-    if gate_calls.is_wayfinder(fp):
+    if gate_call.is_wayfinder(fp):
         sys.exit(0)
 
-    errors = gate_calls.lint_errors(fp, ea=hook_gate.enabled("lint-ea-artifact-on-write"))
+    errors = gate_call.lint_errors(fp, ea=hook_switch.enabled("lint-ea-artifact-on-write"))
     name = Path(fp).name
     if errors:
         print(f"Hàng rào chuẩn văn bản chặn: «{name}» còn lỗi lint máy. "

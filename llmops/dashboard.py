@@ -1,6 +1,6 @@
-"""Dashboard local — bàn khám nghiệm theo LƯỢT, đọc traces/luot-viec.jsonl.
+"""Dashboard local — bàn khám nghiệm theo LƯỢT, đọc traces/turn-traces.jsonl.
 
-Bố cục (thiết kế đã duyệt, xem docs/kien-truc.md):
+Bố cục (thiết kế đã duyệt, xem docs/architecture.md):
   - Thanh đầu: ô TÌM toàn kho vết — dán câu văn sai, nhảy đến lượt đã viết nó.
   - Nav trái: các phiên trong cửa sổ gom.
   - Dải lượt ngang: mỗi vạch một lượt (xanh = có ghi file · đỏ = có cờ);
@@ -22,7 +22,7 @@ import json
 
 from llmops.config import DASHBOARD_DIR, DASHBOARD_FILE, TRACE_FILE
 from llmops.cold_read_judge import nap_giam_khao
-from llmops.recap import nap_recap
+from llmops.session_recap import nap_recap
 
 CSS = """
 :root{
@@ -319,9 +319,9 @@ DINH_NGHIA = [
         ("db", "transcript .jsonl", "Lượt chiếm bao nhiêu dòng bản ghi gốc.", "đếm dòng"),
     ]),
     ("LLM Ops", [
-        ("trace", "Trace", "Lượt đã được gom thành vết.", "traces/luot-viec.jsonl"),
-        ("det", "Deterministic", "Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong, không cần nạp gì vào lượt (thanh tra đến sau). 4 phép: bảo mật · format · tra trước khi viết · mã EA; riêng phép tra-trước-viết đối chiếu với luật ĐÃ NẠP đọc từ ô System prompt. Cộng máy chấm hợp đồng agent 7 mục: 5 mục đo từ vết (quy trình · bảo mật · format · tiêu chí dừng · chính sách tool), 2 mục chờ giám khảo (vai trò · xử lý thiếu dữ liệu).", "llmops/checks.py + llmops/contract.py — chạy lúc make dashboard"),
-        ("judge", "LLM-as-judge", "Giám khảo đọc lạnh — lần gọi model riêng không mang ngữ cảnh người viết, chấm 2 mục hợp đồng máy không đo được (vai trò đúng chất · xử lý thiếu dữ liệu); điểm thay verdict chờ-giám-khảo trong bảng hợp đồng 7 mục. Chạy offline lúc build, cache theo lượt, chỉ chấm lượt có ghi file.", "llmops/cold_read_judge.py — claude -p, cache traces/giam-khao.json"),
+        ("trace", "Trace", "Lượt đã được gom thành vết.", "traces/turn-traces.jsonl"),
+        ("det", "Deterministic", "Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong, không cần nạp gì vào lượt (thanh tra đến sau). 4 phép: bảo mật · format · tra trước khi viết · mã EA; riêng phép tra-trước-viết đối chiếu với luật ĐÃ NẠP đọc từ ô System prompt. Cộng máy chấm hợp đồng agent 7 mục: 5 mục đo từ vết (quy trình · bảo mật · format · tiêu chí dừng · chính sách tool), 2 mục chờ giám khảo (vai trò · xử lý thiếu dữ liệu).", "llmops/turn_checks.py + llmops/contract.py — chạy lúc make dashboard"),
+        ("judge", "LLM-as-judge", "Giám khảo đọc lạnh — lần gọi model riêng không mang ngữ cảnh người viết, chấm 2 mục hợp đồng máy không đo được (vai trò đúng chất · xử lý thiếu dữ liệu); điểm thay verdict chờ-giám-khảo trong bảng hợp đồng 7 mục. Chạy offline lúc build, cache theo lượt, chỉ chấm lượt có ghi file.", "llmops/cold_read_judge.py — claude -p, cache traces/cold-read-judge.json"),
         ("obs", "Observe & Diagnose", "Tổng hợp cờ của lượt thành chẩn đoán khoanh vùng.", "suy ra từ vi_pham"),
         ("release", "Gate · Release", "Cổng release bộ luật/skill — chưa lắp (Đợt 3).", "—"),
     ]),
@@ -476,7 +476,7 @@ function veSide(){
   else if(box==='working'){note='Ô gộp — tổng của User message + System prompt + Chat history, không có dữ liệu riêng.'}
   else if(box==='db') items=[{n:c.n_dong+' dòng bản ghi',c:'lượt này chiếm bấy nhiêu dòng trong transcript gốc'}];
   else if(box==='det'){const vp=sel.sub!=null?[]:(l.vi_pham||[]);
-    note='Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong. 4 phép (llmops/checks.py): bảo mật · format · tra trước khi viết · mã EA; cộng hợp đồng agent 7 mục (llmops/contract.py) bên dưới.';
+    note='Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong. 4 phép (llmops/turn_checks.py): bảo mật · format · tra trước khi viết · mã EA; cộng hợp đồng agent 7 mục (llmops/contract.py) bên dưới.';
     items=vp.map(v=>({n:v.loai,c:v.chi_tiet+(v.duong_dan?' — '+v.duong_dan.split('/').pop():'')}));
     if(!vp.length) note+=' Lượt này 0 cờ.';
     const hd=sel.sub!=null?[]:(l.contract||[]);
@@ -489,15 +489,15 @@ function veSide(){
       ?'Có luật hiện hành chưa vào ngữ cảnh → lỗi vùng System prompt (cấu hình nạp), chưa buộc tội model.'
       :'Luật đã nạp mà vẫn dính cờ → lỗi vùng LLM agent / quy trình — siết skill hoặc hook.'}]
       :[{n:'chẩn đoán',c:'chưa thấy dấu hiệu bất thường'}]}
-  else if(box==='trace') items=[{n:'đã gom vết',c:'lượt này là một dòng trong traces/luot-viec.jsonl'}];
+  else if(box==='trace') items=[{n:'đã gom vết',c:'lượt này là một dòng trong traces/turn-traces.jsonl'}];
   else if(box==='judge'){
     const gk=sel.sub!=null?null:(l.cold_read_judge||null);
-    note='Giám khảo đọc lạnh — chạy OFFLINE lúc build dashboard qua claude -p, chấm 2 mục hợp đồng máy không đo được; điểm cache theo lượt (traces/giam-khao.json), chỉ chấm lượt có ghi file.';
+    note='Giám khảo đọc lạnh — chạy OFFLINE lúc build dashboard qua claude -p, chấm 2 mục hợp đồng máy không đo được; điểm cache theo lượt (traces/cold-read-judge.json), chỉ chấm lượt có ghi file.';
     if(gk){const NH={dat:'ĐẠT',vi_pham:'VI PHẠM',khong_ap_dung:'KHÔNG ÁP DỤNG'};
       items=[{n:NH[gk.vai_tro.verdict]+' — vai trò của agent',c:gk.vai_tro.ly_do},
              {n:NH[gk.thieu_du_lieu.verdict]+' — xử lý khi thiếu dữ liệu',c:gk.thieu_du_lieu.ly_do},
              {n:'model chấm',c:gk.model}];}
-    else if(l.ghi&&l.ghi.length) note+=' Lượt này CHƯA được chấm — chạy make dashboard lần nữa (mỗi lần chấm tối đa theo trần QNOS_GIAM_KHAO_MAX).';
+    else if(l.ghi&&l.ghi.length) note+=' Lượt này CHƯA được chấm — chạy make dashboard lần nữa (mỗi lần chấm tối đa theo trần QNOS_JUDGE_MAX).';
     else note+=' Lượt này không ghi file — không thuộc diện chấm.'}
   else if(box==='release') note='Ô vay từ kiến trúc tham chiếu — harness chưa lắp (hạng mục 2 Đợt 3).';
   else items=o[box]||[];
@@ -731,7 +731,7 @@ def _defs_html() -> str:
 
 
 def _load_sessions() -> list[dict]:
-    """traces/luot-viec.jsonl (mỗi dòng một lượt) → danh sách phiên."""
+    """traces/turn-traces.jsonl (mỗi dòng một lượt) → danh sách phiên."""
     if not TRACE_FILE.exists():
         return []
     by_phien: dict[str, dict] = {}
