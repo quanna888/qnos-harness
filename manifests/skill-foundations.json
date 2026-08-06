@@ -1,0 +1,13 @@
+{
+ "_doc": "Hợp đồng căn cứ cho skill NGOẠI — skill clone về repo (SKILL.md có khai source, không sửa file gốc để giữ đường update upstream) và skill cài qua plugin (file không nằm trong repo này). Luật: vault-foundations, giải pháp hai đường theo quyền sở hữu file — skill NHÀ khai `techniques:` ngay frontmatter SKILL.md, skill NGOẠI khai ở đây. Chỉ khai skill thực dùng trong quy trình vault (luật tinh gọn); khóa techniques phải tồn tại trong QN OS/06 Ontology/foundations.md — gate evals/deterministic/test_skill_techniques.py kiểm.",
+ "skills": {
+  "grill-with-ontology": {
+   "origin": "clone trong repo qnos-harness, SKILL.md khai source upstream",
+   "techniques": ["take-vs-fact", "foundry-ontology"]
+  },
+  "humanizer": {
+   "origin": "plugin everything-claude-code, cài cấp user",
+   "techniques": ["humanizer-signs-of-ai"]
+  }
+ }
+}

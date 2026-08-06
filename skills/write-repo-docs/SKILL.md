@@ -1,6 +1,7 @@
 ---
 name: write-repo-docs
 description: Viết hoặc sửa README.md và Index của một repo trong vault QN OS. Dùng khi tạo repo/project mới, khi được yêu cầu viết/sửa/review README hay Index, hoặc khi rà chất lượng bộ ba theo luật SoT hai cấp. Riêng CLAUDE.md dùng skill write-agent-rules.
+techniques: [no-op-rule-test]
 ---
 
 Bộ vai ba chân là giao diện của một repo: README (định hướng — cho người đọc lần đầu) · file luật vùng `QN OS/.claude/rules/area-<tên>.md` (luật delta — cho Claude; bản gốc ở qnos-harness, riêng project trong 03 Projects vẫn là CLAUDE.md tại chỗ) · Index (tra cứu — bảng sống). Luật SoT hai cấp — file nào là **bản chủ** của gì — sống ở `QN OS/CLAUDE.md` mục "Nguồn sự thật (SoT)"; skill này không lặp luật đó, chỉ giữ nghề viết.

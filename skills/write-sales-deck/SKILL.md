@@ -7,6 +7,7 @@ nap_bat_buoc:
   - "CLAUDE.md của project khách hàng (tạo mới nếu chưa có)"
   - "07 EA Artifacts/(C) I — Bản đồ Sản phẩm ↔ Năng lực khách hàng.md"
 gates: [lint_document]
+techniques: [take-vs-fact, humanizer-signs-of-ai]
 ---
 
 # Viết sales deck — mở effort → nghiên cứu → grilling → dàn → dựng → kịch bản

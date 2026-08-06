@@ -184,6 +184,31 @@ def foundation_key_rows(kho_keys: set[str], ref_counts: dict[str, int],
     return rows
 
 
+def skill_technique_keys(repo_root: Path) -> dict[str, list[str]]:
+    """Khóa căn cứ khai theo luật hai đường: frontmatter `techniques:` của skill
+    nhà + overlay manifests/skill-foundations.json của skill ngoại. Hai đường này
+    tính là THAM CHIẾU khi đếm mục mồ côi, và bị soi khóa tự chế như tài liệu."""
+    import json
+    out: dict[str, list[str]] = {}
+    line_re = re.compile(r"^techniques:\s*\[([^\]]*)\]\s*$", re.MULTILINE)
+    for f in sorted((repo_root / "skills").glob("*/SKILL.md")):
+        try:
+            m = re.match(r"^---\n(.*?)\n---", f.read_text(encoding="utf-8"), re.DOTALL)
+        except OSError:
+            continue
+        if m and (t := line_re.search(m.group(1))):
+            out[f.parent.name] = [k.strip() for k in t.group(1).split(",") if k.strip()]
+    overlay = repo_root / "manifests" / "skill-foundations.json"
+    if overlay.exists():
+        try:
+            d = json.loads(overlay.read_text(encoding="utf-8"))
+            for skill_name, entry in (d.get("skills") or {}).items():
+                out[f"overlay:{skill_name}"] = list(entry.get("techniques") or [])
+        except (json.JSONDecodeError, OSError):
+            pass
+    return out
+
+
 def unknown_key_rows(item_name: str, doc_keys: list[str], kho_keys: set[str]) -> list[str]:
     """Dòng điểm mù cho khóa TỰ CHẾ: tài liệu trỏ khóa không có trong kho."""
     return [blind_spot_rows(
@@ -385,6 +410,12 @@ def scan(now: datetime | None = None) -> list[str]:
                 doc_keys = can_cu_keys(text)
                 can_cu_tu_che += unknown_key_rows(item_name, doc_keys, kho_keys)
                 for k in set(doc_keys):
+                    if k in ref_counts:
+                        ref_counts[k] += 1
+            # hai đường khai của skill (luật hai đường) cũng là tham chiếu
+            for skill_name, keys in skill_technique_keys(Path(__file__).resolve().parents[1]).items():
+                can_cu_tu_che += unknown_key_rows(skill_name, keys, kho_keys)
+                for k in set(keys):
                     if k in ref_counts:
                         ref_counts[k] += 1
             key_ages: dict[str, int | None] = {}

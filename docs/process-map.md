@@ -1,0 +1,177 @@
+# Bản đồ quy trình làm việc — sinh máy từ khai báo skill
+
+**File này là gì:** bản chiếu 5 ô (việc · đầu vào · công cụ · kỹ thuật · tiêu chuẩn xong) của mọi skill trong harness, sinh máy theo khuôn vùng kiến thức BABOK v3 (khóa kho `babok-knowledge-area`). **Dùng khi nào:** cần nhìn toàn cảnh làm việc gì thì nạp gì, dùng công cụ nào, đạt chuẩn khi nào. **Đứng đâu:** bản gốc khai báo sống trong repo qnos-harness (frontmatter SKILL.md + manifests/skill-foundations.json); file này chỉ là bản chiếu, sửa skill rồi chạy `python3 tools/gen_process_map.py`, không sửa tay đây.
+
+## Skill nhà (hợp đồng trong frontmatter)
+
+### edit-ea-artifact
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Quy trình sửa / viết một artifact EA của TTCN (thư mục "QN OS/07 EA Artifacts/") theo đúng chuẩn — nạp đúng nguồn trước khi viết, viết theo chuẩn văn bản, để hàng rào lint soát |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | `togaf` Khung kiến trúc TOGAF (The Open Group Architecture Framework) |
+| Tiêu chuẩn xong | Lint máy sạch · khung đã được Giám đốc chốt (nếu đổi cấu trúc) · không còn tên/mã viết từ trí nhớ. |
+
+### image-to-slides
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Tái tạo slide/sơ đồ từ một ảnh (screenshot, infographic, sơ đồ kiến trúc) thành slide PPTX editable — chữ thành text box, khung/pill thành shape, hình minh họa cắt rời từng ảnh đặt đúng tọa độ gốc |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
+| Tiêu chuẩn xong | — |
+
+### review-document
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Review file (C) theo chuẩn văn bản vault QN OS — lớp 0 lint máy (lint_document.py) + lớp 2 đọc lạnh 4 trục bằng agent tách ngữ cảnh |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | `cold-read-review` Soát bằng phiên đọc lạnh tách ngữ cảnh (cold read review) |
+| Tiêu chuẩn xong | — |
+
+### run-workflow
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Engine chạy chuỗi skill theo định nghĩa YAML trong workflows/ - mỗi step gọi đúng 1 skill, tuần tự, có luật dừng/tiếp khi lỗi |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
+| Tiêu chuẩn xong | — |
+
+### signal-brief
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Port pipeline Horizon (Fetch → Dedup → Score → Enrich → Summarize → Output) cho Giám đốc TTCN. Quét Email/Telegram/Jira/Meeting note → chỉ nổi cái cần Giám đốc → ghi brief markdown vào vault. Skill này CHỈ sinh brief + cập nhật state; sync Action Items là skill sync-action-items. Thường chạy như step 1 của workflow signal-daily (trigger "signal brief", "quét signal", "brief hôm nay" — xem run-workflow), hoặc theo lịch. |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
+| Tiêu chuẩn xong | — |
+
+### sync-action-items
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Sync 2 chiều giữa state của signal-brief (.state.json open_items) và block ⚡ trong "03 Projects/Quản lý TTCN/Action Items — All.md". Chiều xuống - render open_items thành checkbox Tasks; chiều lên - user tick ✅ thì đánh resolved trong state |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
+| Tiêu chuẩn xong | — |
+
+### sync-meeting-notes
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Trích nội dung từ link Fireflies (transcript + summary + action items) và điền vào Meeting Note template trong vault. Local-only, không cloud, không git. |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
+| Tiêu chuẩn xong | — |
+
+### write-agent-rules
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Viết hoặc sửa CLAUDE.md trong vault QN OS — file luật cho Claude ở cấp repo, project hay thư mục con |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | `no-op-rule-test` Phép thử luật vô tác dụng (no-op test cho luật và tài liệu) |
+| Tiêu chuẩn xong | — |
+
+### write-job-post
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Viết tin tuyển dụng (JD) cho một vị trí của TTCN — theo khuôn tin thật đang đăng trên thị trường Việt Nam, không theo khuôn kế hoạch tuyển nội bộ |
+| Đầu vào phải nạp | `references/mau-tin-tuyen-2026.md (bộ mẫu tin thật + khuôn rút ra)` |
+| Công cụ & agent | vòng nghiên cứu: có |
+| Kỹ thuật (khóa kho căn cứ) | `e-cf-competences` Khung năng lực nghề công nghệ thông tin châu Âu (European e-Competence Framework, e-CF) · `behavioural-anchors` Thang chấm neo bằng hành vi quan sát được (Behaviourally Anchored Rating Scales) |
+| Tiêu chuẩn xong | Tin tuyển đủ bảy mục · zero dòng thuộc kế hoạch tuyển lẫn vào · bảng đối chiếu tối thiểu ba tin thị trường có nguồn · nếu việc gốc có phần nội bộ thì phần đó nằm ở văn bản riêng. |
+
+### write-ops-report
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Quy trình viết báo cáo vận hành / tổng hợp từ dữ liệu sống — xác định nguồn, kéo số trong cùng lượt bằng script có sẵn, viết theo khuôn báo cáo với dòng nguồn từng bảng |
+| Đầu vào phải nạp | `CLAUDE.md của project sở hữu báo cáo` · `QN OS/99 Templates/(C) Template — Báo cáo.md` |
+| Công cụ & agent | agent thi công `report-writer` · gate `lint_document` |
+| Kỹ thuật (khóa kho căn cứ) | `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) |
+| Tiêu chuẩn xong | Mọi số truy được về lệnh kéo trong lượt · mọi bảng có dòng nguồn · lint máy sạch · bản nháp chờ Giám đốc duyệt. |
+
+### write-repo-docs
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Viết hoặc sửa README.md và Index của một repo trong vault QN OS |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | `no-op-rule-test` Phép thử luật vô tác dụng (no-op test cho luật và tài liệu) |
+| Tiêu chuẩn xong | — |
+
+### write-sales-deck
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Quy trình làm slide bán hàng cho một khách hàng cụ thể — mở effort wayfinder, nghiên cứu khách có nguồn, grilling khung câu chuyện với Giám đốc, chốt dàn rồi dựng deck PPTX editable kèm kịch bản nói |
+| Đầu vào phải nạp | `CLAUDE.md của project khách hàng (tạo mới nếu chưa có)` · `07 EA Artifacts/(C) I — Bản đồ Sản phẩm ↔ Năng lực khách hàng.md` |
+| Công cụ & agent | agent nghiên cứu `researcher` · gate `lint_document` · vòng nghiên cứu: có |
+| Kỹ thuật (khóa kho căn cứ) | `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `humanizer-signs-of-ai` Soát dấu hiệu văn máy (Signs of AI writing) |
+| Tiêu chuẩn xong | Deck bản chốt được Giám đốc duyệt · mọi số trên slide truy được về hồ sơ nghiên cứu · kịch bản nói đủ hai bản đã humanize · toàn bộ ticket đóng, map ghi đích đạt · lint máy sạch trên các file (C) của effort. |
+
+### write-strategy-talk
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Quy trình viết tham luận / bài trình bày chiến lược của Giám đốc TTCN — vòng nghiên cứu chưng digest có nguồn trước, chốt khung với Giám đốc, rồi thợ strategy-talk-writer viết từ digest |
+| Đầu vào phải nạp | `GOALS.md` · `02 Chess Moves (Long-Term Planning)/(C) 00 — Chess Moves Index.md` |
+| Công cụ & agent | agent nghiên cứu `researcher` · agent thi công `strategy-talk-writer` · gate `lint_document` · vòng nghiên cứu: có |
+| Kỹ thuật (khóa kho căn cứ) | `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `humanizer-signs-of-ai` Soát dấu hiệu văn máy (Signs of AI writing) |
+| Tiêu chuẩn xong | Digest có nguồn tồn tại · khung đã được Giám đốc chốt · mọi luận điểm truy được nguồn · lint máy sạch · bản humanize xong ở trạng thái nháp chờ Giám đốc. |
+
+## Skill ngoại (hợp đồng ở overlay — luật hai đường theo quyền sở hữu file)
+
+### grill-with-ontology
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Grilling session bắt buộc đi qua ontology của QN OS — chất vấn plan/design, đối chiếu với entity-names + domain-glossary + object-types + Chess Moves/ADR đã có, update ontology inline khi term được chốt |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `foundry-ontology` Chuẩn ontology Palantir Foundry (khai ở overlay) |
+| Tiêu chuẩn xong | — |
+
+### html-anything
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Convert .md content into a polished single-file HTML page using one of 13 curated templates (dashboards, reports, decks, docs). Use when the user asks to generate, render, or convert markdown into a styled HTML view, slide deck, or visual report. |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
+| Tiêu chuẩn xong | — |
+
+### markitdown
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Convert PDF / DOCX / PPTX / XLSX / HTML / image / audio / YouTube → Markdown bằng Microsoft MarkItDown. Local-only, dùng venv riêng. Pipe ra stdout hoặc ghi file để Claude đọc tiếp. |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
+| Tiêu chuẩn xong | — |
+
+### humanizer — plugin ngoài repo
+
+| Ô | Nội dung |
+|---|---|
+| Việc | plugin everything-claude-code, cài cấp user |
+| Đầu vào phải nạp | — |
+| Công cụ & agent | — |
+| Kỹ thuật (khóa kho căn cứ) | `humanizer-signs-of-ai` Soát dấu hiệu văn máy (Signs of AI writing) |
+| Tiêu chuẩn xong | — |

@@ -3,6 +3,7 @@ name: review-document
 description: Review file (C) theo chuẩn văn bản vault QN OS — lớp 0 lint máy (lint_document.py) + lớp 2 đọc lạnh 4 trục bằng agent tách ngữ cảnh. Use khi user nói "review văn bản", "soát file theo chuẩn", "đọc lạnh", hoặc khi vừa viết/sửa xong một file (C) cần nghiệm thu trước khi báo hoàn thành.
 adapted_for: QN OS
 version: 1.0.0
+techniques: [cold-read-review]
 ---
 
 <what-to-do>

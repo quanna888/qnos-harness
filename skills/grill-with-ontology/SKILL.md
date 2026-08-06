@@ -2,7 +2,7 @@
 name: grill-with-ontology
 description: Grilling session bắt buộc đi qua ontology của QN OS — chất vấn plan/design, đối chiếu với entity-names + domain-glossary + object-types + Chess Moves/ADR đã có, update ontology inline khi term được chốt. Use khi user muốn stress-test plan, lift một concept mới vào ontology, hoặc nói "grill me with docs/ontology".
 source: https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md
-base_skill: grilling (global, ~/.claude/skills/grilling)
+base_skill: mattpocock-skills:grilling (plugin mattpocock-skills@mattpocock)
 adapted_for: QN OS
 installed: 2026-05-20
 version: 2.0.0

@@ -8,6 +8,7 @@ nap_bat_buoc:
   - GOALS.md
   - "02 Chess Moves (Long-Term Planning)/(C) 00 — Chess Moves Index.md"
 gates: [lint_document]
+techniques: [take-vs-fact, humanizer-signs-of-ai]
 ---
 
 # Viết tham luận — nghiên cứu → chốt khung → viết → soát

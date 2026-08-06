@@ -7,6 +7,7 @@ nap_bat_buoc:
   - "CLAUDE.md của project sở hữu báo cáo"
   - "QN OS/99 Templates/(C) Template — Báo cáo.md"
 gates: [lint_document]
+techniques: [take-vs-fact]
 ---
 
 # Viết báo cáo — nguồn → kéo → viết → soát

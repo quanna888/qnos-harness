@@ -5,6 +5,7 @@ vong_nghien_cuu: co
 nap_bat_buoc:
   - "references/mau-tin-tuyen-2026.md (bộ mẫu tin thật + khuôn rút ra)"
 gates: []
+techniques: [e-cf-competences, behavioural-anchors]
 ---
 
 # Viết tin tuyển dụng — chốt dữ kiện → đối chiếu thị trường → viết theo khuôn → soát
@@ -68,7 +69,9 @@ Bốn dữ kiện chỉ user quyết được, thiếu cái nào thì hỏi trư
 1. Chức danh và cấp bậc theo hệ chức danh của tổ chức.
 2. Dải thu nhập được phép công bố.
 3. Vị trí này báo cáo cho ai, và có quyền quyết cái gì.
-4. Số lượng tuyển và hạn nộp.
+4. Số lượng tuyển.
+
+Hai ô hành chính KHÔNG hỏi user vì bộ phận nhân sự điền theo quy trình của họ: hạn nộp hồ sơ và kênh nộp hồ sơ. Để trống hai ô đó kèm ghi chú "bộ phận nhân sự điền theo quy trình", đừng chặn việc giao bản tin vì thiếu chúng.
 
 ## Bước 2 — ĐỐI CHIẾU THỊ TRƯỜNG (vòng nghiên cứu bắt buộc)
 

@@ -172,10 +172,13 @@ def test_install_phu_diem_vao_phien():
     assert [str(p) for p in SETTINGS_TARGETS] \
         == [str(VAULT_QN_OS / ".claude" / "settings.json")]
     assert str(STATE).startswith(str(VAULT_QN_OS / ".claude") + "/")
+    # Ngoài .claude chỉ được vật hóa file NỘI DUNG máy-sinh có dấu generated_from,
+    # kiểm kê từng tên: hub · chuẩn văn bản · bản đồ quy trình (sinh từ khai báo skill).
     for _, dst in FILES:
         assert "/QN OS/.claude/" in str(dst) \
-            or dst.name in {"CLAUDE.md", "(C) Chuẩn văn bản.md"}, \
-            f"đích lạ ngoài .claude và không phải hub/chuẩn: {dst}"
+            or dst.name in {"CLAUDE.md", "(C) Chuẩn văn bản.md",
+                            "(C) Bản đồ quy trình làm việc.md"}, \
+            f"đích lạ ngoài .claude và không trong kiểm kê nội dung máy-sinh: {dst}"
 
 
 # ---- lint-on-write: cổng bật/tắt (thân kiểm đã có bộ đề riêng ở test_turn_checks) --

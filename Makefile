@@ -51,7 +51,10 @@ git-hooks:        ## cài pre-commit chạy bộ đề (chặn commit đỏ)
 	cp workflows/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
 	@echo "✓ pre-commit đã cài"
 
-release:          ## bộ đề xanh + Giám đốc xác nhận → vật hóa bản mới vào vault (YES=1 khi đã duyệt trước)
+process-map:      ## sinh lại bản đồ quy trình 5 ô từ khai báo skill (docs/process-map.md)
+	$(PY) tools/gen_process_map.py
+
+release: process-map  ## bộ đề xanh + Giám đốc xác nhận → vật hóa bản mới vào vault (YES=1 khi đã duyệt trước)
 	$(PY) -m install.release $(if $(YES),--yes,)
 
-.PHONY: trace dashboard serve eval smoke install uninstall release git-hooks learn night night-schedule adjacency standard
+.PHONY: trace dashboard serve eval smoke install uninstall release git-hooks learn night night-schedule adjacency standard process-map

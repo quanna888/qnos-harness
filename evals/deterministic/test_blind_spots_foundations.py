@@ -62,3 +62,19 @@ def test_unknown_key_rows_bao_khoa_tu_che_kem_ten_file():
                               kho_keys={"five-whys"})
     assert len(rows) == 1
     assert "khung-tu-che" in rows[0] and "(C) Thử.md" in rows[0]
+
+
+def test_skill_technique_keys_doc_ca_frontmatter_va_overlay(tmp_path):
+    """Hai đường khai của luật hai đường: frontmatter skill nhà + overlay skill ngoại."""
+    sk = tmp_path / "skills" / "write-x"
+    sk.mkdir(parents=True)
+    (sk / "SKILL.md").write_text(
+        "---\nname: write-x\ntechniques: [five-whys, togaf]\n---\nthân.", encoding="utf-8")
+    mf = tmp_path / "manifests"
+    mf.mkdir()
+    (mf / "skill-foundations.json").write_text(
+        '{"skills": {"humanizer": {"origin": "plugin", "techniques": ["humanizer-signs-of-ai"]}}}',
+        encoding="utf-8")
+    keys = B.skill_technique_keys(tmp_path)
+    assert keys["write-x"] == ["five-whys", "togaf"]
+    assert keys["overlay:humanizer"] == ["humanizer-signs-of-ai"]

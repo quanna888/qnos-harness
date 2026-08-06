@@ -65,6 +65,11 @@
       "stamp": true
     },
     {
+      "src": "rules/agents/issue-tracker.md",
+      "dst": "QN OS/.claude/rules/agents-issue-tracker.md",
+      "stamp": true
+    },
+    {
       "src": "rules/area/00-notes.md",
       "dst": "QN OS/.claude/rules/area-00-notes.md",
       "stamp": true
@@ -206,6 +211,11 @@
       "dst": "QN OS/.claude/skills/write-job-post",
       "stamp": true,
       "dir": true
+    },
+    {
+      "src": "docs/process-map.md",
+      "dst": "QN OS/03 Projects/Harness vận hành vault/(C) Bản đồ quy trình làm việc.md",
+      "stamp": true
     }
   ]
 }
