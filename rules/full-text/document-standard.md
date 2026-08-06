@@ -124,14 +124,23 @@ Mỗi file `(C)` thuộc đúng một loại, khai ở trường `loai`. Khung m
 |---|---|---|
 | Danh mục tra cứu (`danh-muc-tra-cuu`) | Bảng SoT để tra, ví dụ [[(C) D — Applications Map]] | Mở đầu 3 câu + callout → Khái niệm: là gì · KHÔNG phải → Cách đọc bảng (giải nghĩa cột một nơi) → Các bảng danh mục ⊕ → Quy tắc cấp mã / cập nhật |
 | Sổ sống (`so-song`) | Nội dung lớn dần qua các phiên làm việc, ví dụ sổ nhu cầu kinh doanh | Mở đầu 3 câu + callout → Trạng thái hiệu lực (bảng xác nhận) → Nguyên tắc nội dung → Các mục nội dung ⊕ → Việc còn lại (chờ gì, ai đứng tên) |
-| Khung phương pháp (`khung-phuong-phap`) | Mô tả cách làm một việc, ví dụ phễu chọn vendor | Mở đầu 3 câu + callout → Tổng quan các bước (một bảng hoặc một hình) → Từng bước: đầu vào · việc làm · đầu ra · ai đứng tên ⊕ → Tiêu chí "xong" |
+| Khung phương pháp (`khung-phuong-phap`) | Mô tả cách làm một việc, ví dụ phễu chọn vendor | Mở đầu 3 câu + callout → Tổng quan các bước (một bảng hoặc một hình) → Từng bước: đầu vào · việc làm · đầu ra · ai đứng tên ⊕ → Tiêu chí "xong" → Căn cứ |
 | Nguyên tắc tham chiếu (`nguyen-tac-tham-chieu`) | Phát biểu chuẩn mực để ĐỐI CHIẾU khi quyết & thiết kế — nguyên tắc, kiến trúc tham chiếu, bộ tiêu chí; ví dụ [[(C) 01 — Target Architecture — Nguyên tắc & Định hướng]] | Mở đầu 3 câu + callout → Các nhóm phát biểu chuẩn (nguyên tắc / quyết định nền / tiêu chí / sơ đồ tham chiếu) ⊕ — mỗi phát biểu đủ bộ ba theo khung TOGAF Architecture Principles: phát biểu · vì sao (trỏ ADR nếu có) · hệ quả khi đối chiếu. KHÔNG có mục các-bước, KHÔNG có quy tắc cấp mã — có bước làm theo thì là khung phương pháp, có mã để tra thì là danh mục |
 | ADR (`adr`) | Log một quyết định — loại duy nhất được phép có ngày | Mở đầu 3 câu → Bối cảnh (vì sao phải quyết) → Quyết định (một câu chốt) → Trade-off (được gì, mất gì) |
-| Báo cáo (`bao-cao`) | Đọc một lần, gửi người khác | Mở đầu 3 câu → Kết luận trước (tóm tắt điều hành) → Thân bài ⊕ → Bảng thuật ngữ |
+| Báo cáo (`bao-cao`) | Đọc một lần, gửi người khác | Mở đầu 3 câu → Kết luận trước (tóm tắt điều hành) → Thân bài ⊕ → Bảng thuật ngữ → Căn cứ |
 
 Mỗi mục trong thân mở bằng câu chốt của mục đó, chi tiết xếp dưới.
 
 **Khuôn trước, dữ liệu sau (luật cho mọi bảng dữ liệu):** trước khi đổ dòng vào một bảng, phải khai KHUÔN của bảng — mỗi cột: tên · nghĩa · format ô (ví dụ "số + tên", "một mệnh đề định nghĩa ranh giới", "giá trị thuộc bộ từ đóng") — ở mục "Cách đọc bảng" hoặc chú thích ngay trên bảng. Ô đổ vào phải theo đúng format đã khai; muốn ô kiểu khác thì sửa khuôn trước. Đây là chốt chặn từ lúc viết: bảng có khuôn thì không sinh được ô lệch format, ký hiệu ngoài khuôn.
+
+**Khuôn mục "Căn cứ" (bắt buộc ở hai loại `khung-phuong-phap` và `bao-cao`):** mục này cho thấy sản phẩm đứng trên căn cứ nào đã đăng ký trong kho `06 Ontology/foundations.md`, theo luật `vault-foundations.md`. Sáu ràng buộc:
+
+1. **Vị trí và tiêu đề:** một mục cấp hai tên `## Căn cứ`, đặt cuối thân bài. File dài đã dùng hệ phụ lục thì đặt thành phụ lục cuối, tên `## Phụ lục <chữ> — Căn cứ`.
+2. **Câu khai bảng trước dữ liệu:** một đoạn mở khai đủ ba cột theo luật khuôn trước dữ liệu sau, và nói rõ kho căn cứ là nguồn của các khóa.
+3. **Bảng ba cột, đúng thứ tự:** `| Khóa | Tên | Áp vào đâu trong file này |`. Cột Khóa ghi khóa đăng ký trong kho, bọc trong dấu nháy ngược để máy dò được. Cột Tên ghi tên tiếng Việt của căn cứ, chép từ kho. Cột Áp vào đâu ghi MỘT câu về chỗ phép thử của căn cứ đó được chạy thật trong file này.
+4. **Cấm nêu tên suông:** ô Áp vào đâu phải chỉ được mục, bảng hoặc đoạn cụ thể trong chính file; câu kiểu "áp xuyên suốt tài liệu" là trang sức, không phải căn cứ.
+5. **Khóa chưa duyệt phải khai nháp:** căn cứ còn trạng thái `nháp` trong kho thì dòng của nó trong bảng phải mang chữ nháp, để người đọc biết căn cứ đó chưa qua cửa duyệt của Giám đốc.
+6. **Chưa có khóa khớp thì đăng ký trước, không tự chế:** gặp cách làm chưa có trong kho thì truy nguồn rồi thêm mục đủ sáu trường vào kho, sau đó mới trỏ. Cấm viết một dòng căn cứ trỏ khóa không tồn tại.
 
 ## 5. Luật wikilink và tên gọi
 
@@ -162,3 +171,15 @@ Nguyên tắc của quy trình soát: **không soát bằng danh sách ca lỗi 
 Người viết tự soát sẽ mù lỗi trục 1 (tự hiểu ký hiệu của mình) — lớp 2 giao cho một phiên đọc riêng không mang ngữ cảnh của người viết (skill review văn bản), hoặc tối thiểu một lần đọc tách rời chỉ với file + chuẩn này. Khi phát hiện loại lỗi mới: xếp nó vào trục tương ứng và (nếu máy kiểm được) thêm vào linter — KHÔNG mở rộng checklist bằng cách liệt kê ca.
 
 **Ngưỡng đạt chuẩn — luật dừng của lớp 2:** tối đa HAI vòng đọc lạnh cho một file. Vòng 1 = soát chính, sửa hết findings; vòng 2 = một người đọc MỚI xác minh phần vừa sửa. Ở vòng 2 chỉ lỗi **nặng** mới phải sửa tiếp (sửa xong chạy lint là dừng, không mở vòng 3); lỗi nhẹ ghi nhận vào báo cáo làm phụ lục "ghi nhận, chưa sửa". Nặng = người đọc hiểu sai nội dung chính · fact sai · khuôn/legend vỡ so với dữ liệu thật; nhẹ = thuật ngữ phụ chưa bung, câu chữ chưa mượt, format lệch không gây hiểu sai. Lý do có luật dừng: mỗi người đọc lạnh mới luôn tìm thêm được lỗi tinh hơn — lặp đến "không còn finding nào" không hội tụ, trong khi lỗi nặng cạn ngay sau vòng đầu.
+
+## Căn cứ
+
+Năm căn cứ dưới đây lấy từ kho căn cứ `06 Ontology/foundations.md` (danh mục căn cứ có nguồn dẫn được và phép thử áp được của vault); mỗi dòng nói rõ phép thử của căn cứ đó được áp vào chỗ nào trong chuẩn này. Cách đọc bảng: cột Khóa ghi khóa đăng ký trong kho, bọc trong dấu nháy ngược; cột Tên ghi tên tiếng Việt của căn cứ; cột Áp vào đâu trong file này ghi một câu về chỗ phép thử được chạy thật.
+
+| Khóa | Tên | Áp vào đâu trong file này |
+|---|---|---|
+| `conclusion-first` | Kết luận trước | Mục 3 buộc mọi file `(C)` mở bằng ba câu cho người đọc rồi mới tới phần nén cho máy; mục 4 buộc mỗi mục trong thân mở bằng câu chốt của mục đó |
+| `plain-language` | Ngôn ngữ dễ hiểu | Luật nền 4 ở mục 1 là chỗ áp phép thử này: cấm mã tự chế, cấm alias cụt, cấm tham chiếu trần, và phép thử tách từng câu ra đọc riêng vẫn hiểu |
+| `take-vs-fact` | Gắn nhãn nguồn gốc mệnh đề | Luật nền 5 ở mục 1 đòi fact kiểm được nguồn và điều chưa tồn tại phải gắn nhãn dự kiến, mở rộng thành luật riêng `vault-take-vs-fact.md` |
+| `single-source-of-truth` | Một sự thật một nơi | Luật nền 2 ở mục 1 mang đúng phép thử của căn cứ này: nếu fact đổi thì phải sửa mấy file |
+| `humanizer-signs-of-ai` | Soát dấu hiệu văn máy | Luật nền 8 ở mục 1 buộc lớp cho người và thân bài viết mới phải qua skill humanizer trước khi chốt, soi đủ mười nhóm dấu hiệu văn máy |

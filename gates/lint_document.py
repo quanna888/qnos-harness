@@ -69,7 +69,10 @@ CAN_CU_LOAI = {"khung-phuong-phap", "bao-cao"}
 # Khóa kho = kebab-case tối thiểu 2 đoạn, để không bắt nhầm code span thường (`code`)
 KHOA_CAN_CU = re.compile(r"`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`")
 KHO_KEY_ROW = re.compile(r"^\|\s*`([a-z0-9-]+)`\s*\|")
+# Khuôn bảng của mục Căn cứ (chuẩn văn bản mục 4): ba cột, đúng thứ tự
+CAN_CU_HEADER = re.compile(r"^\|\s*Khóa\s*\|\s*Tên\s*\|\s*Áp vào đâu")
 _KHO_CAN_CU_CACHE = {}
+_KHO_STATUS_CACHE = {}
 
 
 def load_foundation_keys(path):
@@ -88,6 +91,31 @@ def load_foundation_keys(path):
                 }
             return key, _KHO_CAN_CU_CACHE[key]
     return "", set()
+
+
+def load_foundation_status(path):
+    """Trả {khóa: trạng thái} của kho căn cứ (cột cuối mỗi dòng đăng ký), để kiểm
+    luật khóa còn `nháp` thì chỗ trích phải khai nháp. Không thấy kho → {}."""
+    for parent in Path(path).resolve().parents:
+        kho = parent.joinpath(*KHO_CAN_CU_REL)
+        if kho.exists():
+            key = str(kho)
+            if key not in _KHO_STATUS_CACHE:
+                st = {}
+                for ln in io.open(kho, encoding="utf-8").read().splitlines():
+                    if m := KHO_KEY_ROW.match(ln):
+                        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+                        st[m.group(1)] = cells[-1].strip("` ").lower() if cells else ""
+                _KHO_STATUS_CACHE[key] = st
+            return _KHO_STATUS_CACHE[key]
+    return {}
+
+
+def cell_can_cu(line):
+    """Tách các ô của một dòng bảng Căn cứ; trả [] nếu dòng không phải dòng bảng."""
+    if not line.lstrip().startswith("|"):
+        return []
+    return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
 def count_system_codes(path):
@@ -379,6 +407,29 @@ def lint(path):
                     if k not in kho_keys:
                         errs.append((heads[0] + 1, f"khóa «{k}» không có trong kho căn cứ "
                                                    f"(06 Ontology/foundations.md) — đăng ký trước khi dùng"))
+                # Khuôn mục Căn cứ theo chuẩn văn bản mục 4: bảng ba cột, mỗi khóa
+                # một dòng, ô "Áp vào đâu" không rỗng, khóa còn nháp phải khai nháp.
+                if keys and not any(CAN_CU_HEADER.match(lines[j].lstrip())
+                                    for j in range(start, end)):
+                    errs.append((heads[0] + 1, "mục Căn cứ thiếu dòng tiêu đề bảng ba cột "
+                                               "«| Khóa | Tên | Áp vào đâu trong file này |» "
+                                               "(khuôn ở (C) Chuẩn văn bản.md mục 4)"))
+                else:
+                    kho_status = load_foundation_status(path)
+                    for k in dict.fromkeys(k for k in keys if k in kho_keys):
+                        row = next((lines[j] for j in range(start, end)
+                                    if cell_can_cu(lines[j])[:1] == [f"`{k}`"]), None)
+                        if row is None:
+                            errs.append((heads[0] + 1, f"khóa «{k}» không có dòng riêng trong bảng "
+                                                       f"Căn cứ — mỗi căn cứ một dòng ba ô"))
+                            continue
+                        cells = cell_can_cu(row)
+                        if len(cells) < 3 or not cells[2]:
+                            errs.append((heads[0] + 1, f"ô «Áp vào đâu trong file này» của khóa «{k}» "
+                                                       f"rỗng — phải nêu chỗ phép thử được áp thật"))
+                        if "nháp" in kho_status.get(k, "") and "nháp" not in row.lower():
+                            errs.append((heads[0] + 1, f"khóa «{k}» còn trạng thái nháp trong kho — "
+                                                       f"dòng trích phải khai nhãn nháp"))
     return errs
 
 

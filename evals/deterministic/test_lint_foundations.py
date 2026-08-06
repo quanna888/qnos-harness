@@ -14,10 +14,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from gates import lint_document as L
 
 KHO = (
-    "| Khóa | Tên | Nguồn |\n|---|---|---|\n"
-    "| `conclusion-first` | Kết luận trước | Minto 1987 |\n"
-    "| `five-whys` | Truy nguyên nhân gốc | Ohno 1988 |\n"
+    "| Khóa | Tên | Nguồn | Phép thử | Dùng khi nào | Trạng thái |\n|---|---|---|---|---|---|\n"
+    "| `conclusion-first` | Kết luận trước | Minto 1987 | \"?\" | mọi văn bản | đã chốt |\n"
+    "| `five-whys` | Truy nguyên nhân gốc | Ohno 1988 | \"?\" | chẩn lỗi | nháp |\n"
 )
+
+BANG = "| Khóa | Tên | Áp vào đâu trong file này |\n|---|---|---|\n"
 
 FM = ('---\nobjective: "một câu"\nstatus: "nháp"\nloai: "khung-phuong-phap"\n---\n'
       "**File này là gì:** thử.\n\n**Dùng khi nào:** thử.\n\n**Đứng đâu:** thử.\n\n"
@@ -37,7 +39,8 @@ def errors(tmp_path, than, co_kho=True):
 
 
 def test_doc_duoc_khoa_tu_kho(tmp_path):
-    errors(tmp_path, "thân.\n\n## Căn cứ\n\n- `five-whys`: đã truy tới cơ chế thiếu.\n")
+    errors(tmp_path, "thân.\n\n## Căn cứ\n\n" + BANG
+           + "| `five-whys` | Truy nguyên nhân gốc | Mục chẩn lỗi, nháp |\n")
     _, keys = L.load_foundation_keys(str(tmp_path / "(C) Thử.md"))
     assert keys == {"conclusion-first", "five-whys"}
 
@@ -53,9 +56,34 @@ def test_muc_can_cu_khong_tro_khoa_nao_thi_do(tmp_path):
 
 
 def test_khoa_da_dang_ky_thi_sach(tmp_path):
-    errs = errors(tmp_path, "thân.\n\n## Căn cứ\n\n- `conclusion-first`: câu chốt đã lên đầu.\n"
-                            "- `five-whys`: chuỗi tại sao dừng ở cơ chế thiếu.\n")
+    errs = errors(tmp_path, "thân.\n\n## Căn cứ\n\n" + BANG
+                  + "| `conclusion-first` | Kết luận trước | Câu chốt đã lên đầu mục Tóm tắt |\n"
+                  + "| `five-whys` | Truy nguyên nhân gốc | Mục Nguyên nhân gốc, nháp |\n")
     assert not any("Căn cứ" in e or "căn cứ" in e for e in errs)
+
+
+def test_thieu_dong_tieu_de_bang_thi_do(tmp_path):
+    errs = errors(tmp_path, "thân.\n\n## Căn cứ\n\n- `conclusion-first`: câu chốt đã lên đầu.\n")
+    assert any("thiếu dòng tiêu đề bảng ba cột" in e for e in errs)
+
+
+def test_o_ap_vao_dau_rong_thi_do(tmp_path):
+    errs = errors(tmp_path, "thân.\n\n## Căn cứ\n\n" + BANG
+                  + "| `conclusion-first` | Kết luận trước |  |\n")
+    assert any("rỗng" in e and "conclusion-first" in e for e in errs)
+
+
+def test_khoa_nhap_khong_khai_nhan_thi_do(tmp_path):
+    errs = errors(tmp_path, "thân.\n\n## Căn cứ\n\n" + BANG
+                  + "| `five-whys` | Truy nguyên nhân gốc | Mục Nguyên nhân gốc của file |\n")
+    assert any("còn trạng thái nháp" in e and "five-whys" in e for e in errs)
+
+
+def test_khoa_khong_co_dong_rieng_thi_do(tmp_path):
+    errs = errors(tmp_path, "thân.\n\n## Căn cứ\n\n" + BANG
+                  + "| `conclusion-first` | Kết luận trước | Câu chốt lên đầu |\n"
+                  + "\nCăn cứ `five-whys` nhắc trong văn xuôi chứ không có dòng riêng.\n")
+    assert any("không có dòng riêng" in e and "five-whys" in e for e in errs)
 
 
 def test_khoa_ngoai_kho_thi_do(tmp_path):
