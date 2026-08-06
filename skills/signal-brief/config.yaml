@@ -8,7 +8,7 @@ sources:
     # Connector Gmail API tự-lưu refresh token (đọc-only) — headless chạy được, KHÔNG dùng MCP.
     # Setup 1 lần: gmail_auth.py (xem SETUP-gmail.md). Fetch: gmail_fetch.py.
     runner: "$HOME/Projects/qnos-harness/skills/signal-brief/.venv/bin/python"
-    fetch_script: "$HOME/Projects/qnos-harness/skills/signal-brief/gmail_fetch.py"
+    fetch_script: "$HOME/Projects/qnos-harness/skills/signal-brief/scripts/gmail_fetch.py"
     query: "newer_than:2d"
     # KHÔNG lọc category trong query (không pre-drop) — triage phân loại sau.
     # newer_than: chỉ là fallback — cửa sổ hiệu dụng = state.last_run (xem SKILL Stage 1)

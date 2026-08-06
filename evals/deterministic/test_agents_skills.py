@@ -138,9 +138,7 @@ def test_skill_nhap_tu_ngoai_khai_nguon():
 
 THU_MUC_CON_HOP_LE = {"scripts", "references", "templates", "workflows"}
 DUOI_SCRIPT = {".py", ".js", ".sh"}
-# signal-brief chạy theo lịch launchd: đường dẫn nằm trong plist đã cài + run.sh,
-# dồn script vào scripts/ là một đợt riêng có sửa plist kèm.
-NGOAI_LE_SCRIPT_O_GOC = {"signal-brief"}
+NGOAI_LE_SCRIPT_O_GOC: set[str] = set()   # không còn skill nào để script lạc ở gốc
 
 
 def _nhap_tu_ngoai(skill_dir) -> bool:

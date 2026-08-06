@@ -1,12 +1,13 @@
 #!/bin/zsh
-# Signal Brief — headless runner (lịch 08:00 T2-T6: cài plist com.qnos.signal-brief.plist cùng folder — xem lệnh trong file đó hoặc SKILL.md)
+# Signal Brief — headless runner (lịch 08:00 T2-T6: cài plist com.qnos.signal-brief.plist ở thư mục skill — xem lệnh trong file đó hoặc SKILL.md)
 # Chạy headless claude -p thực thi skill signal-brief, ghi brief vào vault.
 # KHÔNG dùng --dangerously-skip-permissions (rule người dùng) — dùng --allowedTools.
 # Email: fetch SẴN bằng gmail_fetch.py (Gmail API, đọc-only, refresh token) ra /tmp/gmail.json
 #        TRƯỚC khi gọi claude → headless không vướng quyền/MCP. Thiếu token → claude ghi "Nguồn lỗi".
 
 VAULT="$HOME/Projects/AI Brain/QN OS"
-SKILL_DIR="$HOME/Projects/qnos-harness/skills/signal-brief"
+SCRIPTS_DIR="$(cd "$(dirname "$0")" && pwd)"
+SKILL_DIR="$(dirname "$SCRIPTS_DIR")"
 LOG="$SKILL_DIR/last-run.log"
 CLAUDE="$HOME/.local/bin/claude"
 SB_PY="$SKILL_DIR/.venv/bin/python"          # venv riêng có thư viện Google
@@ -23,7 +24,7 @@ cd "$VAULT" || { echo "cd fail" > "$LOG"; exit 1; }
   # --- Pre-fetch email (Gmail API, headless) ---
   rm -f "$GMAIL_JSON"
   if [ -f "$HOME/.config/qnos/signal-brief/token.json" ]; then
-    "$SB_PY" "$SKILL_DIR/gmail_fetch.py" --newer-than 2d --max 150 --output "$GMAIL_JSON" \
+    "$SB_PY" "$SCRIPTS_DIR/gmail_fetch.py" --newer-than 2d --max 150 --output "$GMAIL_JSON" \
       || echo "[warn] gmail_fetch.py lỗi — brief sẽ ghi Nguồn lỗi cho email"
   else
     echo "[warn] thiếu token.json — bỏ qua email (chạy gmail_auth.py 1 lần; xem SETUP-gmail.md)"

@@ -49,7 +49,7 @@ lấy `last_run` — để không mất tín hiệu trong quãng nghỉ. Email �
 - **email** — Gmail API qua script Python (đọc-only, headless; KHÔNG dùng MCP). Cần `token.json`
   đã sinh 1 lần bởi `gmail_auth.py` (xem `SETUP-gmail.md`); thiếu token → ghi "Nguồn lỗi", tiếp tục.
   Chạy (đường dẫn từ config `email.runner` + `email.fetch_script`):
-  `"<runner>" "~/Projects/qnos-harness/skills/signal-brief/gmail_fetch.py" --newer-than <số ngày cửa sổ, làm tròn lên>d --max <max_per_day × số ngày, không quá max_cap> --output /tmp/gmail.json`
+  `"<runner>" "~/Projects/qnos-harness/skills/signal-brief/scripts/gmail_fetch.py" --newer-than <số ngày cửa sổ, làm tròn lên>d --max <max_per_day × số ngày, không quá max_cap> --output /tmp/gmail.json`
   Script tự **lật trang** (`nextPageToken`) tới khi hết hoặc chạm `--max`, xuất JSON `{threads:[Signal], estimate, fetched}`.
   Mỗi thread đã map sẵn về Signal: **timestamp = tin MỚI NHẤT trong cửa sổ**, actor = người gửi mới nhất,
   title = Subject, excerpt = snippet, link = URL thread, raw_ref = thread_id, id = `email:<thread_id>`.
@@ -72,7 +72,7 @@ lấy `last_run` — để không mất tín hiệu trong quãng nghỉ. Email �
      `fetch_messages.py --chat-id <chat_id> --since <window>` — kéo tin **KỂ CẢ ĐÃ ĐỌC**,
      để bắt quyết định/nghẽn/deadline anh đã lướt qua nhưng chưa xử lý (lớp 1 không thấy vì anh đọc kịp).
      **Làm mới hotlist:** `state.hotlist.computed_at` quá `hotlist.refresh_days` → chạy lại
-     `/usr/bin/python3 "~/Projects/qnos-harness/skills/signal-brief/rank_my_groups.py" --days <hotlist.lookback_days> --top <hotlist.size>`
+     `/usr/bin/python3 "~/Projects/qnos-harness/skills/signal-brief/scripts/rank_my_groups.py" --days <hotlist.lookback_days> --top <hotlist.size>`
      rồi ghi kết quả vào `state.hotlist`.
   Map tin đáng chú ý → Signal (actor=`sender_name`, raw_ref=`<chat_id>:<message_id>`,
   id THEO ĐÚNG luật native id). Mention là câu hỏi mà trong thread chưa thấy anh trả lời →
@@ -277,12 +277,12 @@ Carry-over rỗng thì bỏ section, đừng để header trống.
 | File | Vai |
 |---|---|
 | `config.yaml` | Tham số điều khiển: nguồn nào bật, ngưỡng, model, đường ghi brief. Đọc trước khi chạy. |
-| `run.sh` | Điểm vào chạy tự động: gọi `claude -p` không tương tác, kéo Gmail trước rồi thực thi skill. Đây là file mà lịch launchd gọi. |
-| `com.qnos.signal-brief.plist` | Định nghĩa lịch cho launchd, trỏ vào `run.sh`. Bản đã cài nằm ở `~/Library/LaunchAgents/`. |
-| `setup.sh` | Dựng môi trường Python riêng của skill (`.venv`) và kiểm thư viện. Chạy một lần khi đổi máy hoặc đổi bản Python. |
-| `gmail_auth.py` | Lấy và làm mới refresh token Gmail; hướng dẫn cấp quyền ở `SETUP-gmail.md`. |
-| `gmail_fetch.py` | Kéo thư theo cửa sổ thời gian, và kéo full thread khi Stage 4 cần làm giàu. |
-| `rank_my_groups.py` | Xếp hạng nhóm Telegram theo mức liên quan, dùng để dựng hotlist trong state. |
+| `scripts/run.sh` | Điểm vào chạy tự động: gọi `claude -p` không tương tác, kéo Gmail trước rồi thực thi skill. Đây là file mà lịch launchd gọi. |
+| `com.qnos.signal-brief.plist` | Định nghĩa lịch cho launchd, trỏ vào `scripts/run.sh`. Bản đã cài nằm ở `~/Library/LaunchAgents/`. |
+| `scripts/setup.sh` | Dựng môi trường Python riêng của skill (`.venv`) và kiểm thư viện. Chạy một lần khi đổi máy hoặc đổi bản Python. |
+| `scripts/gmail_auth.py` | Lấy và làm mới refresh token Gmail; hướng dẫn cấp quyền ở `SETUP-gmail.md`. |
+| `scripts/gmail_fetch.py` | Kéo thư theo cửa sổ thời gian, và kéo full thread khi Stage 4 cần làm giàu. |
+| `scripts/rank_my_groups.py` | Xếp hạng nhóm Telegram theo mức liên quan, dùng để dựng hotlist trong state. |
 
 Thư mục `.venv/` và các file `*.log` là rác chạy máy, không phát hành và không commit.
 
