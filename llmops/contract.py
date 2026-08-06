@@ -63,7 +63,7 @@ def _stop_runs(rec: dict) -> list[dict]:
     runs = []
     for nhom in (rec.get("hooks") or {}).get("nhom", []):
         for r in nhom.get("runs", []):
-            if r.get("ev") == "Stop" and "tong_kiem" in (r.get("script") or ""):
+            if r.get("ev") == "Stop" and "session_end_check" in (r.get("script") or ""):
                 runs.append(r)
     return runs
 
@@ -72,7 +72,7 @@ def _chan_runs(rec: dict) -> int:
     n = 0
     for nhom in (rec.get("hooks") or {}).get("nhom", []):
         for r in nhom.get("runs", []):
-            if "chan_sua_de_file_goc" in (r.get("script") or "") \
+            if "block_generated_file_edit" in (r.get("script") or "") \
                     and r.get("exit") not in (0, "0", None):
                 n += 1
     return n
@@ -169,8 +169,8 @@ def cham(rec: dict, wl: dict[str, set] | None = None) -> list[dict]:
     return out
 
 
-def tom_tat(hop_dong: list[dict]) -> dict:
+def tom_tat(contract: list[dict]) -> dict:
     """Đếm nhanh cho dashboard: mục máy đo áp dụng, trong đó bao nhiêu đạt."""
-    may = [m for m in hop_dong if m["verdict"] in ("dat", "vi_pham")]
+    may = [m for m in contract if m["verdict"] in ("dat", "vi_pham")]
     return {"n_do": len(may), "n_dat": sum(1 for m in may if m["verdict"] == "dat"),
-            "n_giam_khao": sum(1 for m in hop_dong if m["verdict"] == "cho_giam_khao")}
+            "n_giam_khao": sum(1 for m in contract if m["verdict"] == "cho_giam_khao")}

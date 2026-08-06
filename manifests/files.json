@@ -1,5 +1,5 @@
 {
-  "_doc": "Manifest file vật hóa — install/install.py đọc file này. src tương đối gốc repo harness; dst tương đối gốc vault (AI Brain/). stamp=true: khi vật hóa, đóng dấu generated_from vào frontmatter để hook chan-sua-de-file-goc chặn sửa tay bản trong vault. KHÔNG đưa hub bối cảnh cấp vault (QN OS/CLAUDE.md) vào đây: file đó mang danh tính và chiến lược của chủ nhân vault nên sửa trực tiếp trong vault, repo chỉ giữ bản mẫu rules/qn-os/CLAUDE.md.",
+  "_doc": "Manifest file vật hóa — install/install.py đọc file này. src tương đối gốc repo harness; dst tương đối gốc vault (AI Brain/). stamp=true: khi vật hóa, đóng dấu generated_from vào frontmatter để hook block-generated-file-edit chặn sửa tay bản trong vault. KHÔNG đưa hub bối cảnh cấp vault (QN OS/CLAUDE.md) vào đây: file đó mang danh tính và chiến lược của chủ nhân vault nên sửa trực tiếp trong vault, repo chỉ giữ bản mẫu rules/qn-os/CLAUDE.md.",
   "files": [
     {
       "src": "agents/ea-writer.md",

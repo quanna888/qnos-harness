@@ -8,7 +8,7 @@ Mẫu định dạng để đọc: `instincts/kho-instinct.sample.jsonl` trong r
 Hai kênh nhập:
   - **tay** — chưng cất từ sổ bài học `QN OS/tasks/lessons.md` (mục "Luật rút ra"
     đã qua Giám đốc xác nhận) → tin cậy 0.9 ngay từ đầu.
-  - **transcript** — llmops.chung_transcript đọc bản ghi phiên, đề xuất bài học
+  - **transcript** — llmops.distill_transcript đọc bản ghi phiên, đề xuất bài học
     ứng viên tin cậy thấp; người duyệt mới bồi lên.
 
 KHÔNG có kênh chưng từ vi phạm luật tra-trước-viết. Cổng đó chỉ biết một loại
@@ -17,7 +17,7 @@ cũng là bản chép lại của chính dòng luật đang bị vi phạm, mà 
 có hiệu lực và đã có máy chấm. Bản chép lại không dạy thêm gì, lại chiếm suất
 nạp đầu phiên. Luật bị vi phạm lặp là tín hiệu cho NGƯỜI ("cơ chế chưa ăn"),
 không phải bài học cho model → đi vào mục "Cờ đỏ cần Giám đốc" của báo cáo
-ca đêm (`llmops/ca_dem.py`).
+ca đêm (`llmops/night_shift.py`).
 
 Một cửa ra: instinct tin cậy ≥ 0.7 được hook SessionStart nạp vào đầu phiên
 (tối đa 6). Bài học gắn với một thư mục cụ thể thì KHÔNG sống ở đây — thăng cấp
@@ -25,10 +25,10 @@ vào file luật vùng `rules/area/<vùng>.md` để chỉ nạp khi phiên ch�
 kho này chỉ giữ bài học không thuộc thư mục nào. Cụm instinct đủ dày được lệnh
 --de-xuat gợi ý nâng thành skill; MỌI vật hóa đi qua release gate.
 
-Chạy:  python3 -m llmops.vong_hoc --chung-cat   # chưng cả hai kênh vào kho
-       python3 -m llmops.vong_hoc --xem          # xem kho theo tin cậy
-       python3 -m llmops.vong_hoc --tat <id>     # tắt một instinct sai
-       python3 -m llmops.vong_hoc --de-xuat      # gom cụm gợi ý nâng thành skill
+Chạy:  python3 -m llmops.learning_loop --chung-cat   # chưng cả hai kênh vào kho
+       python3 -m llmops.learning_loop --xem          # xem kho theo tin cậy
+       python3 -m llmops.learning_loop --tat <id>     # tắt một instinct sai
+       python3 -m llmops.learning_loop --de-xuat      # gom cụm gợi ý nâng thành skill
 """
 
 from __future__ import annotations

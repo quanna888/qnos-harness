@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops.dau_chuan import bam, doc_so, dong_so, ghi_so, lech
+from llmops.standard_ledger import bam, doc_so, dong_so, ghi_so, lech
 
 
 # ----------------------------------------------------------------- chuỗi băm
@@ -84,7 +84,7 @@ def test_lech_moi_file_khop_thi_rong():
 
 def test_gieo_khong_ghi_de_dau_cu(tmp_path, monkeypatch):
     """Chạy lại trong ca đêm không được xóa tín hiệu lệch của file đang chờ đọc."""
-    from llmops import dau_chuan as dc
+    from llmops import standard_ledger as dc
 
     p = tmp_path / "dau-chuan.jsonl"
     ghi_so(p, {"QN OS/(C) A.md": "dấu cũ"}, "dấu cũ", "2026-08-01T00:00:00")
@@ -100,7 +100,7 @@ def test_gieo_khong_ghi_de_dau_cu(tmp_path, monkeypatch):
 def test_danh_dau_tat_ca_chi_doi_dau_khong_them_file(tmp_path, monkeypatch):
     """Đường thoát cho thay đổi thuần hình thức: đóng dấu lại mọi file đang trong
     sổ, không nạp thêm file nào — người quyết «thay đổi này không đòi đọc lại»."""
-    from llmops import dau_chuan as dc
+    from llmops import standard_ledger as dc
 
     p = tmp_path / "dau-chuan.jsonl"
     ghi_so(p, {"QN OS/(C) A.md": "cũ", "QN OS/(C) B.md": "cũ"}, "cũ", "2026-08-01T00:00:00")
@@ -114,7 +114,7 @@ def test_danh_dau_tat_ca_chi_doi_dau_khong_them_file(tmp_path, monkeypatch):
 
 
 def test_danh_dau_tat_ca_so_rong_thi_khong_lam_gi(tmp_path, monkeypatch):
-    from llmops import dau_chuan as dc
+    from llmops import standard_ledger as dc
 
     p = tmp_path / "dau-chuan.jsonl"
     monkeypatch.setattr(dc, "SO_FILE", p)
@@ -123,7 +123,7 @@ def test_danh_dau_tat_ca_so_rong_thi_khong_lam_gi(tmp_path, monkeypatch):
 
 
 def test_danh_dau_dong_dau_lai_mot_file(tmp_path, monkeypatch):
-    from llmops import dau_chuan as dc
+    from llmops import standard_ledger as dc
 
     p = tmp_path / "dau-chuan.jsonl"
     ghi_so(p, {"QN OS/(C) A.md": "dấu cũ", "QN OS/(C) B.md": "dấu cũ"},

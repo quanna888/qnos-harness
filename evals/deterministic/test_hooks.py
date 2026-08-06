@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from hooks import hook_gate
-from hooks.tong_kiem_ket_phien import changed_files
+from hooks.session_end_check import changed_files
 
 REPO = Path(__file__).resolve().parents[2]
 HOOKS = REPO / "hooks"
@@ -35,33 +35,33 @@ def _edit(fp):
 def test_gate_profile_minimal_chi_bat_hook_an_toan(monkeypatch):
     monkeypatch.setenv("QNOS_HOOK_PROFILE", "minimal")
     monkeypatch.setenv("QNOS_DISABLED_HOOKS", "")
-    assert hook_gate.enabled("chan-sua-de-file-goc")
-    assert not hook_gate.enabled("lint-khi-ghi")
-    assert not hook_gate.enabled("nhac-vung-cam-doc")
+    assert hook_gate.enabled("block-generated-file-edit")
+    assert not hook_gate.enabled("lint-on-write")
+    assert not hook_gate.enabled("no-read-zone-notice")
 
 
 def test_gate_standard_mac_dinh_chua_bat_hook_nhac(monkeypatch):
     monkeypatch.delenv("QNOS_HOOK_PROFILE", raising=False)
     monkeypatch.setenv("QNOS_DISABLED_HOOKS", "")
-    assert hook_gate.enabled("tong-kiem-ket-phien")
-    assert not hook_gate.enabled("nhac-vung-cam-doc")
+    assert hook_gate.enabled("session-end-check")
+    assert not hook_gate.enabled("no-read-zone-notice")
 
 
 def test_gate_disabled_thang_profile(monkeypatch):
     monkeypatch.setenv("QNOS_HOOK_PROFILE", "strict")
-    monkeypatch.setenv("QNOS_DISABLED_HOOKS", "lint-khi-ghi, nhac-vung-cam-doc")
-    assert not hook_gate.enabled("lint-khi-ghi")
-    assert not hook_gate.enabled("nhac-vung-cam-doc")
-    assert hook_gate.enabled("chan-sua-de-file-goc")
+    monkeypatch.setenv("QNOS_DISABLED_HOOKS", "lint-on-write, no-read-zone-notice")
+    assert not hook_gate.enabled("lint-on-write")
+    assert not hook_gate.enabled("no-read-zone-notice")
+    assert hook_gate.enabled("block-generated-file-edit")
 
 
-# ---- chan-sua-de-file-goc --------------------------------------------------
+# ---- block-generated-file-edit --------------------------------------------------
 
 def test_chan_sua_de_template_goc(tmp_path):
     goc = tmp_path / "99 Templates" / "(C) Template — Mau.md"
     goc.parent.mkdir()
     goc.write_text("noi dung goc\n", encoding="utf-8")
-    proc = _run("chan_sua_de_file_goc.py", _edit(goc))
+    proc = _run("block_generated_file_edit.py", _edit(goc))
     assert proc.returncode == 2
     assert "template gốc" in proc.stderr
 
@@ -69,14 +69,14 @@ def test_chan_sua_de_template_goc(tmp_path):
 def test_cho_tao_file_moi_trong_templates(tmp_path):
     moi = tmp_path / "99 Templates" / "(C) Template — Chua Ton Tai.md"
     moi.parent.mkdir()
-    proc = _run("chan_sua_de_file_goc.py", _edit(moi))
+    proc = _run("block_generated_file_edit.py", _edit(moi))
     assert proc.returncode == 0
 
 
 def test_chan_sua_de_file_may_sinh(tmp_path):
     f = tmp_path / "(C) Dashboard.md"
     f.write_text("---\ndo_not_edit: true\n---\nruot may sinh\n", encoding="utf-8")
-    proc = _run("chan_sua_de_file_goc.py", _edit(f))
+    proc = _run("block_generated_file_edit.py", _edit(f))
     assert proc.returncode == 2
     assert "MÁY-SINH" in proc.stderr
 
@@ -84,7 +84,7 @@ def test_chan_sua_de_file_may_sinh(tmp_path):
 def test_cho_sua_file_thuong(tmp_path):
     f = tmp_path / "(C) File thuong.md"
     f.write_text("---\nobjective: x\n---\nruot\n", encoding="utf-8")
-    proc = _run("chan_sua_de_file_goc.py", _edit(f))
+    proc = _run("block_generated_file_edit.py", _edit(f))
     assert proc.returncode == 0
 
 
@@ -92,16 +92,16 @@ def test_chan_tat_duoc_bang_bien_moi_truong(tmp_path):
     goc = tmp_path / "99 Templates" / "(C) Template — Mau.md"
     goc.parent.mkdir()
     goc.write_text("noi dung goc\n", encoding="utf-8")
-    proc = _run("chan_sua_de_file_goc.py", _edit(goc), disabled="chan-sua-de-file-goc")
+    proc = _run("block_generated_file_edit.py", _edit(goc), disabled="block-generated-file-edit")
     assert proc.returncode == 0
 
 
-# ---- nhac-vung-cam-doc -----------------------------------------------------
+# ---- no-read-zone-notice -----------------------------------------------------
 
 def test_nhac_khi_doc_98_ignore_o_muc_strict():
     payload = {"tool_name": "Read",
                "tool_input": {"file_path": "/x/QN OS/98 Ignore/cu.md"}}
-    proc = _run("nhac_vung_cam_doc.py", payload, profile="strict")
+    proc = _run("no_read_zone_notice.py", payload, profile="strict")
     assert proc.returncode == 0
     assert "98 Ignore" in proc.stderr
 
@@ -109,19 +109,19 @@ def test_nhac_khi_doc_98_ignore_o_muc_strict():
 def test_khong_nhac_o_muc_standard():
     payload = {"tool_name": "Read",
                "tool_input": {"file_path": "/x/QN OS/98 Ignore/cu.md"}}
-    proc = _run("nhac_vung_cam_doc.py", payload, profile="standard")
+    proc = _run("no_read_zone_notice.py", payload, profile="standard")
     assert proc.returncode == 0
     assert proc.stderr == ""
 
 
 def test_khong_nhac_file_ngoai_vung(tmp_path):
     payload = {"tool_name": "Read", "tool_input": {"file_path": "/x/QN OS/GOALS.md"}}
-    proc = _run("nhac_vung_cam_doc.py", payload, profile="strict")
+    proc = _run("no_read_zone_notice.py", payload, profile="strict")
     assert proc.returncode == 0
     assert proc.stderr == ""
 
 
-# ---- tong-kiem-ket-phien ---------------------------------------------------
+# ---- session-end-check ---------------------------------------------------
 
 def _transcript_line(tool, fp):
     return json.dumps({"type": "assistant", "message": {"content": [
@@ -144,20 +144,20 @@ def test_tong_kiem_cho_qua_khi_khong_co_file_thuoc_dien(tmp_path):
     tp = tmp_path / "phien.jsonl"
     tp.write_text(_transcript_line("Write", str(tmp_path / "ngoai-vault.md")) + "\n",
                   encoding="utf-8")
-    proc = _run("tong_kiem_ket_phien.py", {"transcript_path": str(tp)})
+    proc = _run("session_end_check.py", {"transcript_path": str(tp)})
     assert proc.returncode == 0
 
 
 def test_tong_kiem_khong_transcript_thi_cho_qua():
-    proc = _run("tong_kiem_ket_phien.py", {})
+    proc = _run("session_end_check.py", {})
     assert proc.returncode == 0
 
 
 def test_tong_kiem_tat_duoc_bang_bien_moi_truong(tmp_path):
     tp = tmp_path / "phien.jsonl"
     tp.write_text("", encoding="utf-8")
-    proc = _run("tong_kiem_ket_phien.py", {"transcript_path": str(tp)},
-                disabled="tong-kiem-ket-phien")
+    proc = _run("session_end_check.py", {"transcript_path": str(tp)},
+                disabled="session-end-check")
     assert proc.returncode == 0
 
 
@@ -178,11 +178,11 @@ def test_install_phu_diem_vao_phien():
             f"đích lạ ngoài .claude và không phải hub/chuẩn: {dst}"
 
 
-# ---- lint-khi-ghi: cổng bật/tắt (thân kiểm đã có bộ đề riêng ở test_checks) --
+# ---- lint-on-write: cổng bật/tắt (thân kiểm đã có bộ đề riêng ở test_checks) --
 
 def test_lint_khi_ghi_tat_duoc_bang_bien_moi_truong(tmp_path):
     f = tmp_path / "QN OS" / "(C) X.md"
     f.parent.mkdir()
     f.write_text("khong frontmatter\n", encoding="utf-8")
-    proc = _run("lint_on_write.py", _edit(f), disabled="lint-khi-ghi")
+    proc = _run("lint_on_write.py", _edit(f), disabled="lint-on-write")
     assert proc.returncode == 0

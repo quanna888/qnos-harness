@@ -23,7 +23,7 @@ import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
-from llmops import hop_dong
+from llmops import contract
 from llmops.config import AGENTS_DIR, TRACES_DIR
 
 GIAM_KHAO_FILE = TRACES_DIR / "giam-khao.json"
@@ -105,13 +105,13 @@ def parse_verdict(text: str) -> dict | None:
 def merge(rec: dict, diem: dict, model: str) -> None:
     """Thay 2 verdict cho_giam_khao trong bảng hợp đồng bằng điểm giám khảo (sửa tại chỗ)."""
     doi = {MUC_VAI_TRO: diem["vai_tro"], MUC_THIEU_DL: diem["thieu_du_lieu"]}
-    for muc in rec.get("hop_dong") or []:
+    for muc in rec.get("contract") or []:
         d = doi.get(muc["muc"])
         if d:
             muc["verdict"] = d["verdict"]
             muc["chi_tiet"] = "giám khảo: " + (d["ly_do"] or "không ghi lý do")
-    rec["hop_dong_tt"] = hop_dong.tom_tat(rec.get("hop_dong") or [])
-    rec["giam_khao"] = {"vai_tro": diem["vai_tro"], "thieu_du_lieu": diem["thieu_du_lieu"],
+    rec["hop_dong_tt"] = contract.tom_tat(rec.get("contract") or [])
+    rec["cold_read_judge"] = {"vai_tro": diem["vai_tro"], "thieu_du_lieu": diem["thieu_du_lieu"],
                         "model": model.replace("claude-", "")}
 
 

@@ -16,7 +16,7 @@ Một lượt = một lần Giám đốc gõ lệnh, tới khi Claude dừng l�
 
 - Luật khai thành bảng kẹp giữa cặp dấu `<!-- tra-truoc-viet:start/end -->` trong CLAUDE.md của vault (`QN OS/CLAUDE.md` = luật chung; CLAUDE.md vùng nào giữ luật vùng đó, vd `07 EA Artifacts/CLAUDE.md`). Một file hai độc giả: người đọc thấy bảng thường, máy bóc theo cặp dấu.
 - Quy ước ô nguồn: mỗi token backtick là một điều kiện AND · `HOẶC` tách phương án · `skill:tên` = lượt chạy skill đó tính là đã nạp chuẩn.
-- `llmops/luat.py` bóc luật từ HAI phía: (a) ngữ cảnh thật của lượt (khối claudeMd đầu phiên + `nested_memory`, tích lũy cả phiên) và (b) vault hiện hành. Từ đó verdict 3 trạng thái: **đạt** · **vi phạm** (luật nạp mà tra thiếu — lỗi vùng LLM agent) · **luật chưa nạp** (luật hiện hành nhưng không vào ngữ cảnh — lỗi vùng System prompt, sửa cấu hình nạp chứ không sửa model). "Tra" tính đến TRƯỚC lần ghi đầu vào mỗi (file × luật); tra sau khi viết không tính.
+- `llmops/rule_matcher.py` bóc luật từ HAI phía: (a) ngữ cảnh thật của lượt (khối claudeMd đầu phiên + `nested_memory`, tích lũy cả phiên) và (b) vault hiện hành. Từ đó verdict 3 trạng thái: **đạt** · **vi phạm** (luật nạp mà tra thiếu — lỗi vùng LLM agent) · **luật chưa nạp** (luật hiện hành nhưng không vào ngữ cảnh — lỗi vùng System prompt, sửa cấu hình nạp chứ không sửa model). "Tra" tính đến TRƯỚC lần ghi đầu vào mỗi (file × luật); tra sau khi viết không tính.
 
 ## Đường ống
 
@@ -24,8 +24,8 @@ Một lượt = một lần Giám đốc gõ lệnh, tới khi Claude dừng l�
 collector.py  đọc transcript + subagents MỘT LẦN → traces/luot-viec.jsonl
               (mỗi dòng MỘT LƯỢT: dữ liệu từng ô sơ đồ + hooks + nén ngữ cảnh
                + luật đã nạp + gate verdict + 4 phép chấm + subagent nhúng)
-checks.py     4 phép chấm mức lượt: bảo mật · format (lint_van_ban) ·
-              tra-trước-viết (qua luat.py) · mã EA (gates/ea_lint theo artifact D)
+checks.py     4 phép chấm mức lượt: bảo mật · format (lint_document) ·
+              tra-trước-viết (qua rule_matcher.py) · mã EA (gates/ea_lint theo artifact D)
 recap.py      sinh recap 2–3 câu mỗi phiên bằng Haiku (`claude -p`) lúc build —
               cache traces/recap.json theo (phiên, số lượt); phiên không đổi
               không tốn token lại; QNOS_RECAP=0 tắt sinh mới (chỉ dùng cache)
@@ -38,7 +38,7 @@ dashboard.py  → dashboard/index.html (tự chứa, mở local, make serve → 
 - **Cửa chính:** ô tìm trên thanh đầu — dán câu văn sai, máy quét nội dung các lần Edit/Write của mọi lượt đã gom (kể cả trong subagent) → bấm kết quả nhảy thẳng vào lượt.
 - **Điều hướng ba tầng:** nav phiên → dải lượt ngang (vạch xanh = có ghi file · đỏ = có cờ) → sơ đồ đổ số của MỘT lượt đang chọn; bấm subagent trong ô Agentic Tools thì sơ đồ đổi chủ thể (breadcrumb + nút quay ra).
 - **Sơ đồ:** bản vẽ tọa độ tĩnh 1300×900, giữ bố cục ba khung (đỏ Harness · cam Loop · xanh LLM Ops). Khác bản phiên cũ: thêm ô **Hooks** (pre/post/stop + lần báo lỗi) trong khung Loop · **Reply đổi thành Result** (file ghi, đoạn cũ so đoạn mới) · Gateway chỉ nói cửa vào (`entrypoint · version · permissionMode`) · Deterministic = 4 phép chấm. Tên ô cố định, số liệu đứng SAU tên.
-- **Luật gắn nhãn (đã chốt):** theo CƠ CHẾ — mỗi sự kiện đúng một nhà (mọi tool call ở Agentic Tools); ô vay mượn không giữ log, chỉ hiện chỉ số suy ra (Retrieval Gate = verdict của luat.py). LLM-as-judge · Gate · Release vẽ mờ "chưa lắp" (Đợt 2–3).
+- **Luật gắn nhãn (đã chốt):** theo CƠ CHẾ — mỗi sự kiện đúng một nhà (mọi tool call ở Agentic Tools); ô vay mượn không giữ log, chỉ hiện chỉ số suy ra (Retrieval Gate = verdict của rule_matcher.py). LLM-as-judge · Gate · Release vẽ mờ "chưa lắp" (Đợt 2–3).
 
 ## Giới hạn hiện tại — biết mà không giấu
 

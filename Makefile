@@ -18,16 +18,16 @@ eval:             ## chạy bộ đề máy
 	$(PY) -m pytest evals/deterministic -q
 
 hoc:              ## chưng cất vòng học: lessons.md + vết → kho instinct, rồi xem kho
-	$(PY) -m llmops.vong_hoc --chung-cat
+	$(PY) -m llmops.learning_loop --chung-cat
 
 dem:              ## ca đêm tất định: gom vết + chấm → chưng vòng học → lint toàn vault → gieo dấu chuẩn → báo cáo sáng
-	$(PY) -m llmops.ca_dem
+	$(PY) -m llmops.night_shift
 
 lan-can:          ## bảng lân cận wikilink: đếm mồ côi + cô lập hai chiều (thêm QUANH="tên file" để tra một file)
-	$(PY) -m llmops.lan_can $(if $(QUANH),--quanh "$(QUANH)",)
+	$(PY) -m llmops.wikilink_adjacency $(if $(QUANH),--quanh "$(QUANH)",)
 
 dau-chuan:        ## sổ dấu chuẩn: báo file lệch bộ chuẩn hiện hành (GIEO=1 để nhận file mới vào sổ)
-	$(PY) -m llmops.dau_chuan $(if $(GIEO),--gieo,)
+	$(PY) -m llmops.standard_ledger $(if $(GIEO),--gieo,)
 
 dem-lich:         ## cài lịch ca đêm 02:17 + chạy bù lúc đăng nhập (launchd user agent)
 	sed 's|__REPO__|$(CURDIR)|g' workflows/com.qnos.ca-dem.plist > ~/Library/LaunchAgents/com.qnos.ca-dem.plist

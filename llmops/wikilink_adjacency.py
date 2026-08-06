@@ -19,7 +19,7 @@ Miễn trừ báo oan: file nằm trong thư mục đã có mục lục Dataview
 truy vấn sống liệt kê cả thư mục) KHÔNG tính là mồ côi — mục lục máy sinh là một
 đường dẫn tới hợp lệ, chỉ là nó không viết bằng wikilink.
 
-Cửa tra trong phiên:  python3 -m llmops.lan_can --quanh "<tên file>"
+Cửa tra trong phiên:  python3 -m llmops.wikilink_adjacency --quanh "<tên file>"
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from llmops.config import EXEMPT_SEGMENTS, VAULT_QN_OS
-from llmops.diem_mu import tim_wikilink
+from llmops.blind_spots import tim_wikilink
 
 # Vùng không tính là nguồn liên kết hợp lệ: rác công cụ, thùng rác mềm, template gốc
 NGUON_LOAI_TRU = ["/.obsidian/", "/node_modules/", "/.venv/", "/.git/",

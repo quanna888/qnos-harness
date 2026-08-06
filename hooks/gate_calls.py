@@ -1,7 +1,7 @@
 """Thân kiểm dùng chung của các hook — chỉ GỌI gate có sẵn, không tự viết logic kiểm.
 
-Hook là người gọi, gate là thân kiểm (lint_van_ban của vault + gates/ea_lint của repo).
-Dùng bởi lint_on_write (khám từng file lúc ghi) và tong_kiem_ket_phien (khám lại lúc Stop).
+Hook là người gọi, gate là thân kiểm (lint_document của vault + gates/ea_lint của repo).
+Dùng bởi lint_on_write (khám từng file lúc ghi) và session_end_check (khám lại lúc Stop).
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def is_wayfinder(fp: str) -> bool:
 
 
 def lint_errors(fp: str, *, ea: bool = True) -> list[str]:
-    """Chạy lint_van_ban (+ ea_lint nếu là file EA và ea=True); trả danh sách dòng lỗi."""
+    """Chạy lint_document (+ ea_lint nếu là file EA và ea=True); trả danh sách dòng lỗi."""
     errors: list[str] = []
 
     try:

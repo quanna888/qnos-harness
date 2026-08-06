@@ -12,9 +12,9 @@ vs fact (QN OS/.claude/rules/vault-take-vs-fact.md) bằng ba máy dò tất đ�
 Ba máy dò cấp kho (ticket Hai máy dò cấp kho) làm việc trên quan hệ giữa nhiều
 file thay vì một file, nên chúng lấy dữ liệu từ hai module riêng:
 
-  4. FILE MỒ CÔI      — file (C) không có liên kết đi vào (llmops/lan_can.py).
+  4. FILE MỒ CÔI      — file (C) không có liên kết đi vào (llmops/wikilink_adjacency.py).
   5. CÔ LẬP HAI CHIỀU — file khai objective mà rỗng cả hai chiều liên kết.
-  6. LỆCH DẤU CHUẨN   — file chấm sạch dưới bộ chuẩn nay đã đổi (llmops/dau_chuan.py).
+  6. LỆCH DẤU CHUẨN   — file chấm sạch dưới bộ chuẩn nay đã đổi (llmops/standard_ledger.py).
 
 Luật cứng «cấm dòng mơ hồ»: mọi dòng điểm mù đi qua dong_diem_mu() — không có
 tên file/nguồn cụ thể là ValueError, không bao giờ ra báo cáo. Mỗi máy dò có
@@ -144,7 +144,7 @@ def quet(now: datetime | None = None) -> list[str]:
     co_lap: list[str] = []
     lech_dau: list[str] = []
     try:
-        from llmops.lan_can import dung, loc_co_lap, loc_mo_coi
+        from llmops.wikilink_adjacency import dung, loc_co_lap, loc_mo_coi
         b = dung()
         for d in loc_mo_coi(b["ung_vien"], b["di_vao"], b["thu_muc_co_muc_luc"]):
             mo_coi.append(dong_diem_mu(
@@ -155,18 +155,18 @@ def quet(now: datetime | None = None) -> list[str]:
                 "co-lap", d,
                 "khai objective nhưng không có liên kết vào lẫn ra — tự nhận có vai mà không nối vào đâu"))
     except Exception as e:
-        mo_coi.append(dong_diem_mu("mo-coi", "llmops/lan_can.py",
+        mo_coi.append(dong_diem_mu("mo-coi", "llmops/wikilink_adjacency.py",
                                    f"máy dò lân cận không chạy được: {e}"))
 
     try:
-        from llmops.dau_chuan import dau_hien_hanh, quet_lech
+        from llmops.standard_ledger import dau_hien_hanh, quet_lech
         dau = dau_hien_hanh()
         for d in quet_lech():
             lech_dau.append(dong_diem_mu(
                 "lech-dau", d,
                 f"chấm sạch dưới bộ chuẩn khác dấu hiện hành ({dau}) — cần đọc lại theo chuẩn mới"))
     except Exception as e:
-        lech_dau.append(dong_diem_mu("lech-dau", "llmops/dau_chuan.py",
+        lech_dau.append(dong_diem_mu("lech-dau", "llmops/standard_ledger.py",
                                      f"máy dò dấu chuẩn không chạy được: {e}"))
 
     ra = []

@@ -1,6 +1,6 @@
 """Bộ đề cho rules/ Đợt 4 — bài học bước 0: rule cấp project KHÔNG có frontmatter
 `paths:` sẽ không được nạp (khác cấp user), nên mọi file rules/ bắt buộc khai paths;
-manifest phải phủ đủ và đóng dấu generated_from; máy chấm luat phải bóc được
+manifest phải phủ đủ và đóng dấu generated_from; máy chấm rule_matcher phải bóc được
 khối tra-trước từ chỗ ở mới .claude/rules/."""
 
 import json
@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops import luat
+from llmops import rule_matcher
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -68,8 +68,8 @@ def test_ban_mau_hub_khong_mang_danh_tinh_that():
 def test_luat_boc_duoc_khoi_tra_truoc_tu_cho_o_moi():
     chuan = (REPO / "rules" / "vault" / "c-file-standard.md").read_text(encoding="utf-8")
     ea = (REPO / "rules" / "area" / "07-ea-artifacts.md").read_text(encoding="utf-8")
-    assert len(luat.rules_from_text(chuan)) == 3, "khối tra-trước luật chung phải ra 3 luật"
-    assert len(luat.rules_from_text(ea)) == 1, "khối tra-trước luật EA phải ra 1 luật"
+    assert len(rule_matcher.rules_from_text(chuan)) == 3, "khối tra-trước luật chung phải ra 3 luật"
+    assert len(rule_matcher.rules_from_text(ea)) == 1, "khối tra-trước luật EA phải ra 1 luật"
 
 
 def test_stamp_generated_from_giu_nguyen_frontmatter():

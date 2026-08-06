@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from hooks import hook_gate
 
-HOOK_ID = "nhac-vung-cam-doc"
+HOOK_ID = "no-read-zone-notice"
 IGNORE_SEGMENT = "/98 Ignore/"
 
 

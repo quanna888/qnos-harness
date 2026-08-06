@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops.chung_transcript import (TIN_CAY_TRANSCRIPT, bien_instinct, boc_json,
+from llmops.distill_transcript import (TIN_CAY_TRANSCRIPT, bien_instinct, boc_json,
                                      chon_phien_can_xu_ly, de_bai_chung, de_bai_loc)
 
 NOW = datetime(2026, 8, 2, 2, 30)

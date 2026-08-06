@@ -3,7 +3,7 @@
 Materialized: nguồn ở qnos-harness; lệnh này SINH bản vào vault, KHÔNG sửa trong vault.
   - hook  → merge vào QN OS/.claude/settings.json (giữ permissions + hook khác, idempotent)
   - file  → chép theo manifests/files.json; mục stamp=true được đóng dấu generated_from
-            vào frontmatter (hook chan-sua-de-file-goc chặn sửa tay bản trong vault)
+            vào frontmatter (hook block-generated-file-edit chặn sửa tay bản trong vault)
   - trạng thái cài → QN OS/.claude/qnos-harness.install-state.json (lệnh gỡ đối chiếu)
 Chỉ đụng đúng mục của harness, không động ea-reviewer / skill khác / hook khác của vault.
 

@@ -4,7 +4,7 @@ còn lỗi lint máy thì chặn kết phiên (exit 2), model phải sửa xong 
 Nguồn danh sách file = transcript của chính phiên (Claude Code đưa `transcript_path`
 qua stdin) — máy ghi, không phải model tự khai. Chống kẹt vòng lặp vô hạn: khi
 `stop_hook_active` = true (đã qua một vòng sửa ở cổng này) mà vẫn còn lỗi thì hạ
-xuống cảnh báo và cho kết phiên — hook lint-khi-ghi vẫn ép sửa ở từng lần ghi sau.
+xuống cảnh báo và cho kết phiên — hook lint-on-write vẫn ép sửa ở từng lần ghi sau.
 Đây là bản MÁY-SINH cấu hình: sửa ở qnos-harness rồi chạy `make install`, KHÔNG sửa trong vault.
 """
 
@@ -20,7 +20,7 @@ from hooks import gate_calls, hook_gate
 from llmops import checks
 from llmops.config import WRITE_TOOLS
 
-HOOK_ID = "tong-kiem-ket-phien"
+HOOK_ID = "session-end-check"
 
 
 def changed_files(transcript_path: str) -> list[str]:
@@ -59,7 +59,7 @@ def main() -> None:
     if not tp or not Path(tp).exists():
         sys.exit(0)
 
-    ea = hook_gate.enabled("ea-lint-khi-ghi")
+    ea = hook_gate.enabled("ea-lint-on-write")
     loi_theo_file: list[str] = []
     n_kiem = 0
     for fp in changed_files(tp):

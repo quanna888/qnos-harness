@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops.diem_mu import (NGUONG_SO_SONG_NGAY, la_so_song, tim_nhan_treo,
+from llmops.blind_spots import (NGUONG_SO_SONG_NGAY, la_so_song, tim_nhan_treo,
                             tim_wikilink, wikilink_gay)
 
 NOW = datetime(2026, 8, 2)
@@ -67,7 +67,7 @@ def test_wikilink_gay_chuan_hoa_duong_dan_va_duoi_md():
 # ------------------------------------- hàng rào: cấm dòng mơ hồ không tên file
 
 def test_moi_dong_diem_mu_mang_ten_nguon_cu_the():
-    from llmops.diem_mu import dong_diem_mu
+    from llmops.blind_spots import dong_diem_mu
     dong = dong_diem_mu("so-song-cu", "(C) Sổ nhu cầu.md", "43 ngày không cập nhật")
     assert "(C) Sổ nhu cầu.md" in dong and "43 ngày" in dong
     try:

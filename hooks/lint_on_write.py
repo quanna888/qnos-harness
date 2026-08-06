@@ -2,12 +2,12 @@
 
 Claude Code gọi hook này sau mỗi Write/Edit, đưa JSON qua stdin (có tool_input.file_path).
 Nếu file là (C) không thuộc thư mục miễn (Notes/Journals/Reviews/Templates/ADR/98 Ignore):
-  1. chạy lint_van_ban (chuẩn văn bản chung) — id hook: lint-khi-ghi
-  2. nếu là file EA (không phải artifact D): chạy ea_lint — id hook: ea-lint-khi-ghi
+  1. chạy lint_document (chuẩn văn bản chung) — id hook: lint-on-write
+  2. nếu là file EA (không phải artifact D): chạy ea_lint — id hook: ea-lint-on-write
 Có lỗi → in ra stderr + exit 2: Claude Code đưa lỗi về cho model xử lý ngay trong phiên
 (vòng tự sửa). Không lỗi / không thuộc diện / hook tự lỗi → exit 0 (fail open, không cản việc).
 
-Hai id hook chung một script này — tắt riêng phần EA: QNOS_DISABLED_HOOKS=ea-lint-khi-ghi.
+Hai id hook chung một script này — tắt riêng phần EA: QNOS_DISABLED_HOOKS=ea-lint-on-write.
 Thân kiểm sống ở gate_calls.py (dùng chung với hook tổng kiểm kết phiên).
 Đây là bản MÁY-SINH: sửa ở qnos-harness rồi chạy `make install` lại, KHÔNG sửa trong vault.
 """
@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from hooks import gate_calls, hook_gate
 from llmops import checks
 
-HOOK_ID = "lint-khi-ghi"
+HOOK_ID = "lint-on-write"
 
 
 def main() -> None:
@@ -35,7 +35,7 @@ def main() -> None:
     if gate_calls.is_wayfinder(fp):
         sys.exit(0)
 
-    errors = gate_calls.lint_errors(fp, ea=hook_gate.enabled("ea-lint-khi-ghi"))
+    errors = gate_calls.lint_errors(fp, ea=hook_gate.enabled("ea-lint-on-write"))
     name = Path(fp).name
     if errors:
         print(f"Hàng rào chuẩn văn bản chặn: «{name}» còn lỗi lint máy. "

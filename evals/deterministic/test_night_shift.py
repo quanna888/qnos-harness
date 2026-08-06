@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops.ca_dem import can_chay, duong_bao_cao, viet_bao_cao
+from llmops.night_shift import can_chay, duong_bao_cao, viet_bao_cao
 
 REPO = Path(__file__).resolve().parents[2]
 NOW = datetime(2026, 8, 2, 2, 17)
@@ -55,7 +55,7 @@ def test_bao_cao_la_file_may_sinh_va_du_muc():
         thong_ke={"luot_24h": 5, "luot_vi_pham": 1, "file_lint_do": 2},
     )
     assert "do_not_edit: true" in text
-    assert "generated_from: qnos-harness/llmops/ca_dem.py" in text
+    assert "generated_from: qnos-harness/llmops/night_shift.py" in text
     assert "# Ca đêm harness — 2026-08-02" in text
     assert "## Cờ đỏ cần Giám đốc" in text
     assert "vi phạm tra-trước-viết" in text
@@ -64,7 +64,7 @@ def test_bao_cao_la_file_may_sinh_va_du_muc():
 
 def test_bao_cao_co_muc_diem_mu_khi_truyen_vao():
     text = viet_bao_cao(NOW, buoc={}, co_do=[], thong_ke={},
-                        diem_mu=["[liên kết gãy] (C) x.md — trỏ [[y]] — không tồn tại"])
+                        blind_spots=["[liên kết gãy] (C) x.md — trỏ [[y]] — không tồn tại"])
     assert "[liên kết gãy] (C) x.md" in text
 
 
@@ -78,8 +78,8 @@ def test_bao_cao_khong_co_do_ghi_sach():
 
 def test_manifest_co_hook_chay_bu_va_script_ton_tai():
     data = json.loads((REPO / "manifests" / "hooks.json").read_text(encoding="utf-8"))
-    hook = next((h for h in data["hooks"] if h["id"] == "chay-bu-ca-dem"), None)
-    assert hook is not None, "manifest thiếu hook chay-bu-ca-dem"
+    hook = next((h for h in data["hooks"] if h["id"] == "night-shift-catchup"), None)
+    assert hook is not None, "manifest thiếu hook night-shift-catchup"
     assert hook["event"] == "SessionStart"
     assert (REPO / "hooks" / hook["script"]).exists()
 
@@ -87,7 +87,7 @@ def test_manifest_co_hook_chay_bu_va_script_ton_tai():
 def test_plist_ca_dem_dung_khoa_bat_buoc():
     text = (REPO / "workflows" / "com.qnos.ca-dem.plist").read_text(encoding="utf-8")
     for khoa in ("com.qnos.ca-dem", "RunAtLoad", "StartCalendarInterval",
-                 "llmops.ca_dem", "/opt/homebrew/bin/python3"):
+                 "llmops.night_shift", "/opt/homebrew/bin/python3"):
         assert khoa in text, f"plist thiếu {khoa}"
 
 
@@ -98,12 +98,12 @@ def _luot_gate(target, thieu, phien="p1", stt=1):
 
 def test_luat_vi_pham_lap_moi_thanh_co_do():
     """Vi phạm một lần chưa thành nếp; lặp từ 2 lượt mới báo cho Giám đốc."""
-    from llmops import ca_dem
+    from llmops import night_shift
 
-    mot_lan = ca_dem._luat_bi_vi_pham_lap([_luot_gate("06 Ontology/", "_registry.md")])
+    mot_lan = night_shift._luat_bi_vi_pham_lap([_luot_gate("06 Ontology/", "_registry.md")])
     assert mot_lan == []
 
-    lap = ca_dem._luat_bi_vi_pham_lap([
+    lap = night_shift._luat_bi_vi_pham_lap([
         _luot_gate("06 Ontology/", "_registry.md", stt=1),
         _luot_gate("06 Ontology/", "_registry.md", stt=2),
     ])
@@ -114,21 +114,21 @@ def test_luat_vi_pham_lap_moi_thanh_co_do():
 
 def test_co_do_gom_ca_luat_vi_pham_lap():
     """Cờ đỏ trong báo cáo phải gộp cả vi phạm luật tra-trước-viết lặp."""
-    from llmops import ca_dem
+    from llmops import night_shift
 
-    assert "_luat_bi_vi_pham_lap(" in (REPO / "llmops" / "ca_dem.py").read_text(encoding="utf-8")
-    assert callable(ca_dem._luat_bi_vi_pham_lap)
+    assert "_luat_bi_vi_pham_lap(" in (REPO / "llmops" / "night_shift.py").read_text(encoding="utf-8")
+    assert callable(night_shift._luat_bi_vi_pham_lap)
 
 
 def test_dem_theo_luot_khong_dem_theo_file_ghi():
     """Một lượt ghi ba file thiếu cùng nguồn = MỘT lần quên, không phải ba."""
-    from llmops import ca_dem
+    from llmops import night_shift
 
     ba_file_mot_luot = [{
         "phien": "p1", "stt": 1,
         "gate": [{"verdict": "vi_pham", "target": "(C) *", "thieu": ["chuan.md"]}] * 3,
     }]
-    assert ca_dem._luat_bi_vi_pham_lap(ba_file_mot_luot) == []
+    assert night_shift._luat_bi_vi_pham_lap(ba_file_mot_luot) == []
 
     hai_luot = [
         {"phien": "p1", "stt": 1,
@@ -136,5 +136,5 @@ def test_dem_theo_luot_khong_dem_theo_file_ghi():
         {"phien": "p1", "stt": 2,
          "gate": [{"verdict": "vi_pham", "target": "(C) *", "thieu": ["chuan.md"]}]},
     ]
-    ra = ca_dem._luat_bi_vi_pham_lap(hai_luot)
+    ra = night_shift._luat_bi_vi_pham_lap(hai_luot)
     assert len(ra) == 1 and "2 lượt" in ra[0]

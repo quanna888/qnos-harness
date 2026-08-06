@@ -17,18 +17,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from hooks import hook_gate
-from llmops import vong_hoc
+from llmops import learning_loop
 
-HOOK_ID = "nap-instinct"
+HOOK_ID = "load-instincts"
 
 
 def main() -> None:
     if not hook_gate.enabled(HOOK_ID):
         sys.exit(0)
-    tiem = vong_hoc.chon_tiem(vong_hoc.doc_kho())
+    tiem = learning_loop.chon_tiem(learning_loop.doc_kho())
     if not tiem:
         sys.exit(0)
-    print(f"[qnos-harness] nap-instinct: {len(tiem)} bài học từ kho vòng học "
+    print(f"[qnos-harness] load-instincts: {len(tiem)} bài học từ kho vòng học "
           "(các phiên trước đúc lại — áp vào phiên này):")
     for i in tiem:
         print(f"- {i['noi_dung']} (nguồn: {i['nguon']} · tin cậy {i['tin_cay']:.2f})")

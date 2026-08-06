@@ -1,7 +1,7 @@
 """Hook PreToolUse (Write|Edit) — hàng rào vùng ghi của agent: agent có hợp đồng
 trong `agents/` chỉ được ghi vào vùng đã khai `writes_to:` trong frontmatter.
 
-Cơ sở nhận diện (probe hooktest, ghi ở evals/deterministic/test_hang_rao_vung_ghi.py):
+Cơ sở nhận diện (probe hooktest, ghi ở evals/deterministic/test_agent_write_zone_guard.py):
 payload PreToolUse của lần ghi TỪ SUBAGENT mang trường `agent_type`; lần ghi của
 phiên chính không mang trường này. Phạm vi chặn theo ticket Nhịp bảo trì đêm:
 
@@ -13,7 +13,7 @@ phiên chính không mang trường này. Phạm vi chặn theo ticket Nhịp b�
 
 Chặn = exit 2: tool không chạy, lý do trả về agent để nó dừng đúng chỗ. Ngoại lệ
 hợp lệ: Giám đốc chỉ định trực tiếp trong chat → chạy lại với
-QNOS_DISABLED_HOOKS=hang-rao-vung-ghi, hoặc nới writes_to qua make release.
+QNOS_DISABLED_HOOKS=agent-write-zone-guard, hoặc nới writes_to qua make release.
 Đây là bản MÁY-SINH cấu hình: sửa ở qnos-harness rồi `make install`, KHÔNG sửa trong vault.
 """
 
@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from hooks import hook_gate
 from llmops.config import VAULT_ROOT
 
-HOOK_ID = "hang-rao-vung-ghi"
+HOOK_ID = "agent-write-zone-guard"
 REPO_ROOT = Path(__file__).resolve().parents[1]
 AI_BRAIN_ROOT = VAULT_ROOT
 THU_MUC_TAM = ("/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/")
@@ -106,7 +106,7 @@ def main() -> None:
         print(f"Hàng rào vùng ghi chặn: «{name}» — {ly_do}. "
               "Dừng và báo lại phiên chính. Ngoại lệ hợp lệ duy nhất: Giám đốc "
               "chỉ định trực tiếp trong chat → chạy lại với "
-              "QNOS_DISABLED_HOOKS=hang-rao-vung-ghi, hoặc nới writes_to trong "
+              "QNOS_DISABLED_HOOKS=agent-write-zone-guard, hoặc nới writes_to trong "
               "hợp đồng agent ở repo qnos-harness rồi make release.",
               file=sys.stderr)
         sys.exit(2)

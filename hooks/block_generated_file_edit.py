@@ -4,7 +4,7 @@ và file máy-sinh (frontmatter `do_not_edit: true` / `generated_from:`).
 Ba ranh giới phạm vi (chốt ở ticket thiết kế trong vault, chép lại ở hooks/README.md):
   1. Chỉ bắt tool Write/Edit của model (sửa tay) — script sinh chạy qua Bash không thuộc phạm vi.
   2. `99 Templates/` chỉ chặn sửa đè file ĐANG TỒN TẠI; tạo template mới vẫn ghi được.
-  3. `98 Ignore/` không nằm ở đây — thùng rác mềm chỉ bảo vệ chiều đọc (hook nhac_vung_cam_doc).
+  3. `98 Ignore/` không nằm ở đây — thùng rác mềm chỉ bảo vệ chiều đọc (hook no_read_zone_notice).
 
 Chặn = exit 2: tool không chạy, lý do trả về model để nó đổi hướng ngay trong phiên.
 Đây là bản MÁY-SINH cấu hình: sửa ở qnos-harness rồi chạy `make install`, KHÔNG sửa trong vault.
@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from hooks import hook_gate
 
-HOOK_ID = "chan-sua-de-file-goc"
+HOOK_ID = "block-generated-file-edit"
 TEMPLATE_SEGMENT = "/99 Templates/"
 
 
@@ -55,7 +55,7 @@ def main() -> None:
         print(f"Hàng rào vùng cấm chặn: «{name}» là template gốc trong 99 Templates/ — "
               "cấm sửa đè (sửa gốc là phá template, mọi lần dùng sau đều sai). "
               "Cần bản dùng thì duplicate ra thư mục đích; thật sự cần sửa gốc thì xin phép "
-              "Giám đốc rồi chạy phiên với QNOS_DISABLED_HOOKS=chan-sua-de-file-goc.",
+              "Giám đốc rồi chạy phiên với QNOS_DISABLED_HOOKS=block-generated-file-edit.",
               file=sys.stderr)
         sys.exit(2)
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lint máy cho chuẩn văn bản vault QN OS — kiểm lớp CƠ HỌC của file (C).
 
-Dùng:  python3 lint_van_ban.py <file.md> [<file2.md> ...]
+Dùng:  python3 lint_document.py <file.md> [<file2.md> ...]
 Exit 0 = sạch lỗi máy; exit 1 = có lỗi. Đây là "Lượt 0" của quy trình soát
 (xem "QN OS/(C) Chuẩn văn bản.md" mục 6) — chạy TRƯỚC lượt cấu trúc và lượt đọc lạnh.
 """

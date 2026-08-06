@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops.lan_can import (_la_ung_vien, chi_muc_ten, co_objective, dao_chieu,
+from llmops.wikilink_adjacency import (_la_ung_vien, chi_muc_ten, co_objective, dao_chieu,
                             giai_dich, loc_mo_coi, loc_co_lap,
                             tim_dataview_folder)
 

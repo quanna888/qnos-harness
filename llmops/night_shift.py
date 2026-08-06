@@ -2,14 +2,14 @@
 
 Chuỗi năm bước tất định, không tốn token (QNOS_RECAP=0 — recap chỉ dùng cache):
   1. gom vết + chấm      python -m llmops.collector --days 7
-  2. chưng vòng học      python -m llmops.vong_hoc --chung-cat  (hai kênh sẵn có)
-  3. lint toàn vault     gates/lint_van_ban.lint trên mọi file (C) ngoài vùng miễn
-  4. gieo sổ dấu chuẩn   python -m llmops.dau_chuan --gieo  (chỉ nhận file mới)
+  2. chưng vòng học      python -m llmops.learning_loop --chung-cat  (hai kênh sẵn có)
+  3. lint toàn vault     gates/lint_document.lint trên mọi file (C) ngoài vùng miễn
+  4. gieo sổ dấu chuẩn   python -m llmops.standard_ledger --gieo  (chỉ nhận file mới)
   5. báo cáo sáng        file máy-sinh vào 01 Journals + marker, kèm mục điểm mù
 
-Pha gọi model (llmops.chung_transcript) chạy giữa bước 2 và 3, tắt bằng
-QNOS_DEM_LLM=0. Mục điểm mù của bước 5 do llmops/diem_mu.py sinh — sáu máy dò,
-trong đó ba máy cấp kho đọc llmops/lan_can.py và llmops/dau_chuan.py.
+Pha gọi model (llmops.distill_transcript) chạy giữa bước 2 và 3, tắt bằng
+QNOS_DEM_LLM=0. Mục điểm mù của bước 5 do llmops/blind_spots.py sinh — sáu máy dò,
+trong đó ba máy cấp kho đọc llmops/wikilink_adjacency.py và llmops/standard_ledger.py.
 
 Idempotent + chạy bù: marker traces/ca-dem-marker.json ghi NGAY khi bắt đầu
 (trước việc nặng — chống hai tiến trình chạy trùng); cùng ngày chạy lại → thoát
@@ -17,8 +17,8 @@ sớm trừ --force; máy tắt lúc giờ lịch → launchd RunAtLoad chạy l
 hook SessionStart chạy bù khi mở phiên Claude — marker cũ hơn hôm nay nên ca
 được bù, báo cáo ghi đè theo ngày nên không sinh bản trùng.
 
-Chạy:  python3 -m llmops.ca_dem            # ca đêm (bỏ qua nếu hôm nay đã chạy)
-       python3 -m llmops.ca_dem --force    # ép chạy lại trong cùng ngày
+Chạy:  python3 -m llmops.night_shift            # ca đêm (bỏ qua nếu hôm nay đã chạy)
+       python3 -m llmops.night_shift --force    # ép chạy lại trong cùng ngày
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from gates.lint_van_ban import lint
+from gates.lint_document import lint
 from llmops.config import EXEMPT_SEGMENTS, REPO_ROOT, TRACE_FILE, TRACES_DIR, VAULT_QN_OS
 
 MARKER_FILE = TRACES_DIR / "ca-dem-marker.json"
@@ -57,8 +57,8 @@ def duong_bao_cao(now: datetime) -> Path:
 
 
 def viet_bao_cao(now: datetime, buoc: dict[str, str], co_do: list[str],
-                 thong_ke: dict, diem_mu: list[str] | None = None) -> str:
-    """Thân báo cáo sáng — file máy-sinh, hook chan-sua-de-file-goc bảo vệ."""
+                 thong_ke: dict, blind_spots: list[str] | None = None) -> str:
+    """Thân báo cáo sáng — file máy-sinh, hook block-generated-file-edit bảo vệ."""
     dong_buoc = "\n".join(f"| {ten} | {kq} |" for ten, kq in buoc.items())
     if co_do:
         dong_co = "\n".join(f"- {c}" for c in co_do[:TRAN_CO_DO])
@@ -66,18 +66,18 @@ def viet_bao_cao(now: datetime, buoc: dict[str, str], co_do: list[str],
             dong_co += f"\n- … còn {len(co_do) - TRAN_CO_DO} mục — xem log ca đêm trong traces/ của repo qnos-harness"
     else:
         dong_co = "SẠCH — không có cờ đỏ nào trong cửa sổ quét."
-    dong_mu = ("\n".join(f"- {d}" for d in diem_mu) if diem_mu
+    dong_mu = ("\n".join(f"- {d}" for d in blind_spots) if blind_spots
                else "SẠCH — sáu máy dò không thấy điểm mù nào.")
     tk = " · ".join(f"{k}={v}" for k, v in thong_ke.items()) or "không có"
     return f"""---
 do_not_edit: true
-generated_from: qnos-harness/llmops/ca_dem.py
+generated_from: qnos-harness/llmops/night_shift.py
 objective: "Báo cáo ca đêm harness {now:%Y-%m-%d} — máy sinh: việc đã làm, cờ đỏ cần Giám đốc"
 ---
 
 # Ca đêm harness — {now:%Y-%m-%d}
 
-Ca chạy lúc {now:%H:%M}. Muốn đổi nội dung báo cáo: sửa `qnos-harness/llmops/ca_dem.py`, không sửa tay file này.
+Ca chạy lúc {now:%H:%M}. Muốn đổi nội dung báo cáo: sửa `qnos-harness/llmops/night_shift.py`, không sửa tay file này.
 
 ## Việc đã làm
 
@@ -203,9 +203,9 @@ def main() -> None:
 
     buoc: dict[str, str] = {}
     buoc["gom vết + chấm (collector, không token)"] = _chay_module(["llmops.collector", "--days", "7"])
-    buoc["chưng vòng học (hai kênh sẵn có)"] = _chay_module(["llmops.vong_hoc", "--chung-cat"])
+    buoc["chưng vòng học (hai kênh sẵn có)"] = _chay_module(["llmops.learning_loop", "--chung-cat"])
     if os.environ.get("QNOS_DEM_LLM", "1") != "0":
-        buoc["chưng transcript (model rẻ, có trần)"] = _chay_module(["llmops.chung_transcript"])
+        buoc["chưng transcript (model rẻ, có trần)"] = _chay_module(["llmops.distill_transcript"])
     else:
         buoc["chưng transcript (model rẻ, có trần)"] = "tắt bằng QNOS_DEM_LLM=0"
     kq_lint, loi_lint = _lint_toan_vault()
@@ -213,23 +213,23 @@ def main() -> None:
     # Gieo sổ dấu chuẩn TRƯỚC khi dò điểm mù: file (C) mới viết trong ngày nhận dấu
     # hiện hành, nên không bị báo lệch oan. Gieo không ghi đè dấu cũ nên chạy hằng
     # đêm không xóa tín hiệu lệch của file đang chờ đọc lại.
-    buoc["gieo sổ dấu chuẩn (chỉ nhận file mới)"] = _chay_module(["llmops.dau_chuan", "--gieo"])
+    buoc["gieo sổ dấu chuẩn (chỉ nhận file mới)"] = _chay_module(["llmops.standard_ledger", "--gieo"])
 
-    from llmops.diem_mu import quet as quet_diem_mu
+    from llmops.blind_spots import quet as quet_diem_mu
     try:
-        diem_mu = quet_diem_mu(now)
-        buoc["dò điểm mù (sáu máy dò tất định)"] = f"{len(diem_mu)} dòng"
+        blind_spots = quet_diem_mu(now)
+        buoc["dò điểm mù (sáu máy dò tất định)"] = f"{len(blind_spots)} dòng"
     except Exception as e:  # máy dò hỏng không được làm sập cả ca
-        diem_mu = []
+        blind_spots = []
         buoc["dò điểm mù (sáu máy dò tất định)"] = f"lỗi: {e}"
 
     co_do = _co_do_tu_trace(now) + loi_lint
     thong_ke = {"file_lint_do": len(loi_lint), "co_do_luot_24h": len(co_do) - len(loi_lint),
-                "diem_mu": len(diem_mu)}
+                "blind_spots": len(blind_spots)}
 
     bao_cao = duong_bao_cao(now)
     bao_cao.parent.mkdir(parents=True, exist_ok=True)
-    bao_cao.write_text(viet_bao_cao(now, buoc, co_do, thong_ke, diem_mu), encoding="utf-8")
+    bao_cao.write_text(viet_bao_cao(now, buoc, co_do, thong_ke, blind_spots), encoding="utf-8")
 
     MARKER_FILE.write_text(json.dumps(
         {"ngay": now.strftime("%Y-%m-%d"), "luc": now.isoformat(timespec="seconds"),

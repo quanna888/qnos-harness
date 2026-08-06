@@ -7,7 +7,7 @@ agent_nghien_cuu: researcher
 nap_bat_buoc:
   - GOALS.md
   - "02 Chess Moves (Long-Term Planning)/(C) 00 — Chess Moves Index.md"
-gates: [lint_van_ban]
+gates: [lint_document]
 ---
 
 # Viết tham luận — nghiên cứu → chốt khung → viết → soát

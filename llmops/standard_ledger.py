@@ -7,7 +7,7 @@ nên sửa chuẩn là hành động mù — không ai biết bao nhiêu file r�
 đọc lại.
 
 DẤU CHUẨN = chuỗi băm ngắn của hai file quyết định kết quả chấm: bản toàn văn
-chuẩn (rules/full-text/document-standard.md) ghép với máy lint (gates/lint_van_ban.py).
+chuẩn (rules/full-text/document-standard.md) ghép với máy lint (gates/lint_document.py).
 Hai file đó đổi thì kết quả chấm đổi, nên chúng là nguồn duy nhất của dấu.
 
 SỔ để NGOÀI vault (traces/dau-chuan.jsonl) chứ không đóng dấu vào frontmatter:
@@ -19,8 +19,8 @@ Máy chỉ SINH DANH SÁCH cho người đọc lại; cấm tự viết lại fi
 chỗ cơ chế này lệch khỏi nguồn mượn (gbrain tái sinh tự động an toàn vì artifact
 phái sinh của họ là vector, còn ở đây artifact là văn bản Giám đốc đọc).
 
-  python3 -m llmops.dau_chuan --gieo   # lint toàn bộ file (C), ghi dấu file sạch
-  python3 -m llmops.dau_chuan          # báo số file lệch dấu
+  python3 -m llmops.standard_ledger --gieo   # lint toàn bộ file (C), ghi dấu file sạch
+  python3 -m llmops.standard_ledger          # báo số file lệch dấu
 """
 
 from __future__ import annotations
@@ -126,7 +126,7 @@ def gieo(now: datetime | None = None) -> dict[str, int]:
     sáng, không đếm hai lần. File máy sinh (linter trả None) cũng không vào sổ.
     """
     sys.path.insert(0, str(REPO_ROOT / "gates"))
-    from lint_van_ban import lint
+    from lint_document import lint
 
     now = now or datetime.now()
     luc = now.isoformat(timespec="seconds")

@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from gates import lint_van_ban as L
+from gates import lint_document as L
 
 MA_HE = {"CHN-01": "Mini App Open Platform", "CHN-02": "Core nền tảng super app",
          "MSG-01": "SMS Banking", "PAY-02": "Core Payment"}

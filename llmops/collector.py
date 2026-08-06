@@ -23,7 +23,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from llmops import checks, hop_dong, luat
+from llmops import checks, contract, rule_matcher
 from llmops.config import (
     DEFAULT_DAYS,
     SKIP_CMDS,
@@ -208,7 +208,7 @@ class _Quet:
                               or exit_code not in (0, "0", None),
             })
             out = a.get("stdout") or ""
-            if "[qnos-harness] nap-instinct" in out:
+            if "[qnos-harness] load-instincts" in out:
                 # Instinct từ kho vòng học được tiêm vào ngữ cảnh đầu phiên —
                 # ghi vào ô Semantic để dashboard hiện nguồn gốc bài học
                 self.o["sem"].append({"ts": ts, "n": "instinct tiêm vào từ kho vòng học",
@@ -228,7 +228,7 @@ class _Quet:
         m = row.get("message") or {}
         c = m.get("content")
         if row.get("type") == "user" and isinstance(c, str) and c.strip().startswith("<"):
-            if luat.MARK_START in c:
+            if rule_matcher.MARK_START in c:
                 self.luat_texts.append(c)
             if "Recalled memories" in c or "MEMORY.md" in c:
                 self.o["sem"].append({"ts": ts, "n": "bộ nhớ nạp vào", "c": _t(c, 700)})
@@ -374,7 +374,7 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
             subs.append(sub_rec)
 
         luat_texts.extend(q.luat_texts)
-        rules_ctx = luat.rules_from_text("\n".join(luat_texts))
+        rules_ctx = rule_matcher.rules_from_text("\n".join(luat_texts))
 
         # Ngữ cảnh bị nén ở lượt này → thứ đã đọc trước đó không còn trong đầu
         # model nữa, phải đọc lại mới tính là đã tra.
@@ -393,11 +393,11 @@ def boc_phien(path: Path, lint_cache: dict) -> list[dict]:
             "ghi_abs": sorted({fp for fp, _ in q.writes}),
             "n_luat_ctx": len(rules_ctx), "subs": subs,
         })
-        rec["gate"] = luat.cham_gate(pairs, q.skills,
-                                     rules_ctx, luat.rules_hien_hanh())
+        rec["gate"] = rule_matcher.cham_gate(pairs, q.skills,
+                                     rules_ctx, rule_matcher.rules_hien_hanh())
         checks.annotate_luot(rec, q.events, pairs, rules_ctx, lint_cache)
-        rec["hop_dong"] = hop_dong.cham(rec)
-        rec["hop_dong_tt"] = hop_dong.tom_tat(rec["hop_dong"])
+        rec["contract"] = contract.cham(rec)
+        rec["hop_dong_tt"] = contract.tom_tat(rec["contract"])
         records.append(rec)
         tra_phien.extend(q.reads)
     return records

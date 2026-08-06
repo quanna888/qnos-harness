@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops import giam_khao, hop_dong
+from llmops import cold_read_judge, contract
 
 WL = {"ea-writer": {"Read", "Edit"}}
 
@@ -19,19 +19,19 @@ def _rec(**over):
             "o": {"agent": [{"n": "trả lời", "c": "đã sửa xong"}]},
             "vi_pham": [], "gate": [], "hooks": {"nhom": []}, "subs": []}
     base.update(over)
-    base["hop_dong"] = hop_dong.cham(base, wl=WL)
-    base["hop_dong_tt"] = hop_dong.tom_tat(base["hop_dong"])
+    base["contract"] = contract.cham(base, wl=WL)
+    base["hop_dong_tt"] = contract.tom_tat(base["contract"])
     return base
 
 
 def test_can_cham_chi_luot_ghi_file():
-    assert giam_khao.can_cham(_rec())
-    assert not giam_khao.can_cham(_rec(ghi=[]))
+    assert cold_read_judge.can_cham(_rec())
+    assert not cold_read_judge.can_cham(_rec(ghi=[]))
 
 
 def test_de_bai_du_thanh_phan_va_kem_hop_dong():
     rec = _rec(subs=[{"loai": "ea-writer", "mo_ta": "sửa D"}])
-    de = giam_khao.de_bai(rec, hop_dong_text="HỢP ĐỒNG 7 MỤC CỦA EA-WRITER")
+    de = cold_read_judge.de_bai(rec, hop_dong_text="HỢP ĐỒNG 7 MỤC CỦA EA-WRITER")
     for phai_co in ("sửa artifact D", "(C) D.md", "ea-writer", "HỢP ĐỒNG 7 MỤC",
                     "vai_tro", "thieu_du_lieu", "khong_ap_dung"):
         assert phai_co in de
@@ -40,33 +40,33 @@ def test_de_bai_du_thanh_phan_va_kem_hop_dong():
 def test_parse_verdict_chap_nhan_json_lan_chu():
     out = 'Đây là điểm:\n{"vai_tro": {"verdict": "dat", "ly_do": "đúng vai"},' \
           ' "thieu_du_lieu": {"verdict": "khong_ap_dung", "ly_do": "không phát sinh"}}'
-    diem = giam_khao.parse_verdict(out)
+    diem = cold_read_judge.parse_verdict(out)
     assert diem["vai_tro"]["verdict"] == "dat"
     assert diem["thieu_du_lieu"]["verdict"] == "khong_ap_dung"
 
 
 def test_parse_verdict_loai_khuon_sai():
-    assert giam_khao.parse_verdict("không phải json") is None
-    assert giam_khao.parse_verdict('{"vai_tro": {"verdict": "tuyet_voi"}}') is None
-    assert giam_khao.parse_verdict('{"vai_tro": {"verdict": "dat", "ly_do": "x"}}') is None
+    assert cold_read_judge.parse_verdict("không phải json") is None
+    assert cold_read_judge.parse_verdict('{"vai_tro": {"verdict": "tuyet_voi"}}') is None
+    assert cold_read_judge.parse_verdict('{"vai_tro": {"verdict": "dat", "ly_do": "x"}}') is None
 
 
 def test_merge_thay_2_muc_va_tinh_lai_tom_tat():
     rec = _rec()
     assert rec["hop_dong_tt"]["n_giam_khao"] == 2
-    giam_khao.merge(rec, {"vai_tro": {"verdict": "dat", "ly_do": "đúng vai"},
+    cold_read_judge.merge(rec, {"vai_tro": {"verdict": "dat", "ly_do": "đúng vai"},
                           "thieu_du_lieu": {"verdict": "vi_pham", "ly_do": "đoán bừa"}},
                     "claude-haiku")
-    muc = {m["muc"]: m for m in rec["hop_dong"]}
+    muc = {m["muc"]: m for m in rec["contract"]}
     assert muc["vai trò của agent"]["verdict"] == "dat"
     assert "giám khảo: đoán bừa" in muc["xử lý khi thiếu dữ liệu"]["chi_tiet"]
     assert rec["hop_dong_tt"]["n_giam_khao"] == 0
-    assert rec["giam_khao"]["model"] == "haiku"
+    assert rec["cold_read_judge"]["model"] == "haiku"
 
 
 def test_nap_dung_cache_va_ton_trong_tran(tmp_path, monkeypatch):
-    monkeypatch.setattr(giam_khao, "GIAM_KHAO_FILE", tmp_path / "gk.json")
-    monkeypatch.setattr(giam_khao, "TRACES_DIR", tmp_path)
+    monkeypatch.setattr(cold_read_judge, "GIAM_KHAO_FILE", tmp_path / "gk.json")
+    monkeypatch.setattr(cold_read_judge, "TRACES_DIR", tmp_path)
     monkeypatch.setenv("QNOS_GIAM_KHAO", "1")
     monkeypatch.setenv("QNOS_GIAM_KHAO_MAX", "1")
     goi_dem = []
@@ -79,18 +79,18 @@ def test_nap_dung_cache_va_ton_trong_tran(tmp_path, monkeypatch):
     r1 = _rec(stt=1, ts="2026-01-01T00:00:00Z")
     r2 = _rec(stt=2, ts="2026-01-02T00:00:00Z")
     sessions = [{"luot": [r1, r2]}]
-    giam_khao.nap_giam_khao(sessions, goi=goi)
+    cold_read_judge.nap_giam_khao(sessions, goi=goi)
     assert len(goi_dem) == 1                       # trần 1 → chỉ chấm lượt mới nhất
-    assert "giam_khao" in r2 and "giam_khao" not in r1
+    assert "cold_read_judge" in r2 and "cold_read_judge" not in r1
 
-    giam_khao.nap_giam_khao([{"luot": [_rec(stt=2, ts="2026-01-02T00:00:00Z")]}], goi=goi)
+    cold_read_judge.nap_giam_khao([{"luot": [_rec(stt=2, ts="2026-01-02T00:00:00Z")]}], goi=goi)
     assert len(goi_dem) == 1                       # lượt đã chấm → dùng cache, không gọi lại
 
 
 def test_nap_tat_sinh_moi_chi_dung_cache(tmp_path, monkeypatch):
-    monkeypatch.setattr(giam_khao, "GIAM_KHAO_FILE", tmp_path / "gk.json")
-    monkeypatch.setattr(giam_khao, "TRACES_DIR", tmp_path)
+    monkeypatch.setattr(cold_read_judge, "GIAM_KHAO_FILE", tmp_path / "gk.json")
+    monkeypatch.setattr(cold_read_judge, "TRACES_DIR", tmp_path)
     monkeypatch.setenv("QNOS_GIAM_KHAO", "0")
     goi_dem = []
-    giam_khao.nap_giam_khao([{"luot": [_rec()]}], goi=lambda p: goi_dem.append(p))
+    cold_read_judge.nap_giam_khao([{"luot": [_rec()]}], goi=lambda p: goi_dem.append(p))
     assert not goi_dem

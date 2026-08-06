@@ -6,7 +6,7 @@ agent_thi_cong: report-writer
 nap_bat_buoc:
   - "CLAUDE.md của project sở hữu báo cáo"
   - "QN OS/99 Templates/(C) Template — Báo cáo.md"
-gates: [lint_van_ban]
+gates: [lint_document]
 ---
 
 # Viết báo cáo — nguồn → kéo → viết → soát

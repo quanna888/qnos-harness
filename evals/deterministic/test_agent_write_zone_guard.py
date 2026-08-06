@@ -1,4 +1,4 @@
-"""Bộ đề cho hook hang-rao-vung-ghi — hàng rào vùng ghi của agent (hạng mục 1
+"""Bộ đề cho hook agent-write-zone-guard — hàng rào vùng ghi của agent (hạng mục 1
 ticket Nhịp bảo trì đêm): agent có hợp đồng chỉ được Write/Edit trong vùng đã
 khai `writes_to:`; phiên chính và agent ngoài danh sách hợp đồng không bị chặn;
 thư mục tạm luôn ghi được. Bằng chứng nền: payload PreToolUse của lần ghi từ
@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from hooks.hang_rao_vung_ghi import boc_writes_to, phan_quyet
+from hooks.agent_write_zone_guard import boc_writes_to, phan_quyet
 from llmops.config import VAULT_ROOT
 
 REPO = Path(__file__).resolve().parents[2]
@@ -51,7 +51,7 @@ def test_agent_ngoai_danh_sach_hop_dong_cho_qua():
     assert verdict == "qua"
 
 
-def test_hop_dong_chua_khai_writes_to_cho_qua():
+def test_contract_chua_khai_writes_to_cho_qua():
     verdict, _ = phan_quyet("chua-khai", f"{GOC}/QN OS/GOALS.md", KHAI)
     assert verdict == "qua"
 

@@ -16,8 +16,8 @@ Cửa ra giữ nguyên luật vòng học: instinct chỉ được tiêm khi tin
 xác nhận vào sổ tay (kênh tay 0.9) hoặc cụm ≥ 3 bằng chứng ở lệnh --de-xuat
 của vòng học. Mọi vật hóa qua release gate.
 
-Chạy:  python3 -m llmops.chung_transcript             # trong ca đêm (ca_dem gọi)
-       python3 -m llmops.chung_transcript --tran 2    # đổi trần phiên chưng
+Chạy:  python3 -m llmops.distill_transcript             # trong ca đêm (night_shift gọi)
+       python3 -m llmops.distill_transcript --tran 2    # đổi trần phiên chưng
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from llmops.config import TRACE_FILE, TRACES_DIR
-from llmops.vong_hoc import _id, doc_kho, ghi_kho, nhap_kho
+from llmops.learning_loop import _id, doc_kho, ghi_kho, nhap_kho
 
 CACHE_FILE = TRACES_DIR / "chung-transcript-cache.json"
 MODEL = "claude-haiku-4-5-20251001"

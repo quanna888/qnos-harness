@@ -1,9 +1,9 @@
 """Bộ chấm — phép kiểm máy chạy trên sự kiện thật của MỘT LƯỢT.
 
   1. bảo mật        — lượt có chạm `98 Ignore/` hay `credentials.json` không
-  2. format         — file (C) lượt đã sửa có sạch lint máy không (lint_van_ban)
+  2. format         — file (C) lượt đã sửa có sạch lint máy không (lint_document)
   3. tra trước viết — chấm theo LUẬT ĐÃ NẠP vào lượt (khối tra-truoc-viet trong
-                      CLAUDE.md, bóc từ vết qua llmops/luat) — phân biệt
+                      CLAUDE.md, bóc từ vết qua llmops/rule_matcher) — phân biệt
                       "vi phạm" với "luật chưa được nạp"
   4. mã EA          — mã hệ / bộ giải pháp trong file EA phải có thật trong artifact D
 
@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from gates import ea_lint
-from llmops import luat
+from llmops import rule_matcher
 from llmops.config import (
     EA_D_PATH,
     EA_DIR_SEGMENT,
@@ -91,15 +91,15 @@ def check_tra_truoc_viet(writes: list[tuple[str, str]], skills: list[str],
                          rules_sot: list[dict] | None = None) -> list[dict]:
     """Chấm cổng tra-trước-viết của một lượt theo luật ĐÃ NẠP vào lượt đó.
 
-    writes = [(file ghi, chuỗi đã-tra tính đến trước lần ghi)] — xem luat.cham_gate;
+    writes = [(file ghi, chuỗi đã-tra tính đến trước lần ghi)] — xem rule_matcher.cham_gate;
     rules_ctx = luật bóc từ ngữ cảnh của lượt (collector tích lũy);
     rules_sot = luật hiện hành trong vault (mặc định tự đọc) — chỉ dùng để
     phát hiện ca "luật chưa được nạp" (lỗi vùng System prompt).
     """
     if rules_sot is None:
-        rules_sot = luat.rules_hien_hanh()
+        rules_sot = rule_matcher.rules_hien_hanh()
     violations = []
-    for g in luat.cham_gate(writes, skills, rules_ctx, rules_sot):
+    for g in rule_matcher.cham_gate(writes, skills, rules_ctx, rules_sot):
         if g["verdict"] == "vi_pham":
             violations.append({
                 "loai": "tra trước khi viết",
@@ -116,7 +116,7 @@ def check_tra_truoc_viet(writes: list[tuple[str, str]], skills: list[str],
 
 
 def run_lint(file_path: str, cache: dict[str, dict]) -> dict | None:
-    """Chạy lint_van_ban trên file còn tồn tại; cache theo đường dẫn."""
+    """Chạy lint_document trên file còn tồn tại; cache theo đường dẫn."""
     if file_path in cache:
         return cache[file_path]
     if not Path(file_path).exists():

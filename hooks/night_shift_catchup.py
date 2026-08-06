@@ -18,10 +18,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from hooks import hook_gate
-from llmops.ca_dem import MARKER_FILE, can_chay
+from llmops.night_shift import MARKER_FILE, can_chay
 from llmops.config import REPO_ROOT, TRACES_DIR
 
-HOOK_ID = "chay-bu-ca-dem"
+HOOK_ID = "night-shift-catchup"
 LOG_FILE = TRACES_DIR / "ca-dem.log"
 
 
@@ -41,7 +41,7 @@ def main() -> None:
 
     TRACES_DIR.mkdir(exist_ok=True)
     with open(LOG_FILE, "a", encoding="utf-8") as log:
-        subprocess.Popen([sys.executable, "-m", "llmops.ca_dem"],
+        subprocess.Popen([sys.executable, "-m", "llmops.night_shift"],
                          cwd=REPO_ROOT, stdout=log, stderr=subprocess.STDOUT,
                          start_new_session=True)
     print(f"[qnos-harness] {HOOK_ID}: ca đêm chưa chạy hôm nay — đã kích chạy bù "

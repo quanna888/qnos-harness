@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops import hop_dong
+from llmops import contract
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -41,7 +41,7 @@ def test_moi_agent_du_hop_dong_7_muc_va_frontmatter():
 
 
 def test_whitelists_nhan_du_doi_tho():
-    wl = hop_dong.whitelists()
+    wl = contract.whitelists()
     assert "Edit" in wl["strategy-talk-writer"] and "Bash" in wl["report-writer"]
     assert "Write" not in wl["researcher"] and "Edit" not in wl["researcher"]
 

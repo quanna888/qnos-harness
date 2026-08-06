@@ -1,6 +1,6 @@
 ---
 name: review-document
-description: Review file (C) theo chuẩn văn bản vault QN OS — lớp 0 lint máy (lint_van_ban.py) + lớp 2 đọc lạnh 4 trục bằng agent tách ngữ cảnh. Use khi user nói "review văn bản", "soát file theo chuẩn", "đọc lạnh", hoặc khi vừa viết/sửa xong một file (C) cần nghiệm thu trước khi báo hoàn thành.
+description: Review file (C) theo chuẩn văn bản vault QN OS — lớp 0 lint máy (lint_document.py) + lớp 2 đọc lạnh 4 trục bằng agent tách ngữ cảnh. Use khi user nói "review văn bản", "soát file theo chuẩn", "đọc lạnh", hoặc khi vừa viết/sửa xong một file (C) cần nghiệm thu trước khi báo hoàn thành.
 adapted_for: QN OS
 version: 1.0.0
 ---
@@ -14,7 +14,7 @@ Soát một hay nhiều file `(C)` theo mục 6 "Tiêu chí một file đạt ch
 **Bước 2 — Lớp 0: lint máy.** Chạy một lệnh cho cả loạt:
 
 ```bash
-python3 "$HOME/Projects/qnos-harness/gates/lint_van_ban.py" "<file 1>" "<file 2>" ...
+python3 "$HOME/Projects/qnos-harness/gates/lint_document.py" "<file 1>" "<file 2>" ...
 ```
 
 File còn lỗi máy → đưa lỗi vào báo cáo và LOẠI khỏi lượt đọc lạnh (chuẩn quy định lỗi máy phải về 0 trước khi sang lớp sau — đừng đốt lượt đọc lạnh vào file chưa sạch cơ học).
@@ -29,7 +29,7 @@ File còn lỗi máy → đưa lỗi vào báo cáo và LOẠI khỏi lượt đ
 
 **Bước 5 — Luật dừng: tối đa HAI vòng đọc lạnh** (ngưỡng đạt chuẩn ở mục 6 file chuẩn). Vòng 1 = soát chính. Nếu user yêu cầu sửa findings: sửa xong chạy lint rồi spawn agent MỚI làm vòng 2 xác minh. Ở vòng 2 chỉ lỗi NẶNG (người đọc hiểu sai nội dung chính · fact sai · khuôn/legend vỡ so với dữ liệu) mới sửa tiếp — sửa xong chạy lint là DỪNG, không mở vòng 3; lỗi nhẹ (thuật ngữ phụ chưa bung, câu chữ chưa mượt, format lệch không gây hiểu sai) ghi vào báo cáo làm phụ lục "ghi nhận, chưa sửa". CẤM lặp đến "không còn finding" — mỗi người đọc mới luôn tìm thêm lỗi tinh hơn, vòng lặp đó không hội tụ.
 
-**Bước 6 — Lỗi loại mới thì nắn cơ chế, không nới checklist.** Finding thuộc loại chưa từng gặp → gán nó về đúng trục (1–4); nếu máy kiểm được → ĐỀ XUẤT thêm phép kiểm vào `lint_van_ban.py` trong báo cáo (chờ user gật mới sửa linter). CẤM thêm ca lỗi vào prompt/checklist — chuẩn mục 6 đã cấm soát bằng danh sách ca.
+**Bước 6 — Lỗi loại mới thì nắn cơ chế, không nới checklist.** Finding thuộc loại chưa từng gặp → gán nó về đúng trục (1–4); nếu máy kiểm được → ĐỀ XUẤT thêm phép kiểm vào `lint_document.py` trong báo cáo (chờ user gật mới sửa linter). CẤM thêm ca lỗi vào prompt/checklist — chuẩn mục 6 đã cấm soát bằng danh sách ca.
 
 </what-to-do>
 
@@ -40,7 +40,7 @@ File còn lỗi máy → đưa lỗi vào báo cáo và LOẠI khỏi lượt đ
 | Thứ | Ở đâu |
 |---|---|
 | Chuẩn văn bản (SoT tiêu chí) | `$HOME/Projects/AI Brain/QN OS/(C) Chuẩn văn bản.md` |
-| Linter lớp 0 | `$HOME/Projects/qnos-harness/gates/lint_van_ban.py` |
+| Linter lớp 0 | `$HOME/Projects/qnos-harness/gates/lint_document.py` |
 
 ## Ràng buộc cứng của lượt đọc lạnh (vì sao phải subagent)
 

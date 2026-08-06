@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops import checks, luat
+from llmops import checks, rule_matcher
 
 
 def _read(text):
@@ -66,7 +66,7 @@ TRA_DU = "QN OS/07 EA Artifacts/(C) D — Applications Map.md\nQN OS/06 Ontology
 
 
 def test_boc_luat_tu_van_ban():
-    rules = luat.rules_from_text(LUAT_MAU)
+    rules = rule_matcher.rules_from_text(LUAT_MAU)
     assert len(rules) == 2
     assert rules[0]["dir"] == "07 ea artifacts/"
     assert len(rules[0]["alts"]) == 1 and len(rules[0]["alts"][0]) == 2
@@ -76,51 +76,51 @@ def test_boc_luat_tu_van_ban():
 
 
 def test_van_ban_khong_co_khoi_luat():
-    assert luat.rules_from_text("# CLAUDE.md thường, không có khối") == []
+    assert rule_matcher.rules_from_text("# CLAUDE.md thường, không có khối") == []
 
 
 def test_gate_dat_khi_tra_du():
-    rules = luat.rules_from_text(LUAT_MAU)
-    out = luat.cham_gate([(EA_FILE, TRA_DU)], [], rules, [])
+    rules = rule_matcher.rules_from_text(LUAT_MAU)
+    out = rule_matcher.cham_gate([(EA_FILE, TRA_DU)], [], rules, [])
     assert all(g["verdict"] == "dat" for g in out)
 
 
 def test_gate_vi_pham_khi_viet_chay():
-    rules = luat.rules_from_text(LUAT_MAU)
-    out = luat.cham_gate([(EA_FILE, "")], [], rules, [])
+    rules = rule_matcher.rules_from_text(LUAT_MAU)
+    out = rule_matcher.cham_gate([(EA_FILE, "")], [], rules, [])
     assert any(g["verdict"] == "vi_pham" and "entity-names" in " ".join(g["thieu"])
                for g in out)
 
 
 def test_gate_tra_sau_khi_viet_khong_tinh():
-    rules = luat.rules_from_text(LUAT_MAU)
+    rules = rule_matcher.rules_from_text(LUAT_MAU)
     # lần ghi đầu chưa tra (reads_before rỗng) — tra rồi ghi lại sau đó không xóa án
-    out = luat.cham_gate([(EA_FILE, ""), (EA_FILE, TRA_DU)], [], rules, [])
+    out = rule_matcher.cham_gate([(EA_FILE, ""), (EA_FILE, TRA_DU)], [], rules, [])
     assert any(g["verdict"] == "vi_pham" for g in out)
     assert len([g for g in out if g["file"] == EA_FILE and g["target"] == "07 EA Artifacts/"]) == 1
 
 
 def test_gate_skill_thay_duoc_viec_doc_chuan():
-    rules = luat.rules_from_text(LUAT_MAU)
+    rules = rule_matcher.rules_from_text(LUAT_MAU)
     ea_tra = "QN OS/07 EA Artifacts/(C) D — Applications Map.md\nQN OS/06 Ontology/entity-names.md"
-    out = luat.cham_gate([(EA_FILE, ea_tra)], ["review-document"], rules, [])
+    out = rule_matcher.cham_gate([(EA_FILE, ea_tra)], ["review-document"], rules, [])
     assert all(g["verdict"] == "dat" for g in out)
 
 
 def test_gate_thu_muc_mien_khong_dinh_luat_c():
-    rules = luat.rules_from_text(LUAT_MAU)
+    rules = rule_matcher.rules_from_text(LUAT_MAU)
     note = "/Users/x/QN OS/00 Notes/02 Quick note/(C) Ghi nhanh.md"
-    assert luat.cham_gate([(note, "")], [], rules, []) == []
+    assert rule_matcher.cham_gate([(note, "")], [], rules, []) == []
 
 
 def test_gate_luat_chua_nap_khi_chi_co_trong_vault():
-    rules_sot = luat.rules_from_text(LUAT_MAU)
-    out = luat.cham_gate([(EA_FILE, TRA_DU)], [], [], rules_sot)
+    rules_sot = rule_matcher.rules_from_text(LUAT_MAU)
+    out = rule_matcher.cham_gate([(EA_FILE, TRA_DU)], [], [], rules_sot)
     assert [g["verdict"] for g in out].count("chua_nap") >= 1
 
 
 def test_check_tra_truoc_viet_phan_hai_loai_co():
-    rules = luat.rules_from_text(LUAT_MAU)
+    rules = rule_matcher.rules_from_text(LUAT_MAU)
     v = checks.check_tra_truoc_viet([(EA_FILE, "")], [], rules, rules_sot=[])
     assert any(x["loai"] == "tra trước khi viết" for x in v)
     v = checks.check_tra_truoc_viet([(EA_FILE, TRA_DU)], [], [], rules_sot=rules)
