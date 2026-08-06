@@ -3,7 +3,7 @@ name: write-agent-rules
 description: Viết hoặc sửa CLAUDE.md trong vault QN OS — file luật cho Claude ở cấp repo, project hay thư mục con. Dùng khi tạo repo/project mới cần CLAUDE.md, khi được yêu cầu viết/sửa/review CLAUDE.md, hoặc khi luật trong CLAUDE.md bị chê thừa/trùng/không đổi hành vi.
 ---
 
-Skill này áp cho HAI loại file luật cùng phương pháp: (a) **CLAUDE.md của từng project** trong `03 Projects/` (sửa tay tại chỗ), và (b) **file luật vùng** `rules/vung/*.md` trong repo qnos-harness (bản gốc của `QN OS/.claude/rules/vung-*.md`, phát hành qua `make release`). Cả hai là **cấu hình cho agent viết bằng văn xuôi**: mỗi dòng phải đổi hành vi của Claude trong vùng đó, và chỉ chứa luật **delta** — luật khiến Claude làm KHÁC đi so với luật chung (bộ `vault-*.md` trong `QN OS/.claude/rules/`, và trên nữa là CLAUDE.md toàn cục); luật gần nhất thắng khi xung đột. Luật vùng repo cấp một KHÔNG sửa trong vault — sửa nguồn ở qnos-harness.
+Skill này áp cho HAI loại file luật cùng phương pháp: (a) **CLAUDE.md của từng project** trong `03 Projects/` (sửa tay tại chỗ), và (b) **file luật vùng** `rules/area/*.md` trong repo qnos-harness (bản gốc của `QN OS/.claude/rules/vung-*.md`, phát hành qua `make release`). Cả hai là **cấu hình cho agent viết bằng văn xuôi**: mỗi dòng phải đổi hành vi của Claude trong vùng đó, và chỉ chứa luật **delta** — luật khiến Claude làm KHÁC đi so với luật chung (bộ `vault-*.md` trong `QN OS/.claude/rules/`, và trên nữa là CLAUDE.md toàn cục); luật gần nhất thắng khi xung đột. Luật vùng repo cấp một KHÔNG sửa trong vault — sửa nguồn ở qnos-harness.
 
 ## Thước đo duy nhất: no-op test
 

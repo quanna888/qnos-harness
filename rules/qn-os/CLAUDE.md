@@ -65,12 +65,12 @@ việc cụ thể, ví dụ:>
 
 | File luật | Nạp khi nào | Nội dung |
 |---|---|---|
-| `vault-sot-va-bo-vai.md` | Mọi phiên có chạm file | SoT hai cấp · bốn luật vault · bộ vai ba chân mỗi repo |
-| `vault-chuan-viet-c.md` | Mọi phiên có chạm file | Luật nền viết file `(C)` + bảng tra-trước-khi-viết (máy chấm đọc) |
-| `vault-vung-dac-biet.md` | Mọi phiên có chạm file | Quy ước 98 Ignore (không tự đọc) · 99 Templates (không sửa gốc) |
+| `vault-source-of-truth-roles.md` | Mọi phiên có chạm file | SoT hai cấp · bốn luật vault · bộ vai ba chân mỗi repo |
+| `vault-c-file-standard.md` | Mọi phiên có chạm file | Luật nền viết file `(C)` + bảng tra-trước-khi-viết (máy chấm đọc) |
+| `vault-special-areas.md` | Mọi phiên có chạm file | Quy ước 98 Ignore (không tự đọc) · 99 Templates (không sửa gốc) |
 | `vault-goals.md` | Mọi phiên có chạm file | Bàn chiến lược / tiến độ → đọc GOALS.md trước |
 | `vault-take-vs-fact.md` | Mọi phiên có chạm file | Hai nhãn fact/take · bậc nguồn fact · nghĩa vụ phản biện · luật attribution |
-| `vung-00-notes.md` … `vung-99-templates.md` | Khi chạm file trong vùng tương ứng | Luật delta từng repo cấp một (chủ quyền · Index · luật riêng) |
+| `area-00-notes.md` … `area-99-templates.md` | Khi chạm file trong vùng tương ứng | Luật delta từng repo cấp một (chủ quyền · Index · luật riêng) |
 
 ## My Strengths & Weaknesses
 

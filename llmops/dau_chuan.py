@@ -7,7 +7,7 @@ nên sửa chuẩn là hành động mù — không ai biết bao nhiêu file r�
 đọc lại.
 
 DẤU CHUẨN = chuỗi băm ngắn của hai file quyết định kết quả chấm: bản toàn văn
-chuẩn (rules/toan-van/chuan-van-ban.md) ghép với máy lint (gates/lint_van_ban.py).
+chuẩn (rules/full-text/document-standard.md) ghép với máy lint (gates/lint_van_ban.py).
 Hai file đó đổi thì kết quả chấm đổi, nên chúng là nguồn duy nhất của dấu.
 
 SỔ để NGOÀI vault (traces/dau-chuan.jsonl) chứ không đóng dấu vào frontmatter:
@@ -38,7 +38,7 @@ from llmops.config import (EXEMPT_SEGMENTS, LINTER, REPO_ROOT, TRACES_DIR,
                            VAULT_QN_OS)
 
 SO_FILE = TRACES_DIR / "dau-chuan.jsonl"
-CHUAN_TOAN_VAN = REPO_ROOT / "rules" / "toan-van" / "chuan-van-ban.md"
+CHUAN_TOAN_VAN = REPO_ROOT / "rules" / "full-text" / "document-standard.md"
 DAI_DAU = 12
 
 UNG_VIEN_LOAI_TRU = EXEMPT_SEGMENTS + ["/.claude/", "/tasks/"]

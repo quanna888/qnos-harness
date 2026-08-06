@@ -21,7 +21,7 @@ ca đêm (`llmops/ca_dem.py`).
 
 Một cửa ra: instinct tin cậy ≥ 0.7 được hook SessionStart nạp vào đầu phiên
 (tối đa 6). Bài học gắn với một thư mục cụ thể thì KHÔNG sống ở đây — thăng cấp
-vào file luật vùng `rules/vung/<vùng>.md` để chỉ nạp khi phiên chạm thư mục đó;
+vào file luật vùng `rules/area/<vùng>.md` để chỉ nạp khi phiên chạm thư mục đó;
 kho này chỉ giữ bài học không thuộc thư mục nào. Cụm instinct đủ dày được lệnh
 --de-xuat gợi ý nâng thành skill; MỌI vật hóa đi qua release gate.
 

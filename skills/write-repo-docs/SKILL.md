@@ -3,7 +3,7 @@ name: write-repo-docs
 description: Viết hoặc sửa README.md và Index của một repo trong vault QN OS. Dùng khi tạo repo/project mới, khi được yêu cầu viết/sửa/review README hay Index, hoặc khi rà chất lượng bộ ba theo luật SoT hai cấp. Riêng CLAUDE.md dùng skill write-agent-rules.
 ---
 
-Bộ vai ba chân là giao diện của một repo: README (định hướng — cho người đọc lần đầu) · file luật vùng `QN OS/.claude/rules/vung-<tên>.md` (luật delta — cho Claude; bản gốc ở qnos-harness, riêng project trong 03 Projects vẫn là CLAUDE.md tại chỗ) · Index (tra cứu — bảng sống). Luật SoT hai cấp — file nào là **bản chủ** của gì — sống ở `QN OS/CLAUDE.md` mục "Nguồn sự thật (SoT)"; skill này không lặp luật đó, chỉ giữ nghề viết.
+Bộ vai ba chân là giao diện của một repo: README (định hướng — cho người đọc lần đầu) · file luật vùng `QN OS/.claude/rules/area-<tên>.md` (luật delta — cho Claude; bản gốc ở qnos-harness, riêng project trong 03 Projects vẫn là CLAUDE.md tại chỗ) · Index (tra cứu — bảng sống). Luật SoT hai cấp — file nào là **bản chủ** của gì — sống ở `QN OS/CLAUDE.md` mục "Nguồn sự thật (SoT)"; skill này không lặp luật đó, chỉ giữ nghề viết.
 
 ## Thước đo duy nhất: fact riêng
 
@@ -11,7 +11,7 @@ Một câu chỉ được đứng trong bộ ba nếu nó **sai khi đem sang re
 
 ## Quy trình
 
-1. **Đào facts trước, viết sau.** Đọc: luật `vault-sot-va-bo-vai.md` trong `QN OS/.claude/rules/` · file luật vùng hiện có của repo (`vung-<tên>.md`, hoặc CLAUDE.md nếu là project) · cấu trúc thư mục thật (`ls`) · 2–3 file nội dung chủ chốt của repo. Ghi mỗi fact kèm **cột nguồn** (lệnh nào, file nào trong phiên này); fact đến từ memory/ký ức phải chạy lệnh kiểm chuyển thành quan-sát-trong-phiên trước, quan hệ khái niệm phải mang nhãn "khái niệm/dự kiến" chứ không viết như cấu trúc thật. **Xong khi:** ghi ra được ≥5 fact riêng của repo (file chủ chốt tên gì, thư mục con nào chứa gì, nhịp làm việc, con số đặc trưng, quan hệ với repo khác) và mọi fact đều có cột nguồn.
+1. **Đào facts trước, viết sau.** Đọc: luật `vault-source-of-truth-roles.md` trong `QN OS/.claude/rules/` · file luật vùng hiện có của repo (`area-<tên>.md`, hoặc CLAUDE.md nếu là project) · cấu trúc thư mục thật (`ls`) · 2–3 file nội dung chủ chốt của repo. Ghi mỗi fact kèm **cột nguồn** (lệnh nào, file nào trong phiên này); fact đến từ memory/ký ức phải chạy lệnh kiểm chuyển thành quan-sát-trong-phiên trước, quan hệ khái niệm phải mang nhãn "khái niệm/dự kiến" chứ không viết như cấu trúc thật. **Xong khi:** ghi ra được ≥5 fact riêng của repo (file chủ chốt tên gì, thư mục con nào chứa gì, nhịp làm việc, con số đặc trưng, quan hệ với repo khác) và mọi fact đều có cột nguồn.
 2. **Viết theo khuôn** — mở đúng khuôn cho file đang viết, chỉ khuôn đó:
    - README → [khuon-readme.md](khuon-readme.md)
    - Index → [khuon-index.md](khuon-index.md)
@@ -27,4 +27,4 @@ Một câu chỉ được đứng trong bộ ba nếu nó **sai khi đem sang re
 
 ## Luật dòng trỏ (repo cấp một)
 
-README mỗi repo cấp một phải có đúng một dòng: `Luật Claude của repo này: QN OS/.claude/rules/vung-<tên>.md — bản gốc ở qnos-harness, sửa qua make release.` — bù cho việc luật không còn nằm trong thư mục.
+README mỗi repo cấp một phải có đúng một dòng: `Luật Claude của repo này: QN OS/.claude/rules/area-<tên>.md — bản gốc ở qnos-harness, sửa qua make release.` — bù cho việc luật không còn nằm trong thư mục.

@@ -35,8 +35,8 @@
       "stamp": true
     },
     {
-      "src": "rules/vault/chuan-viet-c.md",
-      "dst": "QN OS/.claude/rules/vault-chuan-viet-c.md",
+      "src": "rules/vault/c-file-standard.md",
+      "dst": "QN OS/.claude/rules/vault-c-file-standard.md",
       "stamp": true
     },
     {
@@ -45,13 +45,13 @@
       "stamp": true
     },
     {
-      "src": "rules/vault/sot-va-bo-vai.md",
-      "dst": "QN OS/.claude/rules/vault-sot-va-bo-vai.md",
+      "src": "rules/vault/source-of-truth-roles.md",
+      "dst": "QN OS/.claude/rules/vault-source-of-truth-roles.md",
       "stamp": true
     },
     {
-      "src": "rules/vault/vung-dac-biet.md",
-      "dst": "QN OS/.claude/rules/vault-vung-dac-biet.md",
+      "src": "rules/vault/special-areas.md",
+      "dst": "QN OS/.claude/rules/vault-special-areas.md",
       "stamp": true
     },
     {
@@ -60,43 +60,43 @@
       "stamp": true
     },
     {
-      "src": "rules/vung/00-notes.md",
-      "dst": "QN OS/.claude/rules/vung-00-notes.md",
+      "src": "rules/area/00-notes.md",
+      "dst": "QN OS/.claude/rules/area-00-notes.md",
       "stamp": true
     },
     {
-      "src": "rules/vung/01-journals.md",
-      "dst": "QN OS/.claude/rules/vung-01-journals.md",
+      "src": "rules/area/01-journals.md",
+      "dst": "QN OS/.claude/rules/area-01-journals.md",
       "stamp": true
     },
     {
-      "src": "rules/vung/02-chess-moves.md",
-      "dst": "QN OS/.claude/rules/vung-02-chess-moves.md",
+      "src": "rules/area/02-chess-moves.md",
+      "dst": "QN OS/.claude/rules/area-02-chess-moves.md",
       "stamp": true
     },
     {
-      "src": "rules/vung/03-projects.md",
-      "dst": "QN OS/.claude/rules/vung-03-projects.md",
+      "src": "rules/area/03-projects.md",
+      "dst": "QN OS/.claude/rules/area-03-projects.md",
       "stamp": true
     },
     {
-      "src": "rules/vung/04-reviews.md",
-      "dst": "QN OS/.claude/rules/vung-04-reviews.md",
+      "src": "rules/area/04-reviews.md",
+      "dst": "QN OS/.claude/rules/area-04-reviews.md",
       "stamp": true
     },
     {
-      "src": "rules/vung/06-ontology.md",
-      "dst": "QN OS/.claude/rules/vung-06-ontology.md",
+      "src": "rules/area/06-ontology.md",
+      "dst": "QN OS/.claude/rules/area-06-ontology.md",
       "stamp": true
     },
     {
-      "src": "rules/vung/07-ea-artifacts.md",
-      "dst": "QN OS/.claude/rules/vung-07-ea-artifacts.md",
+      "src": "rules/area/07-ea-artifacts.md",
+      "dst": "QN OS/.claude/rules/area-07-ea-artifacts.md",
       "stamp": true
     },
     {
-      "src": "rules/vung/99-templates.md",
-      "dst": "QN OS/.claude/rules/vung-99-templates.md",
+      "src": "rules/area/99-templates.md",
+      "dst": "QN OS/.claude/rules/area-99-templates.md",
       "stamp": true
     },
     {
@@ -120,7 +120,7 @@
       "stamp": true
     },
     {
-      "src": "rules/toan-van/chuan-van-ban.md",
+      "src": "rules/full-text/document-standard.md",
       "dst": "QN OS/(C) Chuẩn văn bản.md",
       "stamp": true
     },

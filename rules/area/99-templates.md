@@ -7,7 +7,7 @@ status: active
 
 # 99 Templates — luật riêng (delta)
 
-> Luật dùng template (duplicate, naming em-dash, vị trí file đích) đã nằm đủ ở luật `vault-vung-dac-biet.md` cùng thư mục `QN OS/.claude/rules/` — không lặp ở đây.
+> Luật dùng template (duplicate, naming em-dash, vị trí file đích) đã nằm đủ ở luật `vault-special-areas.md` cùng thư mục `QN OS/.claude/rules/` — không lặp ở đây.
 
 ## Bộ ba
 

@@ -58,9 +58,9 @@ Bám khung Bank IT capability map (15 L0). L2 bóc **on-demand**. Nguồn cung m
 - **Artifact I** follow D (danh mục sản phẩm) + follow H (tên slot năng lực khách); cột Key & Phase do Giám đốc chốt từng dòng.
 - Tên thực thể (canonical + alias): `QN OS/06 Ontology/entity-names.md`.
 - **SoT định nghĩa slot to-be Bank = [[(C) H — To-be Bank System Landscape]]** (mục "Định nghĩa hệ thống (glossary)"). Gap Map và mọi bản chiếu theo slot KHÔNG chép cột định nghĩa — chỉ trỏ về H.
-- **Nội dung sống một nơi** ([[ADR/ADR-016 — Nội dung sống một nơi, Index live bằng Dataview|ADR-016]]): objective mỗi artifact sống ở frontmatter `objective:` của chính file đó — Index render bảng bằng Dataview query, KHÔNG chép tay. Thân file KHÔNG dùng `= this.objective` — mở đầu bằng 3 câu cho người theo chuẩn văn bản (luật `vault-chuan-viet-c.md` trong `QN OS/.claude/rules/`); câu "File này là gì" trùng nội dung với `objective:`, sửa một nơi thì sửa nơi kia. Định nghĩa khái niệm (năng lực, sản phẩm…) sống duy nhất ở `QN OS/06 Ontology/` — nơi khác wikilink sang, không chép văn bản.
+- **Nội dung sống một nơi** ([[ADR/ADR-016 — Nội dung sống một nơi, Index live bằng Dataview|ADR-016]]): objective mỗi artifact sống ở frontmatter `objective:` của chính file đó — Index render bảng bằng Dataview query, KHÔNG chép tay. Thân file KHÔNG dùng `= this.objective` — mở đầu bằng 3 câu cho người theo chuẩn văn bản (luật `vault-c-file-standard.md` trong `QN OS/.claude/rules/`); câu "File này là gì" trùng nội dung với `objective:`, sửa một nơi thì sửa nơi kia. Định nghĩa khái niệm (năng lực, sản phẩm…) sống duy nhất ở `QN OS/06 Ontology/` — nơi khác wikilink sang, không chép văn bản.
 
-- **Bộ ba file của repo** (chuẩn vault — luật `vault-sot-va-bo-vai.md`): Index = `(C) 00 — EA Artifacts Index.md` (truy vấn frontmatter `objective:`) · README.md = định hướng · CLAUDE.md = file này. Frontmatter contract của artifact: `objective:` + `status:` + `loai:` (chuẩn văn bản).
+- **Bộ ba file của repo** (chuẩn vault — luật `vault-source-of-truth-roles.md`): Index = `(C) 00 — EA Artifacts Index.md` (truy vấn frontmatter `objective:`) · README.md = định hướng · CLAUDE.md = file này. Frontmatter contract của artifact: `objective:` + `status:` + `loai:` (chuẩn văn bản).
 
 ## 8. Quy trình xây / sửa EA
 
@@ -69,7 +69,7 @@ Bám khung Bank IT capability map (15 L0). L2 bóc **on-demand**. Nguồn cung m
 - File `(C)` do Claude sinh; mapping đơn vị / phòng cần Giám đốc duyệt.
 - Chi tiết thiết kế/kỹ thuật thay đổi nhanh (vd RAG vs Agentic Search, format skill.md) → **để sau**, không nhét vào EA core.
 
-**Tra trước khi viết** (máy chấm đọc khối này — quy ước ở luật `vault-chuan-viet-c.md` trong `QN OS/.claude/rules/`):
+**Tra trước khi viết** (máy chấm đọc khối này — quy ước ở luật `vault-c-file-standard.md` trong `QN OS/.claude/rules/`):
 
 <!-- tra-truoc-viet:start -->
 | Ghi vào | Phải tra trước trong cùng lượt |
@@ -82,5 +82,5 @@ Bám khung Bank IT capability map (15 L0). L2 bóc **on-demand**. Nguồn cung m
 
 - **`ADR/`** = sổ quyết định kiến trúc. Quyết định vào ADR khi đạt **cả 2 tiêu chí**: (1) architecturally significant — ảnh hưởng cấu trúc / đặc tính phi chức năng / dependency / interface / kỹ thuật xây dựng; (2) khó đảo ngược. Template + luật bất biến/supersede: [[ADR/ADR-000 — Template & tiêu chí]].
 - **ADR được phép có ngày tháng & status** — ngoại lệ chủ đích của luật phong-cách-sạch (mục 2); luật đó áp cho artifact trạng-thái.
-- Artifact cần nêu rationale → **trỏ số ADR**, không chép lại quyết định (tránh trùng lặp, tránh lệch). Chiều ngược cũng cấm: artifact không viện ADR làm **luật** — quyết định trong ADR muốn điều khiển cách viết/sửa EA thì phần luật phải nằm trong mục tương ứng của file này (luật vault số 4 trong `vault-sot-va-bo-vai.md`).
+- Artifact cần nêu rationale → **trỏ số ADR**, không chép lại quyết định (tránh trùng lặp, tránh lệch). Chiều ngược cũng cấm: artifact không viện ADR làm **luật** — quyết định trong ADR muốn điều khiển cách viết/sửa EA thì phần luật phải nằm trong mục tương ứng của file này (luật vault số 4 trong `vault-source-of-truth-roles.md`).
 - **`_Backlog.md`** = nơi duy nhất chứa việc-phải-làm của bộ EA. Artifact không chứa TODO.

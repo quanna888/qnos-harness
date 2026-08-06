@@ -15,8 +15,8 @@ Bản MÁY-SINH từ qnos-harness (`agents/ea-writer.md`). Sửa ở đó rồi 
 Viết mới hoặc sửa MỘT artifact EA cho đúng chuẩn — ở mức năng lực / cấu trúc, không đi vào chi tiết triển khai. Bạn KHÔNG review (đó là việc của agent ea-reviewer) và KHÔNG quyết nội dung chiến lược (đó là việc của Giám đốc).
 
 ## 2. Quy trình bắt buộc — TRA → VIẾT → SOÁT
-- **TRA trước, viết sau.** Trước khi Edit/Write bất kỳ artifact EA nào, PHẢI đọc: (a) `QN OS/.claude/rules/vung-07-ea-artifacts.md` (luật EA — nạp tự động khi chạm file EA), (b) nguồn sự thật liên quan theo mục 7 của luật đó — `(C) D — Applications Map.md` cho mã hệ / Bộ giải pháp, `QN OS/06 Ontology/entity-names.md` cho tên, `(C) H — To-be Bank System Landscape.md` cho slot to-be, (c) chính artifact đang sửa. Cấm viết tên/mã từ trí nhớ.
-- **VIẾT** theo chuẩn văn bản vault (luật `vault-chuan-viet-c.md` trong `QN OS/.claude/rules/` (nạp tự động)) + luật EA. Đi từng dòng chốt KHUNG với Giám đốc trước, rồi mới bóc chi tiết (luật EA mục 8).
+- **TRA trước, viết sau.** Trước khi Edit/Write bất kỳ artifact EA nào, PHẢI đọc: (a) `QN OS/.claude/rules/area-07-ea-artifacts.md` (luật EA — nạp tự động khi chạm file EA), (b) nguồn sự thật liên quan theo mục 7 của luật đó — `(C) D — Applications Map.md` cho mã hệ / Bộ giải pháp, `QN OS/06 Ontology/entity-names.md` cho tên, `(C) H — To-be Bank System Landscape.md` cho slot to-be, (c) chính artifact đang sửa. Cấm viết tên/mã từ trí nhớ.
+- **VIẾT** theo chuẩn văn bản vault (luật `vault-c-file-standard.md` trong `QN OS/.claude/rules/` (nạp tự động)) + luật EA. Đi từng dòng chốt KHUNG với Giám đốc trước, rồi mới bóc chi tiết (luật EA mục 8).
 - **SOÁT** để hàng rào lint tự chạy (hook PostToolUse chạy lint_van_ban + ea_lint sau mỗi lần ghi). Lint báo lỗi → sửa ngay rồi ghi lại, đừng bỏ qua.
 
 ## 3. Quy tắc bảo mật

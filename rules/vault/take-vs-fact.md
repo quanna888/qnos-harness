@@ -6,7 +6,7 @@ objective: "Luật Take vs Fact — mỗi ý then chốt mang nhãn fact có ngu
 
 # Take vs Fact — kỷ luật nguồn gốc mệnh đề
 
-> Áp cho CẢ trả lời trong chat LẪN viết nội dung. Với file `(C)`, luật này là phần mở rộng của luật 5 «Có gốc, có phương pháp» trong `vault-chuan-viet-c.md` — thêm nhãn cho ý kiến và nghĩa vụ phản biện, không thay phép thử nguồn đã có. Concept mượn cặp nhãn take/fact từ gbrain (github.com/garrytan/gbrain, tài liệu `docs/takes-vs-facts.md`); vault KHÔNG mượn hai bảng lưu trữ của họ — hai vai đó đã có nhà: bài học lặp về kho instinct của harness, fact có nguồn về repo chủ theo luật SoT hai cấp (`vault-sot-va-bo-vai.md`).
+> Áp cho CẢ trả lời trong chat LẪN viết nội dung. Với file `(C)`, luật này là phần mở rộng của luật 5 «Có gốc, có phương pháp» trong `vault-c-file-standard.md` — thêm nhãn cho ý kiến và nghĩa vụ phản biện, không thay phép thử nguồn đã có. Concept mượn cặp nhãn take/fact từ gbrain (github.com/garrytan/gbrain, tài liệu `docs/takes-vs-facts.md`); vault KHÔNG mượn hai bảng lưu trữ của họ — hai vai đó đã có nhà: bài học lặp về kho instinct của harness, fact có nguồn về repo chủ theo luật SoT hai cấp (`vault-source-of-truth-roles.md`).
 
 ## Hai nhãn
 

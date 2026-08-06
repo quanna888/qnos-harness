@@ -20,20 +20,20 @@ def _frontmatter_block(text: str) -> str:
     return m.group(1) if m else ""
 
 
-def test_moi_file_rules_vault_vung_deu_co_paths():
+def test_moi_file_rules_vault_area_deu_co_paths():
     files = sorted((REPO / "rules" / "vault").glob("*.md")) + \
-            sorted((REPO / "rules" / "vung").glob("*.md"))
+            sorted((REPO / "rules" / "area").glob("*.md"))
     assert len(files) == 13, "phải đúng 13 file luật (5 vault + 8 vùng — 05 Skills đã giải thể)"
     for f in files:
         fm = _frontmatter_block(f.read_text(encoding="utf-8"))
         assert "paths:" in fm, f"{f.name}: rule cấp project không có paths sẽ KHÔNG nạp"
 
 
-def test_luat_chung_gate_glob_toan_cuc_luat_vung_gate_dung_thu_muc():
+def test_luat_chung_gate_glob_toan_cuc_luat_area_gate_dung_thu_muc():
     for f in (REPO / "rules" / "vault").glob("*.md"):
         assert '"**/*"' in _frontmatter_block(f.read_text(encoding="utf-8")), \
             f"{f.name}: luật chung phải gate **/*"
-    for f in (REPO / "rules" / "vung").glob("*.md"):
+    for f in (REPO / "rules" / "area").glob("*.md"):
         fm = _frontmatter_block(f.read_text(encoding="utf-8"))
         assert re.search(r'- "[^"]+/\*\*"', fm), f"{f.name}: luật vùng phải gate <vùng>/**"
 
@@ -66,8 +66,8 @@ def test_ban_mau_hub_khong_mang_danh_tinh_that():
 
 
 def test_luat_boc_duoc_khoi_tra_truoc_tu_cho_o_moi():
-    chuan = (REPO / "rules" / "vault" / "chuan-viet-c.md").read_text(encoding="utf-8")
-    ea = (REPO / "rules" / "vung" / "07-ea-artifacts.md").read_text(encoding="utf-8")
+    chuan = (REPO / "rules" / "vault" / "c-file-standard.md").read_text(encoding="utf-8")
+    ea = (REPO / "rules" / "area" / "07-ea-artifacts.md").read_text(encoding="utf-8")
     assert len(luat.rules_from_text(chuan)) == 3, "khối tra-trước luật chung phải ra 3 luật"
     assert len(luat.rules_from_text(ea)) == 1, "khối tra-trước luật EA phải ra 1 luật"
 
