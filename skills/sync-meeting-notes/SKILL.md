@@ -17,7 +17,7 @@ Lấy 1 link Fireflies bất kỳ → gọi GraphQL API → tạo file meeting n
 Link Fireflies
      │
      ▼
-python3 pull.py <link>           ← chạy thủ công khi cần
+python3 scripts/pull.py <link>           ← chạy thủ công khi cần
      │
      ▼
 Fireflies GraphQL API            ← cần API key, lưu trong ~/.fireflies/api-key
@@ -59,7 +59,7 @@ chmod 600 ~/.fireflies/api-key
 
 ```bash
 cd "$HOME/Projects/qnos-harness/skills/sync-meeting-notes"
-python3 pull.py --list 5
+python3 scripts/pull.py --list 5
 ```
 
 Phải in ra 5 dòng cuộc họp gần nhất. Nếu lỗi:
@@ -72,12 +72,12 @@ Phải in ra 5 dòng cuộc họp gần nhất. Nếu lỗi:
 ### Pull 1 cuộc họp từ link
 
 ```bash
-python3 pull.py https://app.fireflies.ai/view/01KR0ZBPNYTAT31B10ER69XNE6
+python3 scripts/pull.py https://app.fireflies.ai/view/01KR0ZBPNYTAT31B10ER69XNE6
 ```
 
 Hoặc chỉ ID:
 ```bash
-python3 pull.py 01KR0ZBPNYTAT31B10ER69XNE6
+python3 scripts/pull.py 01KR0ZBPNYTAT31B10ER69XNE6
 ```
 
 → File mới xuất hiện tại `00 Notes/Meeting note/<date> — <title>.md`.
@@ -85,13 +85,13 @@ python3 pull.py 01KR0ZBPNYTAT31B10ER69XNE6
 ### Pull N cuộc họp mới nhất
 
 ```bash
-python3 pull.py --recent 5
+python3 scripts/pull.py --recent 5
 ```
 
 ### Liệt kê (không tải)
 
 ```bash
-python3 pull.py --list 10
+python3 scripts/pull.py --list 10
 ```
 
 In ra danh sách 10 cuộc họp gần đây + ID + title — pick cái nào cần thì pull.
@@ -99,7 +99,7 @@ In ra danh sách 10 cuộc họp gần đây + ID + title — pick cái nào c�
 ### Ghi đè không hỏi
 
 ```bash
-python3 pull.py <link> --force
+python3 scripts/pull.py <link> --force
 ```
 
 ## Worker auto-fill được gì
@@ -151,7 +151,7 @@ Nếu muốn tự động pull mọi cuộc họp mới mỗi 30 phút mà khôn
   <key>ProgramArguments</key>
   <array>
     <string>/usr/bin/python3</string>
-    <string>__REPO__/skills/sync-meeting-notes/pull.py</string>
+    <string>__REPO__/skills/sync-meeting-notes/scripts/pull.py</string>
     <string>--recent</string>
     <string>3</string>
   </array>
@@ -176,12 +176,12 @@ launchctl load ~/Library/LaunchAgents/com.qnos.fireflies-pull.plist
 
 ## File trong skill này
 
-- `pull.py` — Python script chính, chỉ stdlib
+- `scripts/pull.py` — Python script chính, chỉ stdlib
 - `SKILL.md` — file này
 
 ## Bảo trì
 
-- Khi Fireflies đổi tên field GraphQL → check error message khi chạy → update query trong `pull.py` (function `fetch_transcript`)
+- Khi Fireflies đổi tên field GraphQL → check error message khi chạy → update query trong `scripts/pull.py` (function `fetch_transcript`)
 - Khi đổi cấu trúc folder vault → sửa hằng `MEETING_FOLDER` đầu file `pull.py`
 - Khi muốn thay đổi schema markdown → sửa function `build_note` (giữ trùng schema với template `99 Templates/(C) Meeting Note.md`)
 
@@ -189,7 +189,7 @@ launchctl load ~/Library/LaunchAgents/com.qnos.fireflies-pull.plist
 
 ```bash
 cd "$HOME/Projects/qnos-harness/skills/sync-meeting-notes"
-python3 pull.py https://app.fireflies.ai/view/01KR0ZBPNYTAT31B10ER69XNE6
+python3 scripts/pull.py https://app.fireflies.ai/view/01KR0ZBPNYTAT31B10ER69XNE6
 ```
 
 → Nếu API key hợp lệ + tài khoản có quyền → file `2026-XX-XX — Tăng Trưởng Sáng Kiến 2023.md` xuất hiện trong `00 Notes/Meeting note/`.

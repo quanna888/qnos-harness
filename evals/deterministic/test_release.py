@@ -62,3 +62,34 @@ def test_diff_vat_hoa_phan_biet_moi_doi_giu(tmp_path, monkeypatch):
     dong = release.diff_vat_hoa()
     assert dong[0].startswith("ĐỔI") and dong[1].startswith("giữ nguyên") \
         and dong[2].startswith("MỚI")
+
+
+def test_file_lac_bao_file_khong_co_ban_nguon(tmp_path):
+    """Vật hóa không dọn, nên file nằm trong vault mà không có bản nguồn phải được
+    báo ở bước diff của release — ca đã trả giá: bộ dựng deck nhiều slide nằm ngoài
+    git một tuần vì không ai thấy."""
+    from install.release import file_lac
+
+    src = tmp_path / "nguon"
+    dst = tmp_path / "vault"
+    (src / "scripts").mkdir(parents=True)
+    (dst / "scripts").mkdir(parents=True)
+    (src / "SKILL.md").write_text("x", encoding="utf-8")
+    (dst / "SKILL.md").write_text("x", encoding="utf-8")
+    (src / "scripts" / "co-nguon.py").write_text("x", encoding="utf-8")
+    (dst / "scripts" / "co-nguon.py").write_text("x", encoding="utf-8")
+    # ba ca chỉ có ở vault: 1 file lạc thật, 1 rác chạy máy, 1 log
+    (dst / "deck-harness").mkdir()
+    (dst / "deck-harness" / "common.py").write_text("x", encoding="utf-8")
+    (dst / ".venv").mkdir()
+    (dst / ".venv" / "pyvenv.cfg").write_text("x", encoding="utf-8")
+    (dst / "chay.log").write_text("x", encoding="utf-8")
+
+    assert file_lac(src, dst) == ["deck-harness/common.py"]
+
+
+def test_file_lac_thu_muc_dich_chua_ton_tai(tmp_path):
+    from install.release import file_lac
+    src = tmp_path / "nguon"
+    src.mkdir()
+    assert file_lac(src, tmp_path / "chua-co") == []

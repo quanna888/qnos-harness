@@ -8,7 +8,16 @@ version: 0.1.1
 
 # image-to-slides — Ảnh sang slide PPTX editable
 
-Quy trình 6 bước tái tạo một slide dày đặc (sơ đồ kiến trúc, infographic nhiều tầng) từ ảnh thành slide PowerPoint native: người nhận sửa được từng chữ, kéo được từng icon. Bộ đồ nghề: `pptx_kit.py` cùng thư mục (PIL + python-pptx, không cần LibreOffice).
+Quy trình 6 bước tái tạo một slide dày đặc (sơ đồ kiến trúc, infographic nhiều tầng) từ ảnh thành slide PowerPoint native: người nhận sửa được từng chữ, kéo được từng icon.
+
+## Bộ đồ nghề trong skill
+
+| Đường dẫn | Dùng để làm gì |
+|---|---|
+| `scripts/pptx_kit.py` | Bộ đồ nghề chính: lưới tọa độ, cắt hình, đo màu, dựng shape và text box, nghiệm thu (PIL + python-pptx, không cần LibreOffice). Thêm thư mục này vào `sys.path` rồi `import pptx_kit`. |
+| `scripts/capture_canva.js` | Chụp từng slide của một deck Canva thành PNG bằng Playwright, khi nguồn là link Canva chứ không phải ảnh user gửi. |
+| `scripts/crop_slides.py` | Cắt viền loạt ảnh vừa chụp thành ảnh nguồn sạch, đo hộp cắt một lần rồi áp cho cả loạt. |
+| `templates/multi-slide-deck/` | Khung dựng deck NHIỀU slide, chép cả thư mục ra chỗ làm việc rồi sửa. Xem mục "Dựng deck nhiều slide" ở cuối. |
 
 ## Nguyên tắc phân vai đối tượng
 
@@ -87,6 +96,19 @@ prs.save(OUT)
 | Quên nền trắng phủ slide | Hình trang trí template hiện xuyên sơ đồ | `SlideKit` tự che |
 | Ghi file khi PowerPoint đang mở | User lưu bản cũ, mất slide mới | `lockfile_of` + báo user |
 | Lấy mode màu phần tử MẢNH (thanh dọc, vạch kẻ) bằng dải đo ước lượng | Dải lệch vài px ra nền → mode ra trắng, thanh màu biến mất | Soi một hàng pixel ngang qua phần tử (`px[x,y]` từng bước) xác nhận vị trí thật rồi mới đặt box lấy mode |
+
+## Dựng deck nhiều slide
+
+Sáu bước trên là đường một slide một lượt. Deck từ khoảng mười slide trở lên thì dùng khung trong `templates/multi-slide-deck/`, đã chạy thật trên một deck 38 slide.
+
+Cách chạy:
+
+1. Chép cả thư mục `templates/multi-slide-deck/` ra thư mục làm việc, đặt ảnh nguồn vào `src/slide-NN.png`.
+2. Sửa khối `CAU HINH` trong `common.py`: kích thước ảnh nguồn, tổng số slide, bảng màu brand đo từ ảnh, font.
+3. Điền các chỗ `{...}` trong `BRIEF.md` rồi giao mỗi agent 3 đến 4 slide, mỗi slide là một module `slides/sNN.py` có đúng một hàm `build(kit)`.
+4. `test_one.py` dựng và soi một slide để tự kiểm; `assemble.py` ghép cả deck và chạy quét chồng chữ.
+
+Khung này chỉ lo phần chia việc và ghép; mọi luật dựng slide vẫn là sáu bước trên.
 
 ## Giới hạn
 

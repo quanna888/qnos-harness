@@ -44,6 +44,25 @@ def chay_bo_de() -> tuple[int, dict]:
     return proc.returncode, counts
 
 
+def file_lac(src: Path, dst: Path) -> list[str]:
+    """File nằm trong thư mục đích ở vault mà không có bản nguồn trong harness.
+    Vật hóa chỉ copy theo manifest, không dọn, nên file lạc sống lâu mà không ai
+    thấy (ca đã trả giá: bộ dựng deck nhiều slide nằm ngoài git một tuần).
+    Không tính rác chạy máy (thư mục ẩn, log) và state runtime của skill."""
+    if not dst.is_dir():
+        return []
+    def duoc_tinh(p: Path, goc: Path) -> bool:
+        rel = p.relative_to(goc)
+        return (p.is_file()
+                and not any(seg.startswith(".") for seg in rel.parts)
+                and not any(seg in inst.EXCLUDE_DIR_COPY for seg in rel.parts)
+                and p.name not in inst.EXCLUDE_FILE_COPY
+                and p.suffix != ".log")
+    co_nguon = {str(p.relative_to(src)) for p in src.rglob("*") if duoc_tinh(p, src)}
+    trong_vault = {str(p.relative_to(dst)) for p in dst.rglob("*") if duoc_tinh(p, dst)}
+    return sorted(trong_vault - co_nguon)
+
+
 def diff_vat_hoa() -> list[str]:
     """Mô tả cái sẽ đổi trong vault nếu vật hóa — so nội dung file nguồn với bản
     đang nằm trong vault; hook luôn cài lại theo manifest (idempotent)."""
@@ -55,6 +74,8 @@ def diff_vat_hoa() -> list[str]:
                     and p.name not in inst.EXCLUDE_FILE_COPY and p.suffix != ".log")
             trang_thai = "MỚI     " if not dst.exists() else "ĐỒNG BỘ "
             dong.append(f"{trang_thai} {dst}  (thư mục · {n} file)")
+            for lac in file_lac(src, dst):
+                dong.append(f"LẠC      {dst.name}/{lac}  (có trong vault, không có bản nguồn)")
             continue
         if not dst.exists():
             dong.append(f"MỚI      {dst}")

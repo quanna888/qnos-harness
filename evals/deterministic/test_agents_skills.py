@@ -132,3 +132,61 @@ def test_skill_nhap_tu_ngoai_khai_nguon():
             nhap_tu_ngoai.add(skill_dir.name)
     assert {"markitdown", "html-anything", "grill-with-ontology"} <= nhap_tu_ngoai, \
         f"skill nhập từ ngoài mất field source/upstream: {nhap_tu_ngoai}"
+
+
+# --- Luật tổ chức thư mục skill (CLAUDE.md điều 7) ---
+
+THU_MUC_CON_HOP_LE = {"scripts", "references", "templates", "workflows"}
+DUOI_SCRIPT = {".py", ".js", ".sh"}
+# signal-brief chạy theo lịch launchd: đường dẫn nằm trong plist đã cài + run.sh,
+# dồn script vào scripts/ là một đợt riêng có sửa plist kèm.
+NGOAI_LE_SCRIPT_O_GOC = {"signal-brief"}
+
+
+def _nhap_tu_ngoai(skill_dir) -> bool:
+    f = skill_dir / "SKILL.md"
+    fm = _frontmatter(f.read_text(encoding="utf-8"))
+    return bool(fm.get("source") or fm.get("upstream"))
+
+
+def test_thu_muc_con_cua_skill_dung_quy_uoc():
+    """Thư mục con của skill phải nói đúng vai: scripts / references / templates /
+    workflows. Skill nhập từ ngoài giữ layout bản gốc nên được miễn."""
+    for skill_dir in sorted((REPO / "skills").iterdir()):
+        if not (skill_dir / "SKILL.md").exists() or _nhap_tu_ngoai(skill_dir):
+            continue
+        for con in sorted(p for p in skill_dir.iterdir() if p.is_dir()):
+            if con.name.startswith(".") or con.name == "__pycache__":
+                continue  # .venv, __pycache__: rác chạy máy, không phải quyết định thiết kế
+            assert con.name in THU_MUC_CON_HOP_LE, \
+                f"{skill_dir.name}/{con.name}: tên thư mục con không thuộc quy ước " \
+                f"{sorted(THU_MUC_CON_HOP_LE)}"
+
+
+def test_script_khong_de_lac_o_goc_skill():
+    """Script chạy được phải nằm trong scripts/, không để lạc ở gốc thư mục skill."""
+    for skill_dir in sorted((REPO / "skills").iterdir()):
+        if not (skill_dir / "SKILL.md").exists() or _nhap_tu_ngoai(skill_dir):
+            continue
+        if skill_dir.name in NGOAI_LE_SCRIPT_O_GOC:
+            continue
+        lac = [p.name for p in skill_dir.iterdir()
+               if p.is_file() and p.suffix in DUOI_SCRIPT]
+        assert not lac, f"{skill_dir.name}: script để lạc ở gốc, phải vào scripts/: {lac}"
+
+
+def test_skill_khai_du_file_kem():
+    """SKILL.md phải nhắc mọi file kèm (script + thư mục mẫu) — file không được
+    nhắc thì phiên sau không biết nó tồn tại."""
+    for skill_dir in sorted((REPO / "skills").iterdir()):
+        f = skill_dir / "SKILL.md"
+        if not f.exists() or _nhap_tu_ngoai(skill_dir):
+            continue
+        than = f.read_text(encoding="utf-8")
+        for p in sorted(skill_dir.rglob("*")):
+            if not p.is_file() or p.name == "SKILL.md" or p.suffix not in DUOI_SCRIPT:
+                continue
+            if any(seg.startswith(".") or seg == "__pycache__" for seg in p.parts):
+                continue  # .venv, __pycache__: rác chạy máy
+            assert p.name in than, \
+                f"{skill_dir.name}: SKILL.md không nhắc file kèm {p.relative_to(skill_dir)}"

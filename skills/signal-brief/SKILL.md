@@ -272,6 +272,20 @@ Carry-over rỗng thì bỏ section, đừng để header trống.
 
 ---
 
+## File kèm trong skill
+
+| File | Vai |
+|---|---|
+| `config.yaml` | Tham số điều khiển: nguồn nào bật, ngưỡng, model, đường ghi brief. Đọc trước khi chạy. |
+| `run.sh` | Điểm vào chạy tự động: gọi `claude -p` không tương tác, kéo Gmail trước rồi thực thi skill. Đây là file mà lịch launchd gọi. |
+| `com.qnos.signal-brief.plist` | Định nghĩa lịch cho launchd, trỏ vào `run.sh`. Bản đã cài nằm ở `~/Library/LaunchAgents/`. |
+| `setup.sh` | Dựng môi trường Python riêng của skill (`.venv`) và kiểm thư viện. Chạy một lần khi đổi máy hoặc đổi bản Python. |
+| `gmail_auth.py` | Lấy và làm mới refresh token Gmail; hướng dẫn cấp quyền ở `SETUP-gmail.md`. |
+| `gmail_fetch.py` | Kéo thư theo cửa sổ thời gian, và kéo full thread khi Stage 4 cần làm giàu. |
+| `rank_my_groups.py` | Xếp hạng nhóm Telegram theo mức liên quan, dùng để dựng hotlist trong state. |
+
+Thư mục `.venv/` và các file `*.log` là rác chạy máy, không phát hành và không commit.
+
 ## Mở rộng
 
 - **Thêm nguồn:** thêm block vào `sources` trong config + 1 nhánh ở Stage 1. Dedup/Score/Enrich
