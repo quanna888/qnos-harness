@@ -75,7 +75,7 @@ def prompt_for_filter(session: dict) -> str:
 
 def prompt_for_distill(session: dict) -> str:
     """Đề bài tầng CHƯNG — giàu: lệnh + vi phạm máy chấm + file ghi."""
-    dong = []
+    line = []
     for l in session["turns"][:40]:
         p = " ".join((l.get("prompt") or "").split())[:200]
         part = [f"Lượt {l.get('seq')}: {p}"]
@@ -86,7 +86,7 @@ def prompt_for_distill(session: dict) -> str:
                 part.append(f"  [máy chấm] {str(v)[:100]}")
         if l.get("wrote"):
             part.append(f"  [ghi] {' · '.join(str(g).split('/')[-1] for g in l['wrote'][:4])}")
-        dong.append("\n".join(part))
+        line.append("\n".join(part))
     return (
         "Đọc vết một phiên làm việc Claude Code trên vault tri thức (lệnh người "
         "dùng, vi phạm do máy chấm, file đã ghi). Đúc ra 0–3 BÀI HỌC NGUYÊN TỬ "
@@ -94,7 +94,7 @@ def prompt_for_distill(session: dict) -> str:
         "(khi X thì làm Y trước), KHÔNG chép mô tả công việc, KHÔNG bài học "
         "hiển nhiên. Không có gì đáng đúc thì trả danh sách rỗng. Trả đúng một "
         'JSON: {"lesson": [{"content": "…", "trace": "lượt nào / dấu hiệu nào"}]}\n\n'
-        + "\n\n".join(dong)
+        + "\n\n".join(line)
     )
 
 
@@ -125,7 +125,7 @@ def pick_sessions_to_process(sessions: list[dict], cache: dict, cap: int) -> lis
 
 # ------------------------------------------------------------- máy chạy
 
-def _goi_llm(prompt_of: str) -> str | None:
+def _call_llm(prompt_of: str) -> str | None:
     try:
         r = subprocess.run(["claude", "-p", "--model", MODEL],
                            input=prompt_of, capture_output=True, text=True,
@@ -172,14 +172,14 @@ def main() -> None:
     candidates: list[dict] = []
 
     for p in to_process:
-        verdict = extract_json(_goi_llm(prompt_for_filter(p)) or "")
+        verdict = extract_json(_call_llm(prompt_for_filter(p)) or "")
         worthwhile = bool(verdict and verdict.get("worthwhile"))
         cache[p["session_full"]] = {"n": len(p["turns"]), "worthwhile": worthwhile,
                                   "at": now.isoformat(timespec="seconds")}
         if not worthwhile:
             n_filtered_out += 1
             continue
-        result = extract_json(_goi_llm(prompt_for_distill(p)) or "")
+        result = extract_json(_call_llm(prompt_for_distill(p)) or "")
         n_distilled += 1
         if result:
             candidates += instinct_variant(result.get("lesson") or [], p["session"], now)

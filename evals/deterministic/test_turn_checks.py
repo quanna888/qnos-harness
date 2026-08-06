@@ -102,8 +102,8 @@ def test_gate_tra_sau_khi_viet_khong_tinh():
 
 def test_gate_skill_thay_duoc_viec_doc_chuan():
     rules = rule_matcher.rules_from_text(LUAT_MAU)
-    ea_tra = "QN OS/07 EA Artifacts/(C) D — Applications Map.md\nQN OS/06 Ontology/entity-names.md"
-    out = rule_matcher.score_gate([(EA_FILE, ea_tra)], ["review-document"], rules, [])
+    ea_lookup = "QN OS/07 EA Artifacts/(C) D — Applications Map.md\nQN OS/06 Ontology/entity-names.md"
+    out = rule_matcher.score_gate([(EA_FILE, ea_lookup)], ["review-document"], rules, [])
     assert all(g["verdict"] == "pass" for g in out)
 
 

@@ -58,7 +58,7 @@ def _prompt_of(turns: list[dict]) -> str:
     )
 
 
-def _goi_llm(prompt_of: str) -> str | None:
+def _call_llm(prompt_of: str) -> str | None:
     try:
         r = subprocess.run(
             ["claude", "-p", "--model", MODEL],
@@ -71,7 +71,7 @@ def _goi_llm(prompt_of: str) -> str | None:
 
 def load_recaps(sessions: list[dict], call_fn=None) -> None:
     """Gắn s['recap'] cho từng phiên; sinh mới cho phiên thiếu / có lượt mới."""
-    call_fn = call_fn or _goi_llm
+    call_fn = call_fn or _call_llm
     cache: dict[str, dict] = {}
     if RECAP_FILE.exists():
         try:

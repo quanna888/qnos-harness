@@ -49,35 +49,35 @@ def is_living_doc(text: str) -> bool:
 
 def find_dangling_labels(text: str) -> list[tuple[int, str]]:
     """Dòng chứa TODO/FIXME đứng như từ riêng (không bắt chuỗi giữa tên hàm)."""
-    ra = []
-    for so, dong in enumerate(text.splitlines(), 1):
-        if re.search(r"\b(TODO|FIXME)\b", dong):
-            ra.append((so, dong.strip()[:100]))
-    return ra
+    out = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if re.search(r"\b(TODO|FIXME)\b", line):
+            out.append((lineno, line.strip()[:100]))
+    return out
 
 
 def find_wikilinks(text: str) -> list[str]:
     """Mọi đích wikilink trong văn bản — bỏ phần #heading và |alias."""
-    ra = []
+    out = []
     for m in re.finditer(r"\[\[([^\[\]]+?)\]\]", text):
         # trong bảng markdown, pipe của alias bị escape thành \| — trả về pipe thường trước khi tách
         target = m.group(1).replace("\\|", "|").split("|")[0].split("#")[0].strip()
         if target:
-            ra.append(target)
-    return ra
+            out.append(target)
+    return out
 
 
 def broken_wikilinks(links: list[str], stems: set[str]) -> list[str]:
     """So đích link với kho tên: bỏ đường dẫn, bỏ đuôi .md (Obsidian resolve
     theo tên gốc); giữ nguyên đuôi khác (.pptx, .excalidraw…) để so tên đầy đủ."""
-    ra = []
+    out = []
     for l in links:
         item_name = l.rsplit("/", 1)[-1]
         if item_name.endswith(".md"):
             item_name = item_name[:-3]
         if item_name not in stems:
-            ra.append(l)
-    return ra
+            out.append(l)
+    return out
 
 
 def blind_spot_rows(kind: str, source: str, detail: str) -> str:
@@ -121,10 +121,10 @@ def scan(now: datetime | None = None) -> list[str]:
                     "so-song-cu", f.name,
                     f"{age_days} ngày không cập nhật — sổ sống là file phải lớn dần qua các phiên"))
         if f.name.startswith("(C)") and "Backlog" not in f.name:
-            for so, dong in find_dangling_labels(text)[:3]:
+            for lineno, line in find_dangling_labels(text)[:3]:
                 dangling.append(blind_spot_rows(
                     "nhan-treo", f.name,
-                    f"dòng {so}: «{dong}» — việc chờ phải về Backlog/ticket, mệnh đề dang dở phải có chủ"))
+                    f"dòng {lineno}: «{line}» — việc chờ phải về Backlog/ticket, mệnh đề dang dở phải có chủ"))
         if f.name.startswith("(C)"):
             for target in find_wikilinks(text):
                 links.append((f.name, target))
@@ -160,24 +160,24 @@ def scan(now: datetime | None = None) -> list[str]:
 
     try:
         from llmops.standard_ledger import current_stamp, scan_drift
-        dau = current_stamp()
+        stamp = current_stamp()
         for d in scan_drift():
             stamp_drift.append(blind_spot_rows(
                 "lech-dau", d,
-                f"chấm sạch dưới bộ chuẩn khác dấu hiện hành ({dau}) — cần đọc lại theo chuẩn mới"))
+                f"chấm sạch dưới bộ chuẩn khác dấu hiện hành ({stamp}) — cần đọc lại theo chuẩn mới"))
     except Exception as e:
         stamp_drift.append(blind_spot_rows("lech-dau", "llmops/standard_ledger.py",
                                      f"máy dò dấu chuẩn không chạy được: {e}"))
 
-    ra = []
+    out = []
     for group in (stale_living_docs, dangling, broken, orphans, isolated, stamp_drift):
-        ra += group[:CAP_PER_DETECTOR]
+        out += group[:CAP_PER_DETECTOR]
         if len(group) > CAP_PER_DETECTOR:
-            ra.append(blind_spot_rows("tràn", group[0].split("] ", 1)[1].split(" — ")[0],
+            out.append(blind_spot_rows("tràn", group[0].split("] ", 1)[1].split(" — ")[0],
                                    f"… cùng nhóm còn {len(group) - CAP_PER_DETECTOR} mục nữa"))
-    return ra
+    return out
 
 
 if __name__ == "__main__":
-    for dong in scan():
-        print(dong)
+    for line in scan():
+        print(line)

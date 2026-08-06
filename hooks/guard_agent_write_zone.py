@@ -48,16 +48,16 @@ def boc_writes_to(text: str) -> list[str] | None:
     if not block:
         return None
     ra = []
-    for dong in block.group(1).splitlines():
-        gia_tri = dong.strip().lstrip("-").strip().strip("\"'")
+    for line in block.group(1).splitlines():
+        gia_tri = line.strip().lstrip("-").strip().strip("\"'")
         if gia_tri:
             ra.append(gia_tri)
     return ra
 
 
-def nap_khai_tu_hop_dong() -> dict[str, list[str] | None]:
+def load_declaration_from_contract() -> dict[str, list[str] | None]:
     """Đọc mọi hợp đồng trong agents/ → map tên agent → writes_to."""
-    khai: dict[str, list[str] | None] = {}
+    declared: dict[str, list[str] | None] = {}
     for f in (REPO_ROOT / "agents").glob("*.md"):
         try:
             text = f.read_text(encoding="utf-8")
@@ -66,29 +66,29 @@ def nap_khai_tu_hop_dong() -> dict[str, list[str] | None]:
         m = re.search(r"^name:\s*(\S+)\s*$", text[:2000], re.MULTILINE)
         if not m:
             continue  # file tri thức đi kèm, không phải hợp đồng
-        khai[m.group(1)] = boc_writes_to(text)
-    return khai
+        declared[m.group(1)] = boc_writes_to(text)
+    return declared
 
 
 def phan_quyet(agent_type: str | None, file_path: str,
-               khai: dict[str, list[str] | None]) -> tuple[str, str]:
+               declared: dict[str, list[str] | None]) -> tuple[str, str]:
     """Phán quyết một lần ghi: ("qua"|"blocked", lý do). Hàm thuần — bộ đề kiểm được."""
     if not agent_type:
         return "qua", "phiên chính"
-    if agent_type not in khai:
+    if agent_type not in declared:
         return "qua", f"agent «{agent_type}» ngoài danh sách hợp đồng"
-    vung = khai[agent_type]
-    if vung is None:
+    zone = declared[agent_type]
+    if zone is None:
         return "qua", f"hợp đồng «{agent_type}» chưa khai writes_to"
     fpath = str(Path(file_path).resolve())
     if any(fpath.startswith(t) for t in THU_MUC_TAM):
         return "qua", "thư mục tạm"
-    for entry in vung:
+    for entry in zone:
         if fpath.startswith(str((AI_BRAIN_ROOT / entry).resolve()) + "/") or \
            fpath == str((AI_BRAIN_ROOT / entry).resolve()):
             return "qua", f"trong vùng khai «{entry}»"
     return "blocked", (f"agent «{agent_type}» ghi ngoài vùng khai writes_to "
-                    f"({', '.join(vung) if vung else 'danh sách rỗng — agent chỉ đọc'})")
+                    f"({', '.join(zone) if zone else 'danh sách rỗng — agent chỉ đọc'})")
 
 
 def main() -> None:
@@ -100,7 +100,7 @@ def main() -> None:
     if not fp:
         sys.exit(0)
 
-    verdict, ly_do = phan_quyet(d.get("agent_type"), fp, nap_khai_tu_hop_dong())
+    verdict, ly_do = phan_quyet(d.get("agent_type"), fp, load_declaration_from_contract())
     name = Path(fp).name
     if verdict == "blocked":
         print(f"Hàng rào vùng ghi chặn: «{name}» — {ly_do}. "

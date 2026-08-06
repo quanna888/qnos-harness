@@ -68,8 +68,8 @@ def test_wikilink_gay_chuan_hoa_duong_dan_va_duoi_md():
 
 def test_moi_blind_spot_rows_mang_ten_nguon_cu_the():
     from llmops.blind_spots import blind_spot_rows
-    dong = blind_spot_rows("so-song-cu", "(C) Sổ nhu cầu.md", "43 ngày không cập nhật")
-    assert "(C) Sổ nhu cầu.md" in dong and "43 ngày" in dong
+    line = blind_spot_rows("so-song-cu", "(C) Sổ nhu cầu.md", "43 ngày không cập nhật")
+    assert "(C) Sổ nhu cầu.md" in line and "43 ngày" in line
     try:
         blind_spot_rows("so-song-cu", "", "mơ hồ không tên file")
         assert False, "phải từ chối dòng không tên nguồn"

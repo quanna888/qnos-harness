@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from llmops.wikilink_adjacency import (_is_candidate, index_names, co_objective, reverse_map,
+from llmops.wikilink_adjacency import (_is_candidate, index_names, has_objective, reverse_map,
                             gloss, filter_orphans, filter_isolated,
                             tim_dataview_folder)
 
@@ -116,6 +116,6 @@ def test_loc_co_lap_bo_qua_file_khong_khai_muc_tieu():
 
 
 def test_co_objective_doc_frontmatter():
-    assert co_objective('---\nobjective: "làm gì"\nstatus: nháp\n---\nthân') is True
-    assert co_objective('---\nstatus: nháp\n---\nthân') is False
-    assert co_objective("không frontmatter") is False
+    assert has_objective('---\nobjective: "làm gì"\nstatus: nháp\n---\nthân') is True
+    assert has_objective('---\nstatus: nháp\n---\nthân') is False
+    assert has_objective("không frontmatter") is False

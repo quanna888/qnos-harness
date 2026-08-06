@@ -30,7 +30,7 @@ def main() -> None:
     print(f"Lượt đem chấm: phiên {turns['session']} · lượt {turns['seq']} · ghi {turns['wrote']}")
     de = cold_read_judge.prompt_of(turns)
     print("\n--- đề bài (300 ký tự đầu) ---\n" + de[:300] + "…\n")
-    out = cold_read_judge._goi_llm(cold_read_judge.DEFAULT_MODEL, de)
+    out = cold_read_judge._call_llm(cold_read_judge.DEFAULT_MODEL, de)
     print("--- model trả về ---\n" + (out or "(không có output)"))
     print("\n--- bóc điểm ---")
     print(json.dumps(cold_read_judge.parse_verdict(out or ""), ensure_ascii=False, indent=1))

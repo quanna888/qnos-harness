@@ -62,7 +62,7 @@ def distill_from_lessons(text: str) -> list[dict]:
     Hàm thuần trên chuỗi — bộ đề máy kiểm được."""
     ra = []
     for part in re.split(r"^## ", text, flags=re.MULTILINE)[1:]:
-        dong_dau = part.splitlines()[0].strip()
+        first_line = part.splitlines()[0].strip()
         m = re.search(r"\*\*Luật rút ra:\*\*\s*(.+?)(?=\n- \*\*|\n## |\Z)",
                       part, re.DOTALL)
         if not m:
@@ -70,7 +70,7 @@ def distill_from_lessons(text: str) -> list[dict]:
         content = " ".join(m.group(1).split())[:400]
         ra.append({"id": _id(content), "content": content, "source": "manual",
                    "confidence": CONFIDENCE_MANUAL, "status": "alive",
-                   "trace": f"tasks/lessons.md — mục «{dong_dau[:80]}»"})
+                   "trace": f"tasks/lessons.md — mục «{first_line[:80]}»"})
     return ra
 
 
@@ -169,8 +169,8 @@ def main() -> None:
     if args.show or args.distill or args.disable:
         injected = {i["id"] for i in pick_to_inject(store)}
         for i in sorted(store, key=lambda x: -x.get("confidence", 0)):
-            dau = "➤" if i["id"] in injected else ("·" if i["status"] == "alive" else "✗")
-            print(f' {dau} {i["id"]} {i["confidence"]:.2f} [{i["source"]}] {i["content"][:90]}')
+            marker = "➤" if i["id"] in injected else ("·" if i["status"] == "alive" else "✗")
+            print(f' {marker} {i["id"]} {i["confidence"]:.2f} [{i["source"]}] {i["content"][:90]}')
         print(f"(➤ = sẽ tiêm đầu phiên: tin cậy ≥ {INJECT_THRESHOLD}, tối đa {INJECT_CAP})")
 
     if args.suggest:

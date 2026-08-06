@@ -722,10 +722,10 @@ def _defs_html() -> str:
     out = ['<h3>Định nghĩa các ô</h3><div class="sub">tên ô cố định — số liệu theo lượt đang chọn</div>']
     for zone, boxes in DEFINITIONS:
         out.append(f'<div class="dz">{html.escape(zone)}</div>')
-        for _k, item_name, la_gi, source in boxes:
+        for _k, item_name, what_is, source in boxes:
             out.append(
                 f'<div class="li"><div class="h"><b>{html.escape(item_name)}</b></div>'
-                f'<div class="c">{html.escape(la_gi)}</div>'
+                f'<div class="c">{html.escape(what_is)}</div>'
                 f'<div class="c" style="opacity:.65;margin-top:2px">Nguồn: {html.escape(source)}</div></div>')
     return "".join(out)
 

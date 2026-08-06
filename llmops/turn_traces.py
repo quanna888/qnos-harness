@@ -325,8 +325,8 @@ def _writes_pairs(q: _Scanner, lookup_first: list[str] | None = None) -> list[tu
     Bỏ qua nó là báo oan; đo trên kho vết thật cho 52,5% vi phạm là oan kiểu này.
     Ngữ cảnh bị nén thì bên gọi đặt lại danh sách này — thứ đọc trước đó mất rồi.
     """
-    dau = list(lookup_first or [])
-    return [(fp, "\n".join(dau + q.reads[:idx])) for fp, idx in q.writes]
+    head = list(lookup_first or [])
+    return [(fp, "\n".join(head + q.reads[:idx])) for fp, idx in q.writes]
 
 
 def extract_sessions(path: Path, lint_cache: dict) -> list[dict]:

@@ -8,8 +8,8 @@ def test_tra_cuu_bac_cau_qua_luot_trong_cung_phien():
     q.reads = []
     q.writes = [("/vault/06 Ontology/x.md", 0)]
 
-    khong_bac_cau = _writes_pairs(q)
-    assert khong_bac_cau[0][1] == ""
+    no_bridge = _writes_pairs(q)
+    assert no_bridge[0][1] == ""
 
-    co_bac_cau = _writes_pairs(q, ["đã đọc _registry.md"])
-    assert "_registry.md" in co_bac_cau[0][1]
+    has_bridge = _writes_pairs(q, ["đã đọc _registry.md"])
+    assert "_registry.md" in has_bridge[0][1]

@@ -23,7 +23,7 @@ HOOK_ID = "block-generated-file-edit"
 TEMPLATE_SEGMENT = "/99 Templates/"
 
 
-def _la_may_sinh(fp: str) -> bool:
+def _is_generated(fp: str) -> bool:
     """File có frontmatter đánh dấu máy-sinh không (do_not_edit: true / generated_from:)."""
     try:
         with open(fp, encoding="utf-8") as fh:
@@ -59,7 +59,7 @@ def main() -> None:
               file=sys.stderr)
         sys.exit(2)
 
-    if _la_may_sinh(fp):
+    if _is_generated(fp):
         print(f"Hàng rào vùng cấm chặn: «{name}» là file MÁY-SINH "
               "(frontmatter do_not_edit/generated_from) — không vá tay, bản vá sẽ bị lần "
               "sinh sau đè mất. Muốn đổi nội dung: sửa script sinh trong repo nguồn rồi "

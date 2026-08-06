@@ -68,8 +68,8 @@ def test_ghi_so_roi_doc_lai_khop(tmp_path):
 # ------------------------------------------------------------ máy dò lệch dấu
 
 def test_lech_bat_dung_file_co_dau_khac_current_stamp():
-    so = {"a.md": "cũ", "b.md": "nay", "c.md": "cũ"}
-    assert drift_of(so, "nay") == ["a.md", "c.md"]
+    ledger = {"a.md": "cũ", "b.md": "nay", "c.md": "cũ"}
+    assert drift_of(ledger, "nay") == ["a.md", "c.md"]
 
 
 def test_lech_so_rong_thi_khong_bao_gi():
@@ -107,8 +107,8 @@ def test_mark_tat_ca_chi_doi_dau_khong_them_file(tmp_path, monkeypatch):
     monkeypatch.setattr(dc, "LEDGER_FILE", p)
     monkeypatch.setattr(dc, "current_stamp", lambda: "mới")
 
-    so_luong = dc.mark_all()
-    assert so_luong == 2
+    count = dc.mark_all()
+    assert count == 2
     assert read_ledger(p) == {"QN OS/(C) A.md": "mới", "QN OS/(C) B.md": "mới"}
     assert drift_of(read_ledger(p), "mới") == []
 

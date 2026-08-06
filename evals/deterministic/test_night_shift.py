@@ -91,7 +91,7 @@ def test_plist_ca_dem_dung_khoa_bat_buoc():
         assert key in text, f"plist thiếu {key}"
 
 
-def _luot_gate(target, missing, session="p1", stt=1):
+def _turn_gate(target, missing, session="p1", stt=1):
     return {"session": session, "seq": stt,
             "gate": [{"verdict": "violations", "target": target, "missing": [missing]}]}
 
@@ -100,16 +100,16 @@ def test_luat_violations_lap_moi_thanh_co_do():
     """Vi phạm một lần chưa thành nếp; lặp từ 2 lượt mới báo cho Giám đốc."""
     from llmops import night_shift
 
-    mot_lan = night_shift._repeated_rule_violations([_luot_gate("06 Ontology/", "_registry.md")])
-    assert mot_lan == []
+    one_time = night_shift._repeated_rule_violations([_turn_gate("06 Ontology/", "_registry.md")])
+    assert one_time == []
 
-    lap = night_shift._repeated_rule_violations([
-        _luot_gate("06 Ontology/", "_registry.md", stt=1),
-        _luot_gate("06 Ontology/", "_registry.md", stt=2),
+    repeated = night_shift._repeated_rule_violations([
+        _turn_gate("06 Ontology/", "_registry.md", stt=1),
+        _turn_gate("06 Ontology/", "_registry.md", stt=2),
     ])
-    assert len(lap) == 1
-    assert "06 Ontology/" in lap[0] and "_registry.md" in lap[0]
-    assert "2 lượt" in lap[0]
+    assert len(repeated) == 1
+    assert "06 Ontology/" in repeated[0] and "_registry.md" in repeated[0]
+    assert "2 lượt" in repeated[0]
 
 
 def test_co_do_gom_ca_luat_violations_lap():
@@ -124,17 +124,17 @@ def test_dem_theo_luot_khong_dem_theo_file_ghi():
     """Một lượt ghi ba file thiếu cùng nguồn = MỘT lần quên, không phải ba."""
     from llmops import night_shift
 
-    ba_file_mot_luot = [{
+    three_files_one_turn = [{
         "session": "p1", "seq": 1,
         "gate": [{"verdict": "violations", "target": "(C) *", "missing": ["chuan.md"]}] * 3,
     }]
-    assert night_shift._repeated_rule_violations(ba_file_mot_luot) == []
+    assert night_shift._repeated_rule_violations(three_files_one_turn) == []
 
-    hai_luot = [
+    two_turns = [
         {"session": "p1", "seq": 1,
          "gate": [{"verdict": "violations", "target": "(C) *", "missing": ["chuan.md"]}] * 3},
         {"session": "p1", "seq": 2,
          "gate": [{"verdict": "violations", "target": "(C) *", "missing": ["chuan.md"]}]},
     ]
-    ra = night_shift._repeated_rule_violations(hai_luot)
+    ra = night_shift._repeated_rule_violations(two_turns)
     assert len(ra) == 1 and "2 lượt" in ra[0]

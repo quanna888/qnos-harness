@@ -63,7 +63,7 @@ DMAP_REL = ("07 EA Artifacts", "(C) D — Applications Map.md")
 _SO_MA_CACHE = {}
 
 
-def so_ma_he(path):
+def count_system_codes(path):
     """Đọc sổ mã hệ (artifact D — Applications Map) bằng cách tìm ngược lên các thư
     mục cha của file đang lint. Trả (đường dẫn sổ, {mã: tên hệ}); không thấy sổ →
     ("", {}) và phép kiểm dãy mã tự tắt (fail open, không cản việc)."""
@@ -188,7 +188,7 @@ def lint(path):
     # Sổ mã (artifact D) được miễn phép kiểm dãy mã: bảng bộ giải pháp ở cuối file
     # liệt kê mã thành viên, mà tên từng mã nằm ngay bảng phía trên trong CÙNG file
     # — người đọc tra được tại chỗ, không phải mở file khác.
-    dmap_path, ma_he = so_ma_he(path)
+    dmap_path, ma_he = count_system_codes(path)
     day_ma = None if str(Path(path).resolve()) == dmap_path else day_ma_tran(ma_he)
 
     # 2. mở đầu 3 câu + callout
@@ -237,11 +237,11 @@ def lint(path):
         if not in_callout(lines, idx):
             # đo phần giải nghĩa trên dòng GỐC: gloss nằm trong ngoặc kép vẫn là gloss
             if raw.lstrip().startswith("|"):
-                cap = [(m.group(1), m.group(2)) for m in NHAN_TRONG_O.finditer(raw)]
+                cell_labels = [(m.group(1), m.group(2)) for m in NHAN_TRONG_O.finditer(raw)]
             else:
                 m = NHAN_DAU_DONG.match(raw)
-                cap = [(m.group(1), m.group(2))] if m else []
-            for nhan, con_lai in cap:
+                cell_labels = [(m.group(1), m.group(2))] if m else []
+            for nhan, con_lai in cell_labels:
                 if nhan_nen_thieu_chu_ngu(nhan, con_lai):
                     errs.append((no, f"nhãn «{nhan.strip()[:45]}» là cụm nén thiếu chủ ngữ "
                                      f"— viết thành câu nói rõ ai làm gì với cái gì, "

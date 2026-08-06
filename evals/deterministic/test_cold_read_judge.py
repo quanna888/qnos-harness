@@ -69,10 +69,10 @@ def test_nap_dung_cache_va_ton_trong_tran(tmp_path, monkeypatch):
     monkeypatch.setattr(cold_read_judge, "TRACES_DIR", tmp_path)
     monkeypatch.setenv("QNOS_JUDGE", "1")
     monkeypatch.setenv("QNOS_JUDGE_MAX", "1")
-    goi_dem = []
+    call_count = []
 
     def call_fn(prompt):
-        goi_dem.append(prompt)
+        call_count.append(prompt)
         return json.dumps({"role": {"verdict": "pass", "reason": "ok"},
                            "missing_data": {"verdict": "not_applicable", "reason": "ok"}})
 
@@ -80,17 +80,17 @@ def test_nap_dung_cache_va_ton_trong_tran(tmp_path, monkeypatch):
     r2 = _rec(seq=2, ts="2026-01-02T00:00:00Z")
     sessions = [{"turns": [r1, r2]}]
     cold_read_judge.load_judgements(sessions, call_fn=call_fn)
-    assert len(goi_dem) == 1                       # trần 1 → chỉ chấm lượt mới nhất
+    assert len(call_count) == 1                       # trần 1 → chỉ chấm lượt mới nhất
     assert "cold_read_judge" in r2 and "cold_read_judge" not in r1
 
     cold_read_judge.load_judgements([{"turns": [_rec(seq=2, ts="2026-01-02T00:00:00Z")]}], call_fn=call_fn)
-    assert len(goi_dem) == 1                       # lượt đã chấm → dùng cache, không gọi lại
+    assert len(call_count) == 1                       # lượt đã chấm → dùng cache, không gọi lại
 
 
 def test_nap_tat_sinh_moi_chi_dung_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(cold_read_judge, "JUDGE_FILE", tmp_path / "gk.json")
     monkeypatch.setattr(cold_read_judge, "TRACES_DIR", tmp_path)
     monkeypatch.setenv("QNOS_JUDGE", "0")
-    goi_dem = []
-    cold_read_judge.load_judgements([{"turns": [_rec()]}], call_fn=lambda p: goi_dem.append(p))
-    assert not goi_dem
+    call_count = []
+    cold_read_judge.load_judgements([{"turns": [_rec()]}], call_fn=lambda p: call_count.append(p))
+    assert not call_count

@@ -96,7 +96,7 @@ def tim_dataview_folder(text: str) -> list[str]:
     return ra
 
 
-def co_objective(text: str) -> bool:
+def has_objective(text: str) -> bool:
     m = re.match(r"^---\n(.*?)\n---", text, re.DOTALL)
     return bool(m and re.search(r"^objective:\s*\S", m.group(1), re.MULTILINE))
 
@@ -110,9 +110,9 @@ def filter_orphans(candidates: list[str], incoming: dict[str, list[str]],
     README), nên coi «FROM một thư mục» là «mọi file trong cây đã được liệt kê»
     sẽ che mất mồ côi thật ở các thư mục con.
     """
-    tap = {tm for tm in dirs_with_index if tm}
+    dirs_set = {tm for tm in dirs_with_index if tm}
     return [d for d in candidates
-            if not incoming.get(d) and d.rsplit("/", 1)[0] not in tap]
+            if not incoming.get(d) and d.rsplit("/", 1)[0] not in dirs_set]
 
 
 def filter_isolated(candidates: list[str], outgoing: dict[str, list[str]],
@@ -161,7 +161,7 @@ def summary() -> dict:
         except OSError:
             continue
         directory += tim_dataview_folder(text)
-        if co_objective(text):
+        if has_objective(text):
             has_objective.add(d)
         targets = []
         for target in find_wikilinks(text):

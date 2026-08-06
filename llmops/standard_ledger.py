@@ -55,8 +55,8 @@ def hash_of(*content: str) -> str:
     return h.hexdigest()[:STAMP_LEN]
 
 
-def ledger_row(fpath: str, dau: str, at: str) -> str:
-    return json.dumps({"file": fpath, "stamp": dau, "at": at}, ensure_ascii=False)
+def ledger_row(fpath: str, stamp: str, at: str) -> str:
+    return json.dumps({"file": fpath, "stamp": stamp, "at": at}, ensure_ascii=False)
 
 
 def read_ledger(p: Path) -> dict[str, str]:
@@ -66,12 +66,12 @@ def read_ledger(p: Path) -> dict[str, str]:
         text = p.read_text(encoding="utf-8")
     except OSError:
         return ra
-    for dong in text.splitlines():
-        dong = dong.strip()
-        if not dong:
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
             continue
         try:
-            d = json.loads(dong)
+            d = json.loads(line)
         except json.JSONDecodeError:
             continue
         if isinstance(d, dict) and d.get("file"):
@@ -88,9 +88,9 @@ def write_ledger(p: Path, record: dict[str, str], default_stamp: str, at: str) -
     temp.replace(p)
 
 
-def drift_of(so: dict[str, str], current_stamp: str) -> list[str]:
+def drift_of(ledger: dict[str, str], current_stamp: str) -> list[str]:
     """File có dấu khác dấu hiện hành — chấm sạch dưới bộ chuẩn đã đổi."""
-    return sorted(f for f, d in so.items() if d != current_stamp)
+    return sorted(f for f, d in ledger.items() if d != current_stamp)
 
 
 # ------------------------------------------------------------- máy quét vault
@@ -130,13 +130,13 @@ def seed(now: datetime | None = None) -> dict[str, int]:
 
     now = now or datetime.now()
     at = now.isoformat(timespec="seconds")
-    dau = current_stamp()
-    so = read_ledger(LEDGER_FILE)
+    stamp = current_stamp()
+    ledger = read_ledger(LEDGER_FILE)
     count = {"new": 0, "existing": 0, "errors": 0, "generated": 0}
 
     for f in _candidates():
         key = str(f.relative_to(VAULT_QN_OS.parent))
-        if key in so:
+        if key in ledger:
             count["existing"] += 1
             continue
         try:
@@ -150,19 +150,19 @@ def seed(now: datetime | None = None) -> dict[str, int]:
         if errs:
             count["errors"] += 1
             continue
-        so[key] = dau
+        ledger[key] = stamp
         count["new"] += 1
 
-    write_ledger(LEDGER_FILE, so, dau, at)
+    write_ledger(LEDGER_FILE, ledger, stamp, at)
     return count
 
 
 def mark(rel_path: str, now: datetime | None = None) -> None:
     """Đóng dấu hiện hành cho một file — dùng SAU khi người đã đọc lại file đó."""
     now = now or datetime.now()
-    so = read_ledger(LEDGER_FILE)
-    so[rel_path] = current_stamp()
-    write_ledger(LEDGER_FILE, so, current_stamp(), now.isoformat(timespec="seconds"))
+    ledger = read_ledger(LEDGER_FILE)
+    ledger[rel_path] = current_stamp()
+    write_ledger(LEDGER_FILE, ledger, current_stamp(), now.isoformat(timespec="seconds"))
 
 
 def mark_all(now: datetime | None = None) -> int:
@@ -178,12 +178,12 @@ def mark_all(now: datetime | None = None) -> int:
     Không nạp thêm file mới vào sổ — việc đó là của gieo().
     """
     now = now or datetime.now()
-    so = read_ledger(LEDGER_FILE)
-    if not so:
+    ledger = read_ledger(LEDGER_FILE)
+    if not ledger:
         return 0
-    dau = current_stamp()
-    write_ledger(LEDGER_FILE, {f: dau for f in so}, dau, now.isoformat(timespec="seconds"))
-    return len(so)
+    stamp = current_stamp()
+    write_ledger(LEDGER_FILE, {f: stamp for f in ledger}, stamp, now.isoformat(timespec="seconds"))
+    return len(ledger)
 
 
 def scan_drift() -> list[str]:

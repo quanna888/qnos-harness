@@ -115,7 +115,7 @@ def merge(rec: dict, scores: dict, model: str) -> None:
                         "model": model.replace("claude-", "")}
 
 
-def _goi_llm(model: str, prompt: str) -> str | None:
+def _call_llm(model: str, prompt: str) -> str | None:
     try:
         r = subprocess.run(["claude", "-p", "--model", model],
                            input=prompt, capture_output=True, text=True, timeout=TIMEOUT_S)
@@ -129,7 +129,7 @@ def load_judgements(sessions: list[dict], call_fn=None) -> None:
     """Gắn điểm giám khảo cho các lượt đáng chấm của mọi phiên: lượt đã có trong
     cache dùng lại; lượt mới chấm tối đa QNOS_JUDGE_MAX (ưu tiên mới nhất)."""
     model = os.environ.get("QNOS_JUDGE_MODEL", DEFAULT_MODEL)
-    call_fn = call_fn or (lambda p: _goi_llm(model, p))
+    call_fn = call_fn or (lambda p: _call_llm(model, p))
     cache: dict[str, dict] = {}
     if JUDGE_FILE.exists():
         try:
@@ -148,12 +148,12 @@ def load_judgements(sessions: list[dict], call_fn=None) -> None:
             unscored.append(l)
 
     newly_generated = os.environ.get("QNOS_JUDGE", "1") != "0"
-    cap = int(os.environ.get("QNOS_JUDGE_MAX", "12"))
+    judge_cap = int(os.environ.get("QNOS_JUDGE_MAX", "12"))
     if newly_generated and unscored:
         unscored.sort(key=lambda l: l.get("ts") or "", reverse=True)
-        picked, missed = unscored[:cap], unscored[cap:]
+        picked, missed = unscored[:judge_cap], unscored[judge_cap:]
         print(f"  giám khảo: chấm {len(picked)} lượt (model {model})"
-              + (f" — {len(missed)} lượt trượt trần QNOS_JUDGE_MAX={cap}, "
+              + (f" — {len(missed)} lượt trượt trần QNOS_JUDGE_MAX={judge_cap}, "
                  "sẽ chấm ở các lần build sau" if missed else "") + "…")
         prompts = []
         for l in picked:
