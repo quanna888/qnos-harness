@@ -1,8 +1,8 @@
 ---
-name: viet-sales-deck
+name: write-sales-deck
 description: Quy trình làm slide bán hàng cho một khách hàng cụ thể — mở effort wayfinder, nghiên cứu khách có nguồn, grilling khung câu chuyện với Giám đốc, chốt dàn rồi dựng deck PPTX editable kèm kịch bản nói. Dùng khi user nói "làm slide bán hàng", "deck chào khách", "proposal trình khách hàng X".
 vong_nghien_cuu: co
-agent_nghien_cuu: nghien-cuu
+agent_nghien_cuu: researcher
 nap_bat_buoc:
   - "CLAUDE.md của project khách hàng (tạo mới nếu chưa có)"
   - "07 EA Artifacts/(C) I — Bản đồ Sản phẩm ↔ Năng lực khách hàng.md"
@@ -11,13 +11,13 @@ gates: [lint_van_ban]
 
 # Viết sales deck — mở effort → nghiên cứu → grilling → dàn → dựng → kịch bản
 
-Skill này đóng khuôn loại việc làm slide bán hàng cho MỘT khách hàng: câu chuyện do Giám đốc chốt qua grilling, số liệu truy được về hồ sơ nghiên cứu, deck là PowerPoint native sửa được từng chữ. Phần khai frontmatter ở trên là hợp đồng cho máy chấm; thân dưới là quy trình cho model. Ca mẫu đã nghiệm thu: một effort proposal hợp tác với ngân hàng khách hàng; thiết kế gốc ở ticket "Skill viet-sales-deck và khung 5 câu hỏi workflow" (project Harness vận hành vault).
+Skill này đóng khuôn loại việc làm slide bán hàng cho MỘT khách hàng: câu chuyện do Giám đốc chốt qua grilling, số liệu truy được về hồ sơ nghiên cứu, deck là PowerPoint native sửa được từng chữ. Phần khai frontmatter ở trên là hợp đồng cho máy chấm; thân dưới là quy trình cho model. Ca mẫu đã nghiệm thu: một effort proposal hợp tác với ngân hàng khách hàng; thiết kế gốc ở ticket "Skill write-sales-deck và khung 5 câu hỏi workflow" (project Harness vận hành vault).
 
-Bản MÁY-SINH từ qnos-harness (`skills/viet-sales-deck/SKILL.md`). Sửa ở đó rồi `make release`.
+Bản MÁY-SINH từ qnos-harness (`skills/write-sales-deck/SKILL.md`). Sửa ở đó rồi `make release`.
 
 ## Khi nào dùng
 
-User cần bộ tài liệu chào hàng cho một khách cụ thể (deck + kịch bản trình bày). Nếu chỉ cần bài trình bày định hướng không gắn khách → skill `viet-tham-luan`. Nếu chỉ cần tái tạo một slide từ ảnh → skill `anh-sang-pptx` trực tiếp.
+User cần bộ tài liệu chào hàng cho một khách cụ thể (deck + kịch bản trình bày). Nếu chỉ cần bài trình bày định hướng không gắn khách → skill `write-strategy-talk`. Nếu chỉ cần tái tạo một slide từ ảnh → skill `image-to-slides` trực tiếp.
 
 ## Bước 1 — MỞ EFFORT
 
@@ -25,7 +25,7 @@ Effort sales deck là loại một-lần-có-deadline → dựng theo mẫu wayf
 
 ## Bước 2 — NGHIÊN CỨU KHÁCH
 
-Giao agent `nghien-cuu` đúc hồ sơ dẫn chứng: thị trường của khách, đối thủ, hệ sinh thái, số liệu nền. Sản phẩm là MỘT file hồ sơ có nguồn từng mục, số vênh nguồn tách riêng. Luật cứng: mọi con số xuất hiện trong slide phải truy được về hồ sơ này — số không có trong hồ sơ thì không lên slide.
+Giao agent `researcher` đúc hồ sơ dẫn chứng: thị trường của khách, đối thủ, hệ sinh thái, số liệu nền. Sản phẩm là MỘT file hồ sơ có nguồn từng mục, số vênh nguồn tách riêng. Luật cứng: mọi con số xuất hiện trong slide phải truy được về hồ sơ này — số không có trong hồ sơ thì không lên slide.
 
 ## Bước 3 — GRILLING KHUNG CÂU CHUYỆN
 
@@ -37,7 +37,7 @@ Chốt mạch trình bày (các phần lớn) với Giám đốc TRƯỚC, viế
 
 ## Bước 5 — DỰNG DECK EDITABLE
 
-PowerPoint native bằng bộ đồ nghề `pptx_kit.py` (thư mục skill `anh-sang-pptx`): chữ là text box, khung/pill là shape, hình minh họa cắt rời đặt đúng tọa độ. Có ảnh mẫu (từ Canva, từ tham khảo) thì chạy đúng quy trình 6 bước của skill `anh-sang-pptx`. Nghiệm thu bằng máy + mắt: QA chồng chữ (`text_overlaps`) và render QuickLook từ CHÍNH template deck so với bản mẫu. Ghi file đích: kiểm file khóa PowerPoint (`lockfile_of`) trước khi báo xong.
+PowerPoint native bằng bộ đồ nghề `pptx_kit.py` (thư mục skill `image-to-slides`): chữ là text box, khung/pill là shape, hình minh họa cắt rời đặt đúng tọa độ. Có ảnh mẫu (từ Canva, từ tham khảo) thì chạy đúng quy trình 6 bước của skill `image-to-slides`. Nghiệm thu bằng máy + mắt: QA chồng chữ (`text_overlaps`) và render QuickLook từ CHÍNH template deck so với bản mẫu. Ghi file đích: kiểm file khóa PowerPoint (`lockfile_of`) trước khi báo xong.
 
 ## Bước 6 — KỊCH BẢN NÓI VÀ ĐÓNG EFFORT
 

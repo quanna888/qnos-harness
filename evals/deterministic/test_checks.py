@@ -57,7 +57,7 @@ LUAT_MAU = """
 | Ghi vào | Phải tra trước trong cùng lượt |
 |---|---|
 | `07 EA Artifacts/` | `07 EA Artifacts/(C) D — Applications Map.md` + `06 Ontology/entity-names.md` |
-| file `(C) *` bất kỳ (trừ `00 Notes/` · `01 Journals/` · `99 Templates/` · `ADR/`) | `(C) Chuẩn văn bản.md` HOẶC `skill:review-van-ban` |
+| file `(C) *` bất kỳ (trừ `00 Notes/` · `01 Journals/` · `99 Templates/` · `ADR/`) | `(C) Chuẩn văn bản.md` HOẶC `skill:review-document` |
 <!-- tra-truoc-viet:end -->
 """
 
@@ -72,7 +72,7 @@ def test_boc_luat_tu_van_ban():
     assert len(rules[0]["alts"]) == 1 and len(rules[0]["alts"][0]) == 2
     assert rules[1]["glob"] == "(c) *"
     assert len(rules[1]["alts"]) == 2  # HOẶC → hai phương án
-    assert rules[1]["alts"][1] == [{"skill": "review-van-ban"}]
+    assert rules[1]["alts"][1] == [{"skill": "review-document"}]
 
 
 def test_van_ban_khong_co_khoi_luat():
@@ -103,7 +103,7 @@ def test_gate_tra_sau_khi_viet_khong_tinh():
 def test_gate_skill_thay_duoc_viec_doc_chuan():
     rules = luat.rules_from_text(LUAT_MAU)
     ea_tra = "QN OS/07 EA Artifacts/(C) D — Applications Map.md\nQN OS/06 Ontology/entity-names.md"
-    out = luat.cham_gate([(EA_FILE, ea_tra)], ["review-van-ban"], rules, [])
+    out = luat.cham_gate([(EA_FILE, ea_tra)], ["review-document"], rules, [])
     assert all(g["verdict"] == "dat" for g in out)
 
 

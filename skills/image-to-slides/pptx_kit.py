@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """pptx_kit — bộ đồ nghề tái tạo slide từ ảnh thành PPTX editable.
 
-Dùng bởi skill anh-sang-pptx. Mọi hàm nhận/trả tọa độ theo PIXEL ẢNH GỐC;
+Dùng bởi skill image-to-slides. Mọi hàm nhận/trả tọa độ theo PIXEL ẢNH GỐC;
 SlideKit lo quy đổi sang inch khi dựng slide. Không sửa ảnh gốc in-place.
 """
 import os

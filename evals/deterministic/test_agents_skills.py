@@ -23,7 +23,7 @@ def _frontmatter(text: str) -> dict:
     return fm
 
 
-THO_7_MUC = {"ea-writer", "nghien-cuu", "tham-luan-writer", "bao-cao-writer"}
+THO_7_MUC = {"ea-writer", "researcher", "strategy-talk-writer", "report-writer"}
 
 
 def test_moi_agent_du_hop_dong_7_muc_va_frontmatter():
@@ -42,12 +42,12 @@ def test_moi_agent_du_hop_dong_7_muc_va_frontmatter():
 
 def test_whitelists_nhan_du_doi_tho():
     wl = hop_dong.whitelists()
-    assert "Edit" in wl["tham-luan-writer"] and "Bash" in wl["bao-cao-writer"]
-    assert "Write" not in wl["nghien-cuu"] and "Edit" not in wl["nghien-cuu"]
+    assert "Edit" in wl["strategy-talk-writer"] and "Bash" in wl["report-writer"]
+    assert "Write" not in wl["researcher"] and "Edit" not in wl["researcher"]
 
 
 def test_skill_khai_du_phan_cho_may():
-    can = {"viet-tham-luan": "co", "viet-bao-cao": "khong"}
+    can = {"write-strategy-talk": "co", "write-ops-report": "khong"}
     for ten, vong in can.items():
         text = (REPO / "skills" / ten / "SKILL.md").read_text(encoding="utf-8")
         fm = _frontmatter(text)
@@ -77,6 +77,6 @@ def test_manifest_cai_du_nguon_ton_tai():
         assert "/QN OS/.claude/" in str(dst) \
             or dst.name in {"CLAUDE.md", "(C) Chuẩn văn bản.md"}
     ten_dich = {dst.name for _, dst in FILES} | {dst.parent.name for _, dst in FILES}
-    for can in ("nghien-cuu.md", "tham-luan-writer.md", "bao-cao-writer.md",
-                "viet-tham-luan", "viet-bao-cao"):
+    for can in ("researcher.md", "strategy-talk-writer.md", "report-writer.md",
+                "write-strategy-talk", "write-ops-report"):
         assert can in ten_dich, f"manifest thiếu {can}"

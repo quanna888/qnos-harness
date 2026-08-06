@@ -1,5 +1,5 @@
 ---
-name: viet-jd
+name: write-job-post
 description: Viết tin tuyển dụng (JD) cho một vị trí của TTCN — theo khuôn tin thật đang đăng trên thị trường Việt Nam, không theo khuôn kế hoạch tuyển nội bộ. Dùng khi user nói "viết JD", "viết tin tuyển dụng", "mô tả công việc cho vị trí", "đăng tuyển vị trí", hoặc chê một bản JD sai format.
 vong_nghien_cuu: co
 nap_bat_buoc:
@@ -11,7 +11,7 @@ gates: []
 
 Skill này đóng khuôn loại việc viết tin tuyển dụng. Nội dung chính của nó là một ranh giới hay bị vi phạm: **tin tuyển là văn bản đăng cho ứng viên đọc, khác hoàn toàn kế hoạch tuyển dụng là văn bản cho hội đồng tuyển dùng.** Trộn hai thứ vào một file là lỗi thường gặp nhất, và người đọc nhận ra ngay vì tin tuyển hiện ra không giống bất cứ tin nào họ từng thấy.
 
-Bản MÁY-SINH từ qnos-harness (`skills/viet-jd/SKILL.md`). Sửa ở đó rồi `make release`.
+Bản MÁY-SINH từ qnos-harness (`skills/write-job-post/SKILL.md`). Sửa ở đó rồi `make release`.
 
 ## Ranh giới: cái gì thuộc tin tuyển, cái gì thuộc kế hoạch tuyển
 
@@ -48,6 +48,19 @@ Sai, vì liệt kê cấu phần thay vì nói việc: "Định tuyến mô hìn
 
 Sai, vì gắn mốc thời gian: "Tuần 3 tới tuần 8: đưa việc cấp hạn mức thành cơ chế." Mốc thuộc kế hoạch tuyển.
 
+## Không đưa số liệu và hiện trạng nội bộ vào tin tuyển
+
+Tin tuyển là văn bản công khai, người ngoài đọc được, gồm cả đối thủ và khách hàng. Bốn loại thông tin sau thuộc tài liệu nội bộ, không thuộc tin tuyển:
+
+| Loại thông tin | Ví dụ viết sai | Cách viết đúng trong tin |
+|---|---|---|
+| Quy mô nhân sự | "để đội ngũ 120 kỹ sư sản xuất phần mềm bằng agent" | "phục vụ toàn bộ đội ngũ phát triển của Trung tâm" |
+| Hiện trạng còn yếu | "hiện chưa có lớp kiểm soát và chấm chất lượng" | phát biểu thành phạm vi công việc: "xây dựng lớp kiểm soát và chấm chất lượng" |
+| Tên khách hàng cụ thể | tên riêng của một ngân hàng đang là khách | gọi theo phân khúc: "ngân hàng, ví điện tử, công ty tài chính tiêu dùng" |
+| Ngân sách, doanh thu, chi phí nội bộ | mức chi công cụ, quỹ lương, doanh thu từng mảng | bỏ hẳn |
+
+Ngoại lệ một chiều: con số thu nhập và con số quy mô đầu tư đã được duyệt công bố thì đưa vào mục Quyền lợi, vì đó là thứ kéo ứng viên nộp hồ sơ.
+
 ## Bước 1 — CHỐT DỮ KIỆN, không tự bịa
 
 Bốn dữ kiện chỉ user quyết được, thiếu cái nào thì hỏi trước khi viết (một câu một lượt, option đánh số, luôn mời tự gõ):
@@ -81,6 +94,7 @@ Tin tuyển được phép dày đặc thuật ngữ công nghệ, đó là tín
 4. Mục Quyền lợi có ít nhất một con số hoặc một tên riêng cụ thể không?
 5. Chức danh và số năm kinh nghiệm có khớp bảng đối chiếu thị trường ở bước 2 không?
 6. Đọc riêng phần Yêu cầu: một người ngoài có tự chấm được mình đạt hay không đạt không? Yêu cầu không tự chấm được là yêu cầu vô nghĩa.
+7. Có con số hoặc hiện trạng nội bộ nào lọt vào không (quy mô nhân sự, hệ thống còn thiếu, tên khách hàng, ngân sách)? Trừ con số thu nhập đã duyệt công bố, còn lại cắt hết.
 
 ## Xong khi
 

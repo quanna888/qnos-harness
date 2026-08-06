@@ -34,6 +34,6 @@ objective: "Luật thi hành chuẩn văn bản cho mọi file (C) — 8 luật 
 | Ghi vào | Phải tra trước trong cùng lượt |
 |---|---|
 | `06 Ontology/` | `06 Ontology/_registry.md` + `06 Ontology/entity-names.md` |
-| file `(C) *` bất kỳ (trừ `00 Notes/` · `01 Journals/` · `04 Reviews/` · `98 Ignore/` · `99 Templates/` · `ADR/`) | `(C) Chuẩn văn bản.md` HOẶC `skill:review-van-ban` |
+| file `(C) *` bất kỳ (trừ `00 Notes/` · `01 Journals/` · `04 Reviews/` · `98 Ignore/` · `99 Templates/` · `ADR/`) | `(C) Chuẩn văn bản.md` HOẶC `skill:review-document` |
 | `02 Chess Moves (Long-Term Planning)/` | `GOALS.md` + `02 Chess Moves (Long-Term Planning)/(C) 00 — Chess Moves Index.md` |
 <!-- tra-truoc-viet:end -->

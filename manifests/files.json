@@ -6,28 +6,28 @@
       "dst": "QN OS/.claude/agents/ea-writer.md"
     },
     {
-      "src": "agents/nghien-cuu.md",
-      "dst": "QN OS/.claude/agents/nghien-cuu.md"
+      "src": "agents/researcher.md",
+      "dst": "QN OS/.claude/agents/researcher.md"
     },
     {
-      "src": "agents/tham-luan-writer.md",
-      "dst": "QN OS/.claude/agents/tham-luan-writer.md"
+      "src": "agents/strategy-talk-writer.md",
+      "dst": "QN OS/.claude/agents/strategy-talk-writer.md"
     },
     {
-      "src": "agents/bao-cao-writer.md",
-      "dst": "QN OS/.claude/agents/bao-cao-writer.md"
+      "src": "agents/report-writer.md",
+      "dst": "QN OS/.claude/agents/report-writer.md"
     },
     {
-      "src": "skills/sua-artifact-EA/SKILL.md",
-      "dst": "QN OS/.claude/skills/sua-artifact-EA/SKILL.md"
+      "src": "skills/edit-ea-artifact/SKILL.md",
+      "dst": "QN OS/.claude/skills/edit-ea-artifact/SKILL.md"
     },
     {
-      "src": "skills/viet-tham-luan/SKILL.md",
-      "dst": "QN OS/.claude/skills/viet-tham-luan/SKILL.md"
+      "src": "skills/write-strategy-talk/SKILL.md",
+      "dst": "QN OS/.claude/skills/write-strategy-talk/SKILL.md"
     },
     {
-      "src": "skills/viet-bao-cao/SKILL.md",
-      "dst": "QN OS/.claude/skills/viet-bao-cao/SKILL.md"
+      "src": "skills/write-ops-report/SKILL.md",
+      "dst": "QN OS/.claude/skills/write-ops-report/SKILL.md"
     },
     {
       "src": "rules/ai-brain/CLAUDE.md",
@@ -125,14 +125,14 @@
       "stamp": true
     },
     {
-      "src": "skills/action-items-sync",
-      "dst": "QN OS/.claude/skills/action-items-sync",
+      "src": "skills/sync-action-items",
+      "dst": "QN OS/.claude/skills/sync-action-items",
       "stamp": true,
       "dir": true
     },
     {
-      "src": "skills/fireflies-sync",
-      "dst": "QN OS/.claude/skills/fireflies-sync",
+      "src": "skills/sync-meeting-notes",
+      "dst": "QN OS/.claude/skills/sync-meeting-notes",
       "stamp": true,
       "dir": true
     },
@@ -143,14 +143,14 @@
       "dir": true
     },
     {
-      "src": "skills/review-van-ban",
-      "dst": "QN OS/.claude/skills/review-van-ban",
+      "src": "skills/review-document",
+      "dst": "QN OS/.claude/skills/review-document",
       "stamp": true,
       "dir": true
     },
     {
-      "src": "skills/workflow-runner",
-      "dst": "QN OS/.claude/skills/workflow-runner",
+      "src": "skills/run-workflow",
+      "dst": "QN OS/.claude/skills/run-workflow",
       "stamp": true,
       "dir": true
     },
@@ -173,26 +173,32 @@
       "dir": true
     },
     {
-      "src": "skills/bo-ba-file",
-      "dst": "QN OS/.claude/skills/bo-ba-file",
+      "src": "skills/write-repo-docs",
+      "dst": "QN OS/.claude/skills/write-repo-docs",
       "stamp": true,
       "dir": true
     },
     {
-      "src": "skills/viet-claude-md",
-      "dst": "QN OS/.claude/skills/viet-claude-md",
+      "src": "skills/write-agent-rules",
+      "dst": "QN OS/.claude/skills/write-agent-rules",
       "stamp": true,
       "dir": true
     },
     {
-      "src": "skills/anh-sang-pptx",
-      "dst": "QN OS/.claude/skills/anh-sang-pptx",
+      "src": "skills/image-to-slides",
+      "dst": "QN OS/.claude/skills/image-to-slides",
       "stamp": true,
       "dir": true
     },
     {
-      "src": "skills/viet-sales-deck",
-      "dst": "QN OS/.claude/skills/viet-sales-deck",
+      "src": "skills/write-sales-deck",
+      "dst": "QN OS/.claude/skills/write-sales-deck",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "skills/write-job-post",
+      "dst": "QN OS/.claude/skills/write-job-post",
       "stamp": true,
       "dir": true
     }

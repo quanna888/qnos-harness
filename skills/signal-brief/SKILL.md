@@ -1,6 +1,6 @@
 ---
-name: Signal Brief
-description: Port pipeline Horizon (Fetch → Dedup → Score → Enrich → Summarize → Output) cho Giám đốc TTCN. Quét Email/Telegram/Jira/Meeting note → chỉ nổi cái cần Giám đốc → ghi brief markdown vào vault. Skill này CHỈ sinh brief + cập nhật state; sync Action Items là skill action-items-sync. Thường chạy như step 1 của workflow signal-daily (trigger "signal brief", "quét signal", "brief hôm nay" — xem workflow-runner), hoặc theo lịch.
+name: signal-brief
+description: Port pipeline Horizon (Fetch → Dedup → Score → Enrich → Summarize → Output) cho Giám đốc TTCN. Quét Email/Telegram/Jira/Meeting note → chỉ nổi cái cần Giám đốc → ghi brief markdown vào vault. Skill này CHỈ sinh brief + cập nhật state; sync Action Items là skill sync-action-items. Thường chạy như step 1 của workflow signal-daily (trigger "signal brief", "quét signal", "brief hôm nay" — xem run-workflow), hoặc theo lịch.
 type: pipeline
 status: ready
 ---
@@ -267,8 +267,8 @@ Carry-over rỗng thì bỏ section, đừng để header trống.
 3. Nếu `output.also_push != none`: push qua kênh tương ứng (v1 chưa cần).
 4. Báo lại cho user: số signal giữ/drop, số carry-over còn treo, đường dẫn file, nguồn nào lỗi.
 
-> **Sync Action Items KHÔNG làm ở đây** — đó là skill riêng `action-items-sync`
-> (step 2 của workflow `signal-daily`, xem `workflow-runner`). Skill này kết thúc ở state + brief.
+> **Sync Action Items KHÔNG làm ở đây** — đó là skill riêng `sync-action-items`
+> (step 2 của workflow `signal-daily`, xem `run-workflow`). Skill này kết thúc ở state + brief.
 
 ---
 

@@ -1,12 +1,12 @@
 ---
-name: anh-sang-pptx
+name: image-to-slides
 description: Tái tạo slide/sơ đồ từ một ảnh (screenshot, infographic, sơ đồ kiến trúc) thành slide PPTX editable — chữ thành text box, khung/pill thành shape, hình minh họa cắt rời từng ảnh đặt đúng tọa độ gốc. Dùng khi user gửi ảnh và muốn thêm/dựng slide editable trong một deck PowerPoint. Trigger "chuyển ảnh thành slide", "tạo slide giống ảnh", "bóc tách ảnh thành pptx editable".
 type: workflow
 status: ready
 version: 0.1.1
 ---
 
-# anh-sang-pptx — Ảnh sang slide PPTX editable
+# image-to-slides — Ảnh sang slide PPTX editable
 
 Quy trình 6 bước tái tạo một slide dày đặc (sơ đồ kiến trúc, infographic nhiều tầng) từ ảnh thành slide PowerPoint native: người nhận sửa được từng chữ, kéo được từng icon. Bộ đồ nghề: `pptx_kit.py` cùng thư mục (PIL + python-pptx, không cần LibreOffice).
 

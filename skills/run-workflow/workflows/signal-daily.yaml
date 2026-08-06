@@ -5,5 +5,5 @@ triggers: ["signal brief", "quét signal", "brief hôm nay"]
 steps:
   - skill: signal-brief
     on_error: stop        # brief hỏng thì đừng sync — state chưa cập nhật, sync sẽ render dữ liệu cũ
-  - skill: action-items-sync
+  - skill: sync-action-items
     on_error: continue    # sync lỗi vẫn giữ brief; báo lỗi ở tổng kết để user biết block ⚡ đang cũ

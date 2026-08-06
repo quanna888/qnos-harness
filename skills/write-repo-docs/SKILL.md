@@ -1,6 +1,6 @@
 ---
-name: bo-ba-file
-description: Viết hoặc sửa README.md và Index của một repo trong vault QN OS. Dùng khi tạo repo/project mới, khi được yêu cầu viết/sửa/review README hay Index, hoặc khi rà chất lượng bộ ba theo luật SoT hai cấp. Riêng CLAUDE.md dùng skill viet-claude-md.
+name: write-repo-docs
+description: Viết hoặc sửa README.md và Index của một repo trong vault QN OS. Dùng khi tạo repo/project mới, khi được yêu cầu viết/sửa/review README hay Index, hoặc khi rà chất lượng bộ ba theo luật SoT hai cấp. Riêng CLAUDE.md dùng skill write-agent-rules.
 ---
 
 Bộ vai ba chân là giao diện của một repo: README (định hướng — cho người đọc lần đầu) · file luật vùng `QN OS/.claude/rules/vung-<tên>.md` (luật delta — cho Claude; bản gốc ở qnos-harness, riêng project trong 03 Projects vẫn là CLAUDE.md tại chỗ) · Index (tra cứu — bảng sống). Luật SoT hai cấp — file nào là **bản chủ** của gì — sống ở `QN OS/CLAUDE.md` mục "Nguồn sự thật (SoT)"; skill này không lặp luật đó, chỉ giữ nghề viết.
@@ -15,7 +15,7 @@ Một câu chỉ được đứng trong bộ ba nếu nó **sai khi đem sang re
 2. **Viết theo khuôn** — mở đúng khuôn cho file đang viết, chỉ khuôn đó:
    - README → [khuon-readme.md](khuon-readme.md)
    - Index → [khuon-index.md](khuon-index.md)
-   - Luật vùng / CLAUDE.md project → chuyển sang skill `viet-claude-md` (nghề riêng: luật delta + no-op test)
+   - Luật vùng / CLAUDE.md project → chuyển sang skill `write-agent-rules` (nghề riêng: luật delta + no-op test)
 3. **Tự chấm từng câu:** "câu này có sai nếu đem sang repo khác không?" — câu không sai thì nạp fact riêng vào hoặc xóa cả câu (xóa cả câu, không gọt chữ). **Xong khi:** mọi câu còn lại chứa fact riêng VÀ checklist cuối khuôn tương ứng tick đủ.
 4. **Verify bằng máy.** Mọi tên file/tài liệu nhắc tới — kể cả nhắc trong câu văn, không chỉ wikilink — phải tồn tại thật và ĐÚNG VỊ TRÍ như câu văn mô tả (`ls`/`find`); câu truy vấn Dataview có `FROM` đúng đường dẫn thư mục thật; frontmatter đủ `objective:` + `status:` (repo có schema riêng thì theo schema repo đó). Fact lấy từ memory là ký ức, không phải hiện trạng — kiểm lại trên vault trước khi viết thành câu. **Xong khi:** zero link gãy, zero tên file/vị trí sai, zero fact-từ-memory chưa kiểm.
 

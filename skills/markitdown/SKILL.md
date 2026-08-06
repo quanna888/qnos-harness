@@ -1,5 +1,5 @@
 ---
-name: MarkItDown
+name: markitdown
 description: Convert PDF / DOCX / PPTX / XLSX / HTML / image / audio / YouTube → Markdown bằng Microsoft MarkItDown. Local-only, dùng venv riêng. Pipe ra stdout hoặc ghi file để Claude đọc tiếp.
 type: integration
 status: ready

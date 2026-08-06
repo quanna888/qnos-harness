@@ -1,5 +1,5 @@
 ---
-name: Workflow Runner
+name: run-workflow
 description: Engine chạy chuỗi skill theo định nghĩa YAML trong workflows/ - mỗi step gọi đúng 1 skill, tuần tự, có luật dừng/tiếp khi lỗi. Trigger khi user nói "chạy workflow <tên>", hoặc khi một trigger phrase đã đăng ký khớp (vd "signal brief" → workflow signal-daily).
 type: engine
 status: ready
@@ -13,7 +13,7 @@ status: ready
 
 ## Định nghĩa workflow
 
-File YAML trong `.claude/skills/workflow-runner/workflows/`. Schema:
+File YAML trong `.claude/skills/run-workflow/workflows/`. Schema:
 
 ```yaml
 name: <tên workflow>
@@ -45,4 +45,4 @@ steps:
 
 | Workflow | Trigger | Chuỗi |
 |---|---|---|
-| `signal-daily` | "signal brief" · "quét signal" · "brief hôm nay" | signal-brief → action-items-sync |
+| `signal-daily` | "signal brief" · "quét signal" · "brief hôm nay" | signal-brief → sync-action-items |

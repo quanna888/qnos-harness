@@ -1,5 +1,5 @@
 ---
-name: viet-claude-md
+name: write-agent-rules
 description: Viết hoặc sửa CLAUDE.md trong vault QN OS — file luật cho Claude ở cấp repo, project hay thư mục con. Dùng khi tạo repo/project mới cần CLAUDE.md, khi được yêu cầu viết/sửa/review CLAUDE.md, hoặc khi luật trong CLAUDE.md bị chê thừa/trùng/không đổi hành vi.
 ---
 
