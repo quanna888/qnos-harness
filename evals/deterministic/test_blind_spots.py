@@ -121,3 +121,34 @@ def test_nguon_web_bao_theo_tuoi_moc_tra():
     assert url_source_stale("2026-04-01", now, 90) == 127
     assert url_source_stale("mốc hỏng", now, 90) is None
     assert 30 <= URL_SOURCE_STALE_DAYS <= 180
+
+
+# --------------------------------- luật «mỗi dòng một sự kiện»: lệch dấu chuẩn
+
+from llmops.blind_spots import INLINE_NAMES_CAP, stamp_drift_rows
+
+LEDGER_HINT = "traces/standard-ledger.jsonl"
+
+
+def test_lech_dau_it_file_thi_goi_ten_tung_file():
+    rows = stamp_drift_rows(["(C) A.md", "(C) B.md"], "abc123", LEDGER_HINT)
+    assert len(rows) == 2
+    assert "(C) A.md" in rows[0] and "abc123" in rows[0]
+
+
+def test_lech_dau_dong_file_thi_gop_thanh_mot_dong_mang_so_luong():
+    files = [f"(C) {i}.md" for i in range(112)]
+    rows = stamp_drift_rows(files, "16876d3c25e9", LEDGER_HINT)
+    assert len(rows) == 1
+    assert "112 file" in rows[0]
+    assert "16876d3c25e9" in rows[0]
+    assert LEDGER_HINT in rows[0]
+    assert "llmops.standard_ledger" in rows[0]
+
+
+def test_lech_dau_khong_file_thi_khong_co_dong_nao():
+    assert stamp_drift_rows([], "abc123", LEDGER_HINT) == []
+
+
+def test_nguong_goi_ten_tung_file_du_nho_de_khong_lan_bao_cao():
+    assert 1 <= INLINE_NAMES_CAP <= 5

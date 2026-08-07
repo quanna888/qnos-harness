@@ -37,9 +37,17 @@ Máy dò thứ tám hiện thực nhịp BẢO TRÌ của luật kho căn cứ (
                      từ commit đầu đưa khóa vào kho → đề xuất xóa (luật tinh
                      gọn). Máy chỉ BÁO — quyền xóa/giữ là của Giám đốc.
 
-Luật cứng «cấm dòng mơ hồ»: mọi dòng điểm mù đi qua blind_spot_rows() — không có
-tên file/nguồn cụ thể là ValueError, không bao giờ ra báo cáo. Mỗi máy dò có
-trần dòng; không LLM, chạy trong ca đêm tất định.
+Hai luật cứng của mục điểm mù:
+
+  - «cấm dòng mơ hồ» — mọi dòng đi qua blind_spot_rows(); không có tên file/nguồn
+    cụ thể là ValueError, không bao giờ ra báo cáo.
+  - «mỗi dòng một sự kiện» — một sự kiện chỉ được chiếm một dòng dù nó chạm bao
+    nhiêu file. Bộ chuẩn đổi dấu là ca mẫu: nó là MỘT sự kiện nhưng làm lệch cả
+    trăm file, nên stamp_drift_rows() gộp lại thành một dòng kèm số file và cách
+    lấy danh sách đầy đủ, thay vì để một sự kiện đẩy các loại điểm mù khác xuống
+    dưới đáy báo cáo.
+
+Mỗi máy dò có trần dòng; không LLM, chạy trong ca đêm tất định.
 """
 
 from __future__ import annotations
@@ -58,6 +66,7 @@ LIVING_DOC_STALE_DAYS = 30
 URL_SOURCE_STALE_DAYS = 90    # khớp cửa sổ nguồn 3 tháng của luật tra nguồn AI
 FOUNDATION_QUARANTINE_DAYS = 90   # «một quý» của nhịp BẢO TRÌ luật kho căn cứ
 CAP_PER_DETECTOR = 8
+INLINE_NAMES_CAP = 3   # tới ngần này file thì gọi tên từng file, đông hơn thì gộp và trỏ danh sách
 
 _DETECTOR_LABELS = {"so-song-cu": "sổ sống nguội", "nhan-treo": "nhãn treo",
          "wikilink-gay": "liên kết gãy", "mo-coi": "file mồ côi",
@@ -218,6 +227,25 @@ def unknown_key_rows(item_name: str, doc_keys: list[str], kho_keys: set[str]) ->
             for k in dict.fromkeys(doc_keys) if k not in kho_keys]
 
 
+def stamp_drift_rows(files: list[str], stamp: str, ledger_hint: str,
+                     inline_cap: int = INLINE_NAMES_CAP) -> list[str]:
+    """Luật «mỗi dòng một sự kiện» cho máy dò lệch dấu chuẩn.
+
+    Đổi bộ chuẩn là MỘT sự kiện. Đếm theo file thì một lần siết luật đẻ ra cả
+    trăm dòng giống hệt nhau, chiếm hết chỗ của các loại điểm mù khác trong báo
+    cáo. Ít file thì gọi tên từng file vì tên là thứ dùng được ngay; đông file
+    thì một dòng mang số lượng cùng cách lấy danh sách đầy đủ."""
+    if not files:
+        return []
+    tail = f"chấm sạch dưới bộ chuẩn khác dấu hiện hành ({stamp}) — cần đọc lại theo chuẩn mới"
+    if len(files) <= inline_cap:
+        return [blind_spot_rows("lech-dau", f, tail) for f in files]
+    return [blind_spot_rows(
+        "lech-dau", ledger_hint,
+        f"bộ chuẩn đổi sang dấu {stamp} — {len(files)} file chấm dưới chuẩn cũ cần "
+        f"đọc lại; danh sách đầy đủ: python3 -m llmops.standard_ledger")]
+
+
 def blind_spot_rows(kind: str, source: str, detail: str) -> str:
     """Một dòng điểm mù chuẩn — nguồn rỗng là bug, chặn tại đây."""
     if not source.strip():
@@ -373,12 +401,9 @@ def scan(now: datetime | None = None) -> list[str]:
                                    f"máy dò lân cận không chạy được: {e}"))
 
     try:
-        from llmops.standard_ledger import current_stamp, scan_drift
-        stamp = current_stamp()
-        for d in scan_drift():
-            stamp_drift.append(blind_spot_rows(
-                "lech-dau", d,
-                f"chấm sạch dưới bộ chuẩn khác dấu hiện hành ({stamp}) — cần đọc lại theo chuẩn mới"))
+        from llmops.standard_ledger import LEDGER_FILE, current_stamp, scan_drift
+        ledger_hint = str(LEDGER_FILE.relative_to(LEDGER_FILE.parents[1]))
+        stamp_drift += stamp_drift_rows(scan_drift(), current_stamp(), ledger_hint)
     except Exception as e:
         stamp_drift.append(blind_spot_rows("lech-dau", "llmops/standard_ledger.py",
                                      f"máy dò dấu chuẩn không chạy được: {e}"))
