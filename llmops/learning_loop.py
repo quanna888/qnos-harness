@@ -48,11 +48,33 @@ LESSONS_FILE = VAULT_QN_OS / "tasks" / "lessons.md"
 CONFIDENCE_MANUAL = 0.9          # bài học tay đã qua Giám đốc xác nhận
 INJECT_THRESHOLD = 0.7
 INJECT_CAP = 6
+MAX_CONTENT = 400                # trần độ dài một instinct trong kho
 
 
 def _id(content: str) -> str:
     chuan = " ".join(content.lower().split())
     return hashlib.sha1(chuan.encode("utf-8")).hexdigest()[:8]
+
+
+def cut_at_sentence(s: str, limit: int = MAX_CONTENT) -> str:
+    """Cắt chuỗi về dưới `limit` mà không để lại câu cụt hay từ cụt.
+
+    Instinct được tiêm nguyên văn vào đầu phiên, nên một bản cắt cứng giữa từ
+    biến lời dặn thành câu vô nghĩa. Ưu tiên cắt ở dấu kết câu cuối cùng nằm
+    trong ngưỡng; không có dấu nào ở nửa sau thì lùi về ranh giới từ và đánh
+    dấu `…` để người đọc biết bản này còn thiếu đuôi.
+    """
+    if len(s) <= limit:
+        return s
+    dau = s[:limit]
+    ket_cau = max(dau.rfind(d) for d in ".?!")
+    if ket_cau >= limit // 2:
+        goi = dau[:ket_cau + 1]
+        # Số thứ tự của mục kế tiếp («… 2.») cũng khớp dấu kết câu — bỏ đuôi cụt đó.
+        gon = re.sub(r"\s+\d{1,2}\.$", "", goi)
+        return gon if len(gon) >= limit // 2 else goi
+    khoang_trang = dau.rfind(" ")
+    return (dau[:khoang_trang] if khoang_trang > 0 else dau).rstrip() + "…"
 
 
 # ---------------------------------------------------------------- kênh TAY
@@ -67,7 +89,7 @@ def distill_from_lessons(text: str) -> list[dict]:
                       part, re.DOTALL)
         if not m:
             continue
-        content = " ".join(m.group(1).split())[:400]
+        content = cut_at_sentence(" ".join(m.group(1).split()))
         ra.append({"id": _id(content), "content": content, "source": "manual",
                    "confidence": CONFIDENCE_MANUAL, "status": "alive",
                    "trace": f"tasks/lessons.md — mục «{first_line[:80]}»"})
@@ -90,13 +112,20 @@ def write_store(store: list[dict]) -> None:
 
 def add_to_store(store: list[dict], candidates: list[dict]) -> tuple[list[dict], int, int]:
     """Trộn ứng viên vào kho: id mới thì thêm; id có rồi thì cập nhật tin cậy
-    (lấy mức cao hơn) — trạng thái tắt do người đặt thì GIỮ, máy không bật lại."""
+    (lấy mức cao hơn) — trạng thái tắt do người đặt thì GIỮ, máy không bật lại.
+
+    Mã băm tính trên nội dung, nên sửa một chữ trong sổ bài học là ra id khác và
+    bài vừa bị tắt sẽ vào lại kho ở trạng thái sống. Chặn bằng cách kế thừa
+    trạng thái tắt theo `trace`: cùng một mục trong sổ thì cùng một quyết định."""
     by_id = {i["id"]: i for i in store}
+    da_tat = {i["trace"] for i in store if i.get("status") == "off" and i.get("trace")}
     added = updated = 0
     for uv in candidates:
         cu = by_id.get(uv["id"])
         if cu is None:
             uv = {**uv, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            if uv.get("trace") in da_tat:
+                uv["status"] = "off"
             by_id[uv["id"]] = uv
             added += 1
         elif uv["confidence"] > cu["confidence"]:

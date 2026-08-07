@@ -34,7 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from llmops.config import TRACE_FILE, TRACES_DIR
-from llmops.learning_loop import _id, read_store, write_store, add_to_store
+from llmops.learning_loop import _id, cut_at_sentence, read_store, write_store, add_to_store
 
 CACHE_FILE = TRACES_DIR / "distill-transcript-cache.json"
 MODEL = "claude-haiku-4-5-20251001"
@@ -102,7 +102,7 @@ def instinct_variant(lesson: list[dict], session8: str, now: datetime) -> list[d
     """Bài học từ model → instinct ứng viên; bỏ bài rỗng / quá ngắn."""
     ra = []
     for b in lesson:
-        content = " ".join(str(b.get("content", "")).split())[:400]
+        content = cut_at_sentence(" ".join(str(b.get("content", "")).split()))
         if len(content) < MIN_LESSON_LEN:
             continue
         ra.append({"id": _id(content), "content": content, "source": "transcript",

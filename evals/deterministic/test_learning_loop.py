@@ -1,5 +1,6 @@
 """Bộ đề máy cho vòng học instinct — hai kênh nhập, kho, chọn tiêm, gợi ý cụm."""
 
+import re
 import sys
 from pathlib import Path
 
@@ -26,6 +27,47 @@ def test_chung_tu_lessons_boc_dung_muc_co_luat():
     assert "Tự chế trục chiến lược" in ra[0]["trace"]
 
 
+def test_cat_o_ranh_gioi_cau_khong_cat_giua_tu():
+    """Bài học dài hơn ngưỡng phải cắt ở dấu kết câu, không cắt giữa từ.
+
+    Ca hồi quy thật: instinct `a1c28e94` kết thúc bằng «Thin Harness Fat Skil»
+    và bản chưng ngày 2026-08-07 mất hai chữ cuối — cả hai do cắt cứng 400 ký tự.
+    Instinct cụt câu vẫn được tiêm vào đầu phiên, nên lỗi này làm hỏng lời dặn.
+    """
+    cau = "Câu này dài vừa đủ để đẩy tổng độ dài vượt ngưỡng cắt của kho. "
+    dai = "- **Luật rút ra:** " + cau * 12
+    ra = learning_loop.distill_from_lessons("## 2026-01-01 — Bài dài\n" + dai + "\n")
+    nd = ra[0]["content"]
+    assert len(nd) <= learning_loop.MAX_CONTENT
+    assert nd.endswith("."), f"phải kết ở dấu chấm, đang kết bằng: {nd[-20:]!r}"
+    assert cau.strip() in nd
+
+
+def test_khong_co_dau_ket_cau_thi_lui_ve_ranh_gioi_tu():
+    """Không có câu nào trong ngưỡng: lùi về khoảng trắng và đánh dấu bị cắt."""
+    mot_mach = "- **Luật rút ra:** " + "chuoicucdai " * 60
+    ra = learning_loop.distill_from_lessons("## 2026-01-01 — Không dấu câu\n" + mot_mach + "\n")
+    nd = ra[0]["content"]
+    assert len(nd) <= learning_loop.MAX_CONTENT
+    assert nd.endswith("…"), "cắt giữa chừng phải có dấu báo bị cắt"
+    assert not nd[:-1].rstrip().endswith("chuoicuc"), "không được cắt giữa từ"
+
+
+def test_bo_so_thu_tu_cut_o_duoi():
+    """«… nội dung. 2.» — số mở mục kế tiếp cũng là dấu chấm, phải bỏ khỏi đuôi."""
+    than = "Câu đủ dài để vượt ngưỡng cắt của kho instinct nhà mình. " * 6
+    dai = "- **Luật rút ra:** 1. " + than + "2. Ý thứ hai còn dài nữa."
+    ra = learning_loop.distill_from_lessons("## 2026-01-01 — Mục đánh số\n" + dai + "\n")
+    nd = ra[0]["content"]
+    assert not re.search(r"\s\d{1,2}\.$", nd), f"còn số cụt ở đuôi: {nd[-25:]!r}"
+    assert nd.endswith(".")
+
+
+def test_ngan_hon_nguong_thi_giu_nguyen():
+    ra = learning_loop.distill_from_lessons(LESSONS_MAU)
+    assert not ra[0]["content"].endswith("…")
+
+
 def test_khong_con_kenh_chung_tu_violations_luat():
     """Vi phạm luật tra-trước-viết KHÔNG được chưng thành instinct nữa.
 
@@ -49,6 +91,23 @@ def test_add_to_store_boi_confidence_va_giu_status_tat():
     assert by_id["aaaa"]["confidence"] == 0.6
     assert by_id["aaaa"]["status"] == "off"   # người tắt, máy không bật lại
     assert "at" in by_id["bbbb"]
+
+
+def test_ban_cat_lai_khong_hoi_sinh_bai_da_tat():
+    """Sửa chữ trong sổ bài học đổi mã băm — bài Giám đốc đã tắt không được sống lại.
+
+    Ca hồi quy: đổi cách cắt độ dài làm mọi bài dài hơn ngưỡng đổi id. Trạng thái
+    tắt bám theo id nên mất, và bài vừa bị thay thế quay lại chiếm suất nạp.
+    """
+    vet = "tasks/lessons.md — mục «2026-01-01 — Bài đã bị tắt»"
+    store = [{"id": "cu00", "content": "bản cũ", "source": "manual", "confidence": 0.9,
+              "status": "off", "trace": vet}]
+    kho2, added, _ = learning_loop.add_to_store(
+        store, [{"id": "moi0", "content": "bản cắt lại", "source": "manual",
+                 "confidence": 0.9, "status": "alive", "trace": vet}])
+    assert added == 1
+    moi = {i["id"]: i for i in kho2}["moi0"]
+    assert moi["status"] == "off"
 
 
 def test_pick_to_inject_theo_nguong_va_tran():
