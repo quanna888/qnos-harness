@@ -8,6 +8,9 @@ nap_bat_buoc:
   - "07 EA Artifacts/(C) I — Bản đồ Sản phẩm ↔ Năng lực khách hàng.md"
 gates: [lint_document]
 techniques: [take-vs-fact, humanizer-signs-of-ai]
+inputs:
+  - "hồ sơ nghiên cứu khách — digest của agent researcher (đầu ra vòng nghiên cứu)"
+  - "khung câu chuyện Giám đốc chốt qua grilling"
 ---
 
 # Viết sales deck — mở effort → nghiên cứu → grilling → dàn → dựng → kịch bản

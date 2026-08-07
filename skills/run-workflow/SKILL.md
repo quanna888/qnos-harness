@@ -3,6 +3,10 @@ name: run-workflow
 description: Engine chạy chuỗi skill theo định nghĩa YAML trong workflows/ - mỗi step gọi đúng 1 skill, tuần tự, có luật dừng/tiếp khi lỗi. Trigger khi user nói "chạy workflow <tên>", hoặc khi một trigger phrase đã đăng ký khớp (vd "signal brief" → workflow signal-daily).
 type: engine
 status: ready
+inputs:
+  - "tên workflow hoặc trigger phrase user nói"
+nap_bat_buoc:
+  - "workflows/*.yaml trong skill (định nghĩa chuỗi step)"
 ---
 
 # Workflow Runner

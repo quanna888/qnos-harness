@@ -3,6 +3,9 @@ name: sync-action-items
 description: Sync 2 chiều giữa state của signal-brief (.state.json open_items) và block ⚡ trong "03 Projects/Quản lý TTCN/Action Items — All.md". Chiều xuống - render open_items thành checkbox Tasks; chiều lên - user tick ✅ thì đánh resolved trong state. Trigger khi user nói "sync action items", hoặc chạy như step 2 của workflow signal-daily (sau signal-brief).
 type: sync
 status: ready
+inputs:
+  - "open_items trong .state.json của signal-brief — đầu ra step 1 workflow signal-daily"
+  - "03 Projects/Quản lý TTCN/Action Items — All.md (block đích hai chiều)"
 ---
 
 # Action Items Sync

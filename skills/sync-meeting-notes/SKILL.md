@@ -3,6 +3,10 @@ name: sync-meeting-notes
 description: Trích nội dung từ link Fireflies (transcript + summary + action items) và điền vào Meeting Note template trong vault. Local-only, không cloud, không git.
 type: integration
 status: ready
+inputs:
+  - "link Fireflies user đưa"
+nap_bat_buoc:
+  - "QN OS/99 Templates/(C) Meeting Note.md (schema đích)"
 ---
 
 # Fireflies Sync — Local-only

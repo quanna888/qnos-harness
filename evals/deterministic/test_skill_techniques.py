@@ -64,7 +64,8 @@ def test_overlay_dung_khuon_va_chi_khai_skill_ngoai():
     assert isinstance(d.get("skills"), dict) and d["skills"], "overlay rỗng"
     for skill_name, entry in d["skills"].items():
         assert entry.get("origin"), f"{skill_name}: thiếu origin"
-        assert entry.get("techniques"), f"{skill_name}: thiếu techniques"
+        # techniques phải KHAI (danh sách rỗng hợp lệ — skill thuần công cụ không viện khung)
+        assert "techniques" in entry, f"{skill_name}: thiếu trường techniques"
         local = REPO / "skills" / skill_name / "SKILL.md"
         if local.exists():
             assert EXTERNAL_MARK.search(_frontmatter(local.read_text(encoding="utf-8"))), \

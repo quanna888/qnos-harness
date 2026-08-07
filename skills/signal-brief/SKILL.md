@@ -3,6 +3,11 @@ name: signal-brief
 description: Port pipeline Horizon (Fetch → Dedup → Score → Enrich → Summarize → Output) cho Giám đốc TTCN. Quét Email/Telegram/Jira/Meeting note → chỉ nổi cái cần Giám đốc → ghi brief markdown vào vault. Skill này CHỈ sinh brief + cập nhật state; sync Action Items là skill sync-action-items. Thường chạy như step 1 của workflow signal-daily (trigger "signal brief", "quét signal", "brief hôm nay" — xem run-workflow), hoặc theo lịch.
 type: pipeline
 status: ready
+inputs:
+  - "nguồn sống: Email · Telegram · Jira · meeting note trong vault"
+  - ".state.json của skill (dedup + open_items kỳ trước)"
+nap_bat_buoc:
+  - "scripts + cấu hình nguồn trong skill (pipeline Fetch → Dedup → Score → Enrich → Summarize → Output)"
 ---
 
 # Signal Brief

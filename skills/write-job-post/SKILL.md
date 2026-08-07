@@ -6,6 +6,9 @@ nap_bat_buoc:
   - "references/mau-tin-tuyen-2026.md (bộ mẫu tin thật + khuôn rút ra)"
 gates: []
 techniques: [e-cf-competences, behavioural-anchors]
+inputs:
+  - "dữ kiện vị trí do Giám đốc chốt ở bước chốt dữ kiện"
+  - "tin tuyển thị trường cùng vai — vòng nghiên cứu kéo về trong lượt"
 ---
 
 # Viết tin tuyển dụng — chốt dữ kiện → đối chiếu thị trường → viết theo khuôn → soát

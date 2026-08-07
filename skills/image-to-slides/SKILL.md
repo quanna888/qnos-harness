@@ -4,6 +4,11 @@ description: Tái tạo slide/sơ đồ từ một ảnh (screenshot, infographi
 type: workflow
 status: ready
 version: 0.1.1
+inputs:
+  - "ảnh gốc user gửi, hoặc link Canva để script chụp"
+  - "deck PPTX đích nếu chèn vào deck có sẵn"
+nap_bat_buoc:
+  - "scripts/pptx_kit.py trong skill (bộ đồ nghề lưới tọa độ · cắt hình · dựng shape và text box)"
 ---
 
 # image-to-slides — Ảnh sang slide PPTX editable

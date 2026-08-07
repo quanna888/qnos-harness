@@ -2,6 +2,11 @@
 name: edit-ea-artifact
 description: Quy trình sửa / viết một artifact EA của TTCN (thư mục "QN OS/07 EA Artifacts/") theo đúng chuẩn — nạp đúng nguồn trước khi viết, viết theo chuẩn văn bản, để hàng rào lint soát. Dùng khi user muốn tạo/sửa nội dung một artifact EA (A–I, target architecture, factory, knowledge base), hoặc nói "sửa EA", "cập nhật artifact D/B/C…". Không dùng để REVIEW EA (dùng ea-reviewer).
 techniques: [togaf]
+inputs:
+  - "artifact EA đích trong 07 EA Artifacts + yêu cầu sửa của Giám đốc"
+nap_bat_buoc:
+  - "QN OS/.claude/rules/area-07-ea-artifacts.md (luật vùng khai các nguồn phải tra)"
+gates: [lint_document]
 ---
 
 # Sửa artifact EA — quy trình tra → viết → soát

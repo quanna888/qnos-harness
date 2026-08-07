@@ -4,6 +4,11 @@ description: Review file (C) theo chuẩn văn bản vault QN OS — lớp 0 lin
 adapted_for: QN OS
 version: 1.0.0
 techniques: [cold-read-review]
+inputs:
+  - "file (C) vừa viết / sửa cần nghiệm thu — đầu ra của việc viết đứng trước"
+nap_bat_buoc:
+  - "QN OS/(C) Chuẩn văn bản.md (mục 6 — tiêu chí soát ba lớp)"
+gates: [lint_document]
 ---
 
 <what-to-do>
@@ -20,6 +25,14 @@ python3 "$HOME/Projects/qnos-harness/gates/lint_document.py" "<file 1>" "<file 2
 
 File còn lỗi máy → đưa lỗi vào báo cáo và LOẠI khỏi lượt đọc lạnh (chuẩn quy định lỗi máy phải về 0 trước khi sang lớp sau — đừng đốt lượt đọc lạnh vào file chưa sạch cơ học).
 
+**Bước 2b — Thu hẹp phạm vi theo hồ sơ soát.** Chỉ áp cho file đã có mục trong `QN OS/tasks/review-state.json`; file chưa có mục thì bỏ qua bước này, soát toàn văn như cũ.
+
+```bash
+python3 -m llmops.review_scope "<file>" --scope     # chạy trong ~/Projects/qnos-harness
+```
+
+Trả về `kind` là `toan_van` hoặc `delta` kèm danh sách mục. `delta` thì Bước 3 chỉ giao ĐÚNG các mục đó cho agent, và lượt này chỉ chứng nhận các mục đã soát chứ không chứng nhận cả file: trục 4 (toàn cục) đòi đọc hết file nên không phán được trên một mảnh. Máy tự chọn `toan_van` khi chưa chứng nhận lần nào hoặc khi đổi từ nửa số mục trở lên.
+
 **Bước 3 — Lớp 2: đọc lạnh 4 trục, BẮT BUỘC qua subagent.** Phiên chính đang mang memory + CLAUDE.md nên không bao giờ đủ "lạnh" — kể cả khi chỉ soát 1 file cũng phải spawn agent riêng. Người viết file càng không được tự soát (mù lỗi trục phần tử).
 
 - Agent type: `Explore` (chỉ đọc, không sửa được file).
@@ -28,9 +41,31 @@ File còn lỗi máy → đưa lỗi vào báo cáo và LOẠI khỏi lượt đ
 
 **Bước 4 — Tổng hợp báo cáo.** Gộp findings mọi agent, xếp nặng → nhẹ, giữ format `[luật N / trục M] | file | vị trí + trích ngắn | vì sao | đề xuất sửa cụ thể`; pattern lặp gộp 1 finding + liệt kê vị trí; file sạch ghi "SẠCH". Mở đầu báo cáo bằng câu chốt: bao nhiêu file soát, bao nhiêu sạch, bao nhiêu findings.
 
+**Bước 4b — Trừ những chỗ Giám đốc đã phân xử.** Chỉ áp cho file có mục trong hồ sơ. Đưa findings thô (mỗi finding một dòng) qua:
+
+```bash
+python3 -m llmops.review_scope "<file>" --split < findings.txt
+```
+
+Máy chia bốn nhóm. `new` là phần trình Giám đốc đọc. `adjudicated` hạ xuống phụ lục, mỗi cái một dòng kèm phán xử cũ — in ra chứ KHÔNG giấu, để Giám đốc đổi ý được. `regression` báo động riêng: phán xử cũ ghi «đã sửa» mà con chữ khớp lại nghĩa là đoạn cũ quay về. `unparsed` là finding agent viết lệch khuôn, đọc tay.
+
+Việc trừ nằm ở phiên chính, KHÔNG bao giờ nhét danh sách phán xử vào prompt của agent — kể cho người đọc lạnh biết lần trước xử gì là hỏng đúng thứ khiến lớp 2 có giá trị.
+
 **Bước 5 — Luật dừng: tối đa HAI vòng đọc lạnh** (ngưỡng đạt chuẩn ở mục 6 file chuẩn). Vòng 1 = soát chính. Nếu user yêu cầu sửa findings: sửa xong chạy lint rồi spawn agent MỚI làm vòng 2 xác minh. Ở vòng 2 chỉ lỗi NẶNG (người đọc hiểu sai nội dung chính · fact sai · khuôn/legend vỡ so với dữ liệu) mới sửa tiếp — sửa xong chạy lint là DỪNG, không mở vòng 3; lỗi nhẹ (thuật ngữ phụ chưa bung, câu chữ chưa mượt, format lệch không gây hiểu sai) ghi vào báo cáo làm phụ lục "ghi nhận, chưa sửa". CẤM lặp đến "không còn finding" — mỗi người đọc mới luôn tìm thêm lỗi tinh hơn, vòng lặp đó không hội tụ.
 
 **Bước 6 — Lỗi loại mới thì nắn cơ chế, không nới checklist.** Finding thuộc loại chưa từng gặp → gán nó về đúng trục (1–4); nếu máy kiểm được → ĐỀ XUẤT thêm phép kiểm vào `lint_document.py` trong báo cáo (chờ user gật mới sửa linter). CẤM thêm ca lỗi vào prompt/checklist — chuẩn mục 6 đã cấm soát bằng danh sách ca.
+
+**Bước 7 — Ghi hồ sơ sau khi Giám đốc phân xử.** Chỉ áp cho file có mục trong hồ sơ. Với mỗi finding Giám đốc vừa xử, nối một mục vào `rulings` của file đó trong `QN OS/tasks/review-state.json`:
+
+| Trường | Điền gì |
+|---|---|
+| `rule` | Số luật, lấy từ chính dòng finding |
+| `where` | Ô vị trí của dòng finding, chuẩn hoá bằng `review_scope.normalize_quote` |
+| `verdict` | `da_sua` · `ghi_nhan` (chưa sửa) · `bac_bo` |
+| `label` | Nhãn loại lỗi viết kebab-case, để sau đếm được loại nào tái diễn |
+| `note` | Lý do Giám đốc bác hoặc hoãn; bỏ trống nếu `da_sua` |
+
+Rồi đặt `certified_commit` bằng mã commit hiện tại của vault và `certified_kind` bằng `toan_van` hoặc `delta` đúng như lượt vừa chạy. Phán xử neo vào con chữ nên tự hết hiệu lực khi đoạn đó được viết lại, không cần hạn dùng.
 
 </what-to-do>
 
@@ -42,6 +77,8 @@ File còn lỗi máy → đưa lỗi vào báo cáo và LOẠI khỏi lượt đ
 |---|---|
 | Chuẩn văn bản (SoT tiêu chí) | `$HOME/Projects/AI Brain/QN OS/(C) Chuẩn văn bản.md` |
 | Linter lớp 0 | `$HOME/Projects/qnos-harness/gates/lint_document.py` |
+| Hồ sơ soát (phán xử + mốc chứng nhận) | `$HOME/Projects/AI Brain/QN OS/tasks/review-state.json` |
+| Máy tính phạm vi và trừ phán xử | `$HOME/Projects/qnos-harness/llmops/review_scope.py` |
 
 ## Ràng buộc cứng của lượt đọc lạnh (vì sao phải subagent)
 

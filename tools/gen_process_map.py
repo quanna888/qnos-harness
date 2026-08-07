@@ -91,8 +91,12 @@ def technique_cell(keys: list[str], kho: dict[str, str]) -> str:
 
 def skill_block(item_name: str, fm: dict, done: str, kho: dict[str, str], origin: str = "") -> str:
     desc = (fm.get("description") or "").split(". Dùng khi")[0].split(". Use khi")[0].split(". Trigger")[0]
-    inputs = fm.get("nap_bat_buoc") or []
-    tools = []
+    # Đầu vào = sản phẩm TIÊU THỤ trong lần chạy (đầu ra việc trước trong chuỗi,
+    # hoặc user đưa) — khác Nguồn tra cứu (luật/SoT chỉ trỏ về, xếp ô công cụ
+    # theo đúng phân ô Inputs ≠ Guidelines & Tools của khuôn BABOK).
+    inputs = fm.get("inputs") or []
+    tools = [f"tra cứu: {x}" for x in (fm.get("nap_bat_buoc") or [])]
+    tools += list(fm.get("tools") or [])   # skill ngoại: đồ nghề khai ở overlay
     if fm.get("agent_nghien_cuu"):
         tools.append(f"agent nghiên cứu `{fm['agent_nghien_cuu']}`")
     if fm.get("agent_thi_cong"):
@@ -103,8 +107,8 @@ def skill_block(item_name: str, fm: dict, done: str, kho: dict[str, str], origin
         tools.append("vòng nghiên cứu: có")
     rows = [
         ("Việc", desc or "—"),
-        ("Đầu vào phải nạp", " · ".join(f"`{x}`" for x in inputs) if inputs else "—"),
-        ("Công cụ & agent", " · ".join(tools) if tools else "—"),
+        ("Đầu vào (sản phẩm tiêu thụ)", " · ".join(inputs) if inputs else "—"),
+        ("Nguồn tra cứu & công cụ", " · ".join(tools) if tools else "—"),
         ("Kỹ thuật (khóa kho căn cứ)", technique_cell(fm.get("techniques") or [], kho)),
         ("Tiêu chuẩn xong", done),
     ]
@@ -115,32 +119,34 @@ def skill_block(item_name: str, fm: dict, done: str, kho: dict[str, str], origin
 
 def main() -> None:
     kho = load_kho_names()
-    blocks_home, blocks_ext = [], []
+    blocks_home, ext_files = [], []
     for f in sorted((REPO / "skills").glob("*/SKILL.md")):
         text = f.read_text(encoding="utf-8")
         fm = parse_frontmatter(text)
-        block = skill_block(f.parent.name, fm, done_when(text), kho)
         if re.search(r"^(source|upstream):", re.match(r"^---\n(.*?)\n---", text, re.DOTALL).group(1), re.MULTILINE):
-            blocks_ext.append((f.parent.name, block))
+            ext_files.append((f.parent.name, fm, done_when(text)))
         else:
-            blocks_home.append(block)
+            blocks_home.append(skill_block(f.parent.name, fm, done_when(text), kho))
     overlay = json.loads(OVERLAY.read_text(encoding="utf-8")) if OVERLAY.exists() else {"skills": {}}
-    ext_declared = {}
-    for skill_name, entry in (overlay.get("skills") or {}).items():
-        ext_declared[skill_name] = entry
-    # skill ngoại: block sinh từ file (nếu có trong repo) + kỹ thuật lấy từ overlay
+    ext_declared = dict(overlay.get("skills") or {})
+    # skill ngoại trong repo: khung block từ file gốc, hợp đồng (techniques ·
+    # inputs · tools) đè từ overlay — file gốc không sửa, luật hai đường.
     ext_out = []
-    for skill_name, block in blocks_ext:
+    for skill_name, fm, done in ext_files:
         entry = ext_declared.pop(skill_name, None)
+        origin = ""
         if entry:
-            block = block.replace(
-                "| Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |",
-                f"| Kỹ thuật (khóa kho căn cứ) | {technique_cell(entry['techniques'], kho)} (khai ở overlay) |")
-        ext_out.append(block)
+            for k in ("techniques", "inputs", "tools"):
+                if entry.get(k):
+                    fm[k] = entry[k]
+            origin = "hợp đồng ở overlay"
+        ext_out.append(skill_block(skill_name, fm, done, kho, origin=origin))
     for skill_name, entry in ext_declared.items():  # skill plugin, không có file trong repo
         ext_out.append(skill_block(skill_name, {"description": entry.get("origin", ""),
-                                                "techniques": entry["techniques"]}, "—", kho,
-                                   origin="plugin ngoài repo"))
+                                                "techniques": entry.get("techniques") or [],
+                                                "inputs": entry.get("inputs") or [],
+                                                "tools": entry.get("tools") or []}, "—", kho,
+                                   origin="plugin ngoài repo — hợp đồng ở overlay"))
 
     body = (
         "# Bản đồ quy trình làm việc — sinh máy từ khai báo skill\n\n"

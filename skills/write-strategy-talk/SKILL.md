@@ -9,6 +9,9 @@ nap_bat_buoc:
   - "02 Chess Moves (Long-Term Planning)/(C) 00 — Chess Moves Index.md"
 gates: [lint_document]
 techniques: [take-vs-fact, humanizer-signs-of-ai]
+inputs:
+  - "digest có nguồn của agent researcher — đầu ra vòng nghiên cứu"
+  - "khung bài Giám đốc chốt"
 ---
 
 # Viết tham luận — nghiên cứu → chốt khung → viết → soát

@@ -8,6 +8,8 @@ nap_bat_buoc:
   - "QN OS/99 Templates/(C) Template — Báo cáo.md"
 gates: [lint_document]
 techniques: [take-vs-fact]
+inputs:
+  - "số liệu sống kéo trong cùng lượt từ nguồn của project (GSheet · dashboard · kho vết)"
 ---
 
 # Viết báo cáo — nguồn → kéo → viết → soát
