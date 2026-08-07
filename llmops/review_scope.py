@@ -48,7 +48,7 @@ MATCH_RATIO = 0.85           # ngưỡng giống nhau để coi là cùng một 
 
 _HEADING_RE = re.compile(r"^## +(.+?)\s*$")
 _HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
-_FINDING_RE = re.compile(r"^\s*\[luật\s*(\d+)\s*/\s*trục\s*(\d+)\]\s*\|")
+_FINDING_RE = re.compile(r"^\s*\[([^\]]*?)/([^\]]*?)\]\s*\|")
 
 
 # ------------------------------------------------------------------ mục & diff
@@ -122,19 +122,39 @@ def normalize_quote(s: str) -> str:
     return " ".join(s.lower().split())
 
 
+def _rule_key(s: str) -> str:
+    """Phần luật của finding rút về khoá ổn định.
+
+    Agent viết nhiều dạng: «luật 4», «luật 2 + 6», «luật 4 + khuôn-trước-dữ-liệu»,
+    và có finding không mang số nào («loai ↔ khung mục»). Số luật là phần mang
+    nghĩa nên lấy dãy số làm khoá; không có số thì lấy chính chữ đã chuẩn hoá,
+    bỏ chữ «luật» cho hai lượt viết khác nhau vẫn gặp nhau.
+    """
+    so = re.findall(r"\d+", s)
+    if so:
+        return ",".join(so)
+    con = re.sub(r"\bluật\b", "", s, flags=re.IGNORECASE)
+    return " ".join(re.sub(r"[^\w\s]", " ", con).split()).lower()
+
+
 def finding_key(line: str) -> dict | None:
     """Tách một dòng finding thành khoá đối chiếu; None nếu không theo khuôn.
 
     Khuôn (khai trong skill review-document):
     `[luật N / trục M] | file | vị trí + trích ngắn | vì sao | đề xuất sửa`
+
+    Nhận cả dạng agent thật sự viết: trục gọi bằng tên thay vì số, nhiều luật
+    gộp trong một finding, và finding không mang số luật. Trục KHÔNG vào khoá:
+    cùng một chỗ sai có thể bị hai lượt xếp vào hai trục khác nhau, đưa trục vào
+    khoá là phán xử cũ trượt oan.
     """
     m = _FINDING_RE.match(line)
     if not m:
         return None
     o = [x.strip() for x in line.split("|")]
-    if len(o) < 3:
+    if len(o) < 3 or not o[2]:
         return None
-    return {"rule": m.group(1), "axis": m.group(2),
+    return {"rule": _rule_key(m.group(1)), "axis": " ".join(m.group(2).split()),
             "where": normalize_quote(o[2]), "line": line.strip()}
 
 
@@ -207,11 +227,28 @@ def main() -> None:
     ap.add_argument("file", type=Path)
     ap.add_argument("--scope", action="store_true", help="in phạm vi lượt này (JSON)")
     ap.add_argument("--split", action="store_true", help="chia findings đọc từ stdin (JSON)")
+    ap.add_argument("--certify", choices=("toan_van", "delta"),
+                    help="đóng mốc chứng nhận bằng commit ĐANG là HEAD — chạy SAU khi đã commit file")
     a = ap.parse_args()
 
     rel = _rel_to_vault(a.file)
-    entry = entry_for(read_state(), rel)
+    state = read_state()
+    entry = entry_for(state, rel)
     text = a.file.read_text(encoding="utf-8")
+
+    if a.certify:
+        ban = subprocess.run(["git", "status", "--porcelain", "--", rel],
+                             cwd=VAULT_QN_OS.parent, capture_output=True, text=True).stdout.strip()
+        if ban:
+            sys.exit(f"file còn thay đổi chưa commit — commit trước rồi mới đóng mốc:\n{ban}")
+        head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=VAULT_QN_OS.parent,
+                              capture_output=True, text=True).stdout.strip()
+        entry["certified_commit"] = head
+        entry["certified_kind"] = a.certify
+        state.setdefault("artifacts", {})[rel] = entry
+        write_state(state)
+        print(f"đã đóng mốc {head} ({a.certify}) cho {rel}")
+        return
 
     if a.split:
         print(json.dumps(split_findings(sys.stdin.read().splitlines(),

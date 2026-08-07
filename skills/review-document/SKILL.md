@@ -65,7 +65,15 @@ Việc trừ nằm ở phiên chính, KHÔNG bao giờ nhét danh sách phán x�
 | `label` | Nhãn loại lỗi viết kebab-case, để sau đếm được loại nào tái diễn |
 | `note` | Lý do Giám đốc bác hoặc hoãn; bỏ trống nếu `da_sua` |
 
-Rồi đặt `certified_commit` bằng mã commit hiện tại của vault và `certified_kind` bằng `toan_van` hoặc `delta` đúng như lượt vừa chạy. Phán xử neo vào con chữ nên tự hết hiệu lực khi đoạn đó được viết lại, không cần hạn dùng.
+Phán xử neo vào con chữ nên tự hết hiệu lực khi đoạn đó được viết lại, không cần hạn dùng.
+
+**Đóng mốc chứng nhận — làm SAU khi đã commit file, không làm trước.** Mốc phải trỏ đúng commit CHỨA nội dung vừa soát; đóng mốc bằng commit cũ thì lượt sau thấy cả file đã đổi và bắt soát lại toàn văn, mất sạch tác dụng của cơ chế. Thứ tự: sửa file → commit file → chạy lệnh dưới đây → commit hồ sơ.
+
+```bash
+python3 -m llmops.review_scope "<file>" --certify toan_van    # hoặc: --certify delta
+```
+
+Lệnh tự lấy commit đang là HEAD và từ chối chạy nếu file còn thay đổi chưa commit.
 
 </what-to-do>
 
