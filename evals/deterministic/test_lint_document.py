@@ -20,7 +20,7 @@ FM = ('---\nobjective: "một câu"\nstatus: "đã chốt"\nloai: "bao-cao"\n---
       "> [!note]- Luật vận hành (cho Claude)\n> thử.\n\n")
 
 
-def errors(tmp_path, than, item_name="(C) Thử.md"):
+def errors(tmp_path, than, item_name="(C) Thử.md", quet_viet_tat=False):
     """Ghi file thử vào một vault giả có sổ mã, trả danh sách thông báo lỗi."""
     ledger = tmp_path / "07 EA Artifacts" / "(C) D — Applications Map.md"
     ledger.parent.mkdir(parents=True, exist_ok=True)
@@ -29,7 +29,7 @@ def errors(tmp_path, than, item_name="(C) Thử.md"):
     L._SO_MA_CACHE.clear()
     f = tmp_path / item_name
     f.write_text(FM + than, encoding="utf-8")
-    return [m for _, m in (L.lint(str(f)) or [])]
+    return [m for _, m in (L.lint(str(f), quet_viet_tat=quet_viet_tat) or [])]
 
 
 # --------------------------------------------- hàm thuần: sổ mã và regex dãy
@@ -84,3 +84,84 @@ def test_lint_mien_chinh_so_ma(tmp_path):
     L._SO_MA_CACHE.clear()
     errs = [m for _, m in (L.lint(str(ledger)) or [])]
     assert not any("dãy mã hệ trần" in e for e in errs)
+
+
+# --- Ba phép kiểm chưng từ hồ sơ soát artifact D (loại lỗi tái diễn ≥ 2 lần) ---
+
+def test_o_dung_gia_tri_ngoai_bo_tu_dong_da_khai(tmp_path):
+    """File khai bộ từ đóng cho một cột thì mọi ô phải nằm trong bộ đó.
+
+    Ca gốc: artifact D khai «— kèm chữ = (dùng chung · hỗ trợ · bán thẳng)» rồi
+    đổ vào 11 giá trị khác. Người đọc legend xong gặp ô lạ thì không biết nghĩa gì.
+    """
+    than = ("| Giá trị | Nghĩa |\n|---|---|\n"
+            "| `— (dùng chung)` | phục vụ nhiều bộ |\n"
+            "| `— (hỗ trợ)` | công cụ bên trong |\n\n"
+            "| ID | Bộ |\n|---|---|\n"
+            "| PAY-02 | — (dùng chung) |\n"
+            "| CHN-01 | — (tạm gác) |\n")
+    errs = errors(tmp_path, than)
+    assert any("tạm gác" in e and "bộ từ đóng" in e for e in errs)
+
+
+def test_bo_qua_khi_moi_o_deu_trong_bo_tu_dong(tmp_path):
+    than = ("| Giá trị | Nghĩa |\n|---|---|\n"
+            "| `— (dùng chung)` | phục vụ nhiều bộ |\n"
+            "| `— (sẽ vào GP-XXX khi xây xong)` | đã định bộ đích |\n\n"
+            "| ID | Bộ |\n|---|---|\n"
+            "| PAY-02 | — (dùng chung) |\n"
+            "| CHN-01 | — (sẽ vào GP-ADM khi xây xong) |\n")
+    assert not any("bộ từ đóng" in e for e in errors(tmp_path, than))
+
+
+def test_bo_qua_khi_file_khong_khai_bo_tu_dong(tmp_path):
+    than = "| ID | Bộ |\n|---|---|\n| PAY-02 | — (gì đó) |\n"
+    assert not any("bộ từ đóng" in e for e in errors(tmp_path, than))
+
+
+def test_hang_tieu_de_lan_tieng_anh_giua_tieng_viet(tmp_path):
+    """Bảy tiêu đề tiếng Việt, một tiêu đề tiếng Anh chen vào — đọc hàng tiêu đề
+    không biết chúng cùng loại hay khác loại (ca gốc: cột «Status» của artifact D)."""
+    than = ("| Đơn vị | Năng lực | Nguồn cung | Status |\n|---|---|---|---|\n"
+            "| NTUD | thử | Build | 🟢 |\n")
+    errs = errors(tmp_path, than)
+    assert any("Status" in e and "tiêu đề" in e for e in errs)
+
+
+def test_tieu_de_viet_tat_da_dang_ky_thi_tha(tmp_path):
+    than = ("| ID | Đơn vị | Năng lực nghiệp vụ | Nguồn cung |\n|---|---|---|---|\n"
+            "| PAY-02 | NTUD | thử | Build |\n")
+    assert not any("tiêu đề" in e for e in errors(tmp_path, than))
+
+
+def test_viet_tat_chua_bung_nghia_o_lan_dau(tmp_path):
+    than = "Hệ này đấu nối ESB của đối tác rồi đẩy sang RPA.\n"
+    errs = errors(tmp_path, than, quet_viet_tat=True)
+    assert any("ESB" in e and "bung nghĩa" in e for e in errs)
+
+
+def test_viet_tat_co_bung_nghia_thi_tha(tmp_path):
+    than = ("Hệ này đấu nối trục tích hợp doanh nghiệp (ESB — Enterprise Service Bus) "
+            "của đối tác. Phần ESB đó do đối tác vận hành.\n")
+    assert not any("bung nghĩa" in e for e in errors(tmp_path, than, quet_viet_tat=True))
+
+
+def test_viet_tat_trong_danh_sach_cho_phep_thi_tha(tmp_path):
+    than = "TTCN thuộc VDS; hệ do NTUD chủ quản, mã ID cấp tại đây.\n"
+    assert not any("bung nghĩa" in e for e in errors(tmp_path, than, quet_viet_tat=True))
+
+
+def test_ma_he_thong_khong_bi_coi_la_viet_tat(tmp_path):
+    than = "Hệ PAY-02 Core Payment gọi sang CHN-01 Mini App Open Platform.\n"
+    assert not any("bung nghĩa" in e for e in errors(tmp_path, than, quet_viet_tat=True))
+
+
+def test_mac_dinh_khong_chan_cong_vi_viet_tat(tmp_path):
+    """Lớp lỗi viết tắt chưa kiểm sạch được bằng máy nên KHÔNG chặn cổng.
+
+    Chạy mặc định phải im; muốn quét thì gọi có chủ đích `--quet-viet-tat`.
+    Ship làm cổng chặn thì 133 lỗi tồn đọng khoá mọi việc sửa EA, và cổng hay
+    báo nhầm thì người ta thôi tin cổng.
+    """
+    than = "Hệ này đấu nối ESB của đối tác rồi đẩy sang RPA.\n"
+    assert not any("bung nghĩa" in e for e in errors(tmp_path, than))

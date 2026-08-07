@@ -2,6 +2,7 @@
 """Lint máy cho chuẩn văn bản vault QN OS — kiểm lớp CƠ HỌC của file (C).
 
 Dùng:  python3 lint_document.py <file.md> [<file2.md> ...]
+       python3 lint_document.py --quet-viet-tat <file.md>   # chỉ báo cáo, không chặn
 Exit 0 = sạch lỗi máy; exit 1 = có lỗi. Đây là "Lượt 0" của quy trình soát
 (xem "QN OS/(C) Chuẩn văn bản.md" mục 6) — chạy TRƯỚC lượt cấu trúc và lượt đọc lạnh.
 """
@@ -30,6 +31,27 @@ TIMELOG_SEGMENTS = ("/06 Iteration Logs/", "/11 Iteration Logs/")
 # Độ dài phần sau dấu # của mã màu hex hợp lệ (#RGB · #RGBA · #RRGGBB · #RRGGBBAA)
 HEX_COLOR_LENS = (3, 4, 6, 8)
 WIKILINK = re.compile(r"\[\[([^\]|]+)\|([^\]]+)\]\]")
+# --- Ba phép kiểm chưng từ hồ sơ soát (loại lỗi tái diễn ≥ 2 lần trên artifact D).
+# Bộ từ đóng khai trong chính file: dòng bảng có ô đầu là code span dạng `— (giá trị)`.
+BO_TU_DONG_KHAI = re.compile(r"`— \(([^)]+)\)`")
+BO_TU_DONG_DUNG = re.compile(r"^— \(([^)]+)\)$")
+# Chữ hoa toàn phần 2–6 ký tự = ứng viên viết tắt phải bung nghĩa ở lần đầu.
+VIET_TAT = re.compile(r"(?<![\w-])([A-Z]{2,6})(?![\w-])")
+# Viết tắt ĐÃ ĐĂNG KÝ, được dùng trần (tên tổ chức, phòng ban, nhãn cột đã có legend).
+# Tên thực thể canonical sống ở `06 Ontology/entity-names.md` — thêm mục ở đó thì
+# thêm vào đây, đừng nới bằng cách tắt phép kiểm.
+VIET_TAT_CHO_PHEP = {
+    "TTCN", "VDS", "VAI", "NTTT", "NTTC", "NTUD", "PTDL", "TTS", "CN",
+    "EA", "IT", "AI", "ID", "GP", "ADR", "SoT", "OK", "URL", "API", "PDF", "HTML",
+    "KHÔNG", "CẤM", "MỌI", "SẠCH", "TODO", "P", "L",
+}
+# Chữ Việt có dấu — dùng để nhận tiêu đề cột viết bằng tiếng Việt
+CO_DAU = re.compile(r"[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]", re.I)
+ASCII_WORD = re.compile(r"^[A-Za-z][A-Za-z /&]*$")
+# Từ tiếng Anh ĐÃ NHẬN vào vốn từ vault, được đứng trong tiêu đề tiếng Việt.
+# Nguồn: bộ giá trị nguồn cung và cặp business/IT capability khai ở luật vùng EA
+# (`area-07-ea-artifacts.md` mục 3 và 5). Thêm từ mới thì đăng ký ở luật đó trước.
+TU_DA_NHAN = {"build", "buy", "partner", "domain", "capability", "it", "business", "core", "gap"}
 # --- Cụm nén thiếu chủ ngữ dùng làm NHÃN (luật 4, phần "không tự chế cụm danh từ nén").
 # Bắt đúng một hình dạng: nhãn in đậm mở đầu bằng ĐỘNG TỪ, có giới từ ở giữa, và
 # KHÔNG có giải nghĩa ngay sau trên cùng dòng. Ví dụ "**Ghi sổ qua ngân hàng**" —
@@ -211,7 +233,7 @@ def split_row(row):
     return [c.strip() for c in row.strip().strip("|").split("|")]
 
 
-def lint(path):
+def lint(path, quet_viet_tat=False):
     errs = []
     text = io.open(path, encoding="utf-8").read()
     lines = text.splitlines()
@@ -430,6 +452,68 @@ def lint(path):
                         if "nháp" in kho_status.get(k, "") and "nháp" not in row.lower():
                             errs.append((heads[0] + 1, f"khóa «{k}» còn trạng thái nháp trong kho — "
                                                        f"dòng trích phải khai nhãn nháp"))
+
+    # 12. ô dùng giá trị ngoài BỘ TỪ ĐÓNG mà chính file đã khai.
+    # File nào khai bộ từ đóng bằng code span `— (giá trị)` thì mọi ô dạng "— (…)"
+    # phải nằm trong bộ đó. Chữ XXX trong giá trị khai là chỗ trống cho mã 2–4 chữ hoa.
+    khai = set(BO_TU_DONG_KHAI.findall(text))
+    if khai:
+        mau = [re.compile("^" + re.escape(k).replace("XXX", "[A-Z]{2,4}") + "$") for k in khai]
+        for start, end in tables(lines):
+            for j in range(start + 2, end):
+                for o in split_row(lines[j]):
+                    m = BO_TU_DONG_DUNG.match(o)
+                    if m and not any(p.match(m.group(1)) for p in mau):
+                        errs.append((j + 1, f"ô «{o}» dùng giá trị ngoài bộ từ đóng file đã khai "
+                                            f"({' · '.join(sorted(khai))}) — sửa bộ từ đóng trước rồi mới sửa ô"))
+
+    # 13. hàng tiêu đề bảng lẫn tiêu đề tiếng Anh giữa các tiêu đề tiếng Việt.
+    for start, end in tables(lines):
+        heads_row = [CELL_EMPH.sub(r"\1", c) if CELL_EMPH.match(c) else c
+                     for c in split_row(lines[start])]
+        viet = [c for c in heads_row if CO_DAU.search(c)]
+        if len(viet) < 3:
+            continue
+        for c in heads_row:
+            if all(w.lower() in TU_DA_NHAN for w in re.findall(r"[A-Za-z]+", c) or [""]):
+                continue
+            if c and c not in VIET_TAT_CHO_PHEP and not CO_DAU.search(c) and ASCII_WORD.match(c):
+                errs.append((start + 1, f"tiêu đề cột «{c}» viết tiếng Anh giữa {len(viet)} tiêu đề "
+                                        f"tiếng Việt — cùng hàng tiêu đề phải cùng một ngôn ngữ"))
+
+    # 14. viết tắt chưa bung nghĩa ở lần xuất hiện ĐẦU — CHẾ ĐỘ QUÉT, không chặn cổng.
+    # Lớp lỗi này chưa kiểm được sạch bằng máy: chữ hoa nhấn mạnh (LỚP CORE), danh sách
+    # tiền tố khai tử (APP · EXT), cụm gạch chéo (CI/CD) và tên riêng đều lọt lưới. Ship
+    # làm cổng chặn thì 133 lỗi tồn đọng khoá mọi việc sửa EA, và cổng hay báo nhầm thì
+    # người ta thôi tin cổng. Chạy có chủ đích: `--quet-viet-tat`.
+    if not quet_viet_tat:
+        return errs
+
+    # Bung nghĩa = có ngoặc chứa chữ thường ngay sau viết tắt, hoặc viết tắt nằm
+    # trong ngoặc ngay sau cụm chữ thường. Mã hệ (PAY-02) đã bị regex loại nhờ (?<![\w-]).
+    da_gap = set()
+    for i, ln in enumerate(lines):
+        if i <= fm_end or in_callout(lines, i) or ln.lstrip().startswith("#"):
+            continue
+        # Tên riêng in đậm (**AML & Product Risk**) là TÊN, không phải viết tắt cần bung
+        sach = strip_mentions(re.sub(r"\[\[[^\]]*\]\]|\*\*[^*]+\*\*", "", ln))
+        for m in VIET_TAT.finditer(sach):
+            tu = m.group(1)
+            if tu in VIET_TAT_CHO_PHEP or tu in da_gap:
+                continue
+            sau = sach[m.end():m.end() + 90]
+            # Đi liền một từ viết hoa ("SMS Banking") = cụm tên riêng, không phải viết tắt trần
+            if re.match(r"\s+[A-Z][a-z]", sau):
+                continue
+            da_gap.add(tu)
+            truoc = sach[max(0, m.start() - 90):m.start()]
+            # Ba dạng bung nghĩa hợp lệ: "ABC (nghĩa)" · "ABC — nghĩa" · "ABC = nghĩa"
+            # và dạng đảo "nghĩa đầy đủ (ABC)".
+            bung = (re.match(r"\s*[—\-–=(]\s*[A-Za-zà-ỹ]", sau) and re.search(r"[a-zà-ỹ]{3}", sau)) \
+                or re.search(r"[a-zà-ỹ]{3}[^()]*\($", truoc)
+            if not bung:
+                errs.append((i + 1, f"viết tắt «{tu}» dùng trần ở lần xuất hiện đầu — bung nghĩa "
+                                    f"tại đây, hoặc đăng ký vào entity-names.md rồi thêm vào danh sách cho phép"))
     return errs
 
 
@@ -437,9 +521,11 @@ def main():
     if len(sys.argv) < 2:
         print(__doc__)
         sys.exit(2)
+    args = [a for a in sys.argv[1:] if a != "--quet-viet-tat"]
+    quet = "--quet-viet-tat" in sys.argv[1:]
     total = 0
-    for path in sys.argv[1:]:
-        errs = lint(path)
+    for path in args:
+        errs = lint(path, quet_viet_tat=quet)
         name = path.split("/")[-1]
         if errs is None:
             print(f"◌ {name} — file máy sinh (do_not_edit/generated_from), miễn lint")
@@ -451,7 +537,8 @@ def main():
             total += len(errs)
         else:
             print(f"✓ {name} — sạch lỗi máy")
-    sys.exit(1 if total else 0)
+    # Chế độ quét viết tắt chỉ BÁO CÁO, không chặn — xem ghi chú ở phép kiểm 14.
+    sys.exit(1 if total and not quet else 0)
 
 
 if __name__ == "__main__":
