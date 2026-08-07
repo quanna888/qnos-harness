@@ -167,15 +167,49 @@ def _dim_cell(key: str, d: dict) -> str:
     return f'{d["new_instincts"]} bài mới · {d["promoted"]} thăng cấp'
 
 
+def comparable(cur: dict, prev: dict | None) -> bool:
+    """Hai kỳ chỉ so được khi cùng một bộ luật chấm.
+
+    Phần lớn số đếm của thang đo do máy lint sinh ra, nên thêm một phép kiểm vào
+    bộ chuẩn là đổi chính cái đang đo: mọi file viết trước đó đỏ lên, điểm tụt mà
+    không ai phân biệt được tụt vì luật dài thêm hay vì làm ẩu. Dấu chuẩn (băm
+    của bản toàn văn chuẩn ghép với máy lint, do llmops/standard_ledger.py cấp)
+    là thứ phân biệt hai trường hợp đó. Kỳ chấm trước khi có trường này (dấu
+    None) coi như không so được, thà bỏ một lần so còn hơn so nhầm."""
+    if prev is None:
+        return False
+    cur_stamp, prev_stamp = cur.get("standard_stamp"), prev.get("standard_stamp")
+    return bool(cur_stamp) and cur_stamp == prev_stamp
+
+
 def format_scoreboard(cur: dict, prev: dict | None) -> list[str]:
     """Bảng điểm hai kỳ cạnh nhau, markdown — nghiệm thu «chuỗi điểm hai kỳ liền
-    đọc được cạnh nhau trong báo cáo»."""
-    head_prev = f'Kỳ trước ({prev["date"]})' if prev else "Kỳ trước (chưa có)"
+    đọc được cạnh nhau trong báo cáo». Bộ luật đổi giữa hai kỳ thì cột kỳ trước
+    không in số, vì hai số đó không nói về cùng một phép đo."""
+    same_ruleset = comparable(cur, prev)
+    if prev is None:
+        head_prev = "Kỳ trước (chưa có)"
+    elif same_ruleset:
+        head_prev = f'Kỳ trước ({prev["date"]})'
+    else:
+        head_prev = f'Kỳ trước ({prev["date"]}) — bộ luật đã đổi'
     lines = [f'| Chiều (số đếm neo vào) | Kỳ này ({cur["date"]}) | {head_prev} |',
              "|---|---|---|"]
     for key, label in _DIM_LABELS.items():
-        cell_prev = _dim_cell(key, prev["dims"][key]) if prev and key in prev.get("dims", {}) else "—"
+        if same_ruleset and key in prev.get("dims", {}):
+            cell_prev = _dim_cell(key, prev["dims"][key])
+        elif prev is None:
+            cell_prev = "—"
+        else:
+            cell_prev = "không so được"
         lines.append(f'| {label} | {_dim_cell(key, cur["dims"][key])} | {cell_prev} |')
+    if prev is not None and not same_ruleset:
+        lines.append("")
+        lines.append(
+            f'Bộ luật chấm đổi giữa hai kỳ: dấu chuẩn kỳ trước `{prev.get("standard_stamp") or "chưa ghi"}` '
+            f'→ kỳ này `{cur.get("standard_stamp") or "chưa ghi"}`. Điểm hai kỳ sinh ra bởi hai bộ luật '
+            f'khác nhau nên không so được; xem luật nào vừa đổi bằng `git log -p -- '
+            f'rules/full-text/document-standard.md gates/lint_document.py` trong repo qnos-harness.')
     return lines
 
 
@@ -220,6 +254,16 @@ def _instinct_delta(now: datetime, days: int) -> tuple[int, int]:
     return new, promoted
 
 
+def _standard_stamp() -> str | None:
+    """Dấu của bộ luật chấm, lấy từ sổ dấu chuẩn (một sự thật một nơi). Đọc
+    không được thì None — kỳ đó không so với kỳ nào, thà mất một lần so."""
+    try:
+        from llmops.standard_ledger import current_stamp
+        return current_stamp()
+    except Exception:
+        return None
+
+
 def _load_series() -> list[dict]:
     if not SERIES_FILE.exists():
         return []
@@ -237,6 +281,7 @@ def run(now: datetime | None = None, write: bool = True) -> tuple[dict, list[str
     now = now or datetime.now()
     turns = turns_in_period(_load_turns(), now, PERIOD_DAYS)
     entry = {"date": now.strftime("%Y-%m-%d"), "period_days": PERIOD_DAYS,
+             "standard_stamp": _standard_stamp(),
              "dims": score_dimensions(turns, _dataset_pass(), _instinct_delta(now, PERIOD_DAYS)),
              "zones": zone_touches(turns), "rules": rule_counters(turns)}
     series = upsert_series(_load_series(), entry)

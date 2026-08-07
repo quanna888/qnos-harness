@@ -128,3 +128,51 @@ def test_bang_diem_hai_ky_canh_nhau():
     assert "2026-08-06" in text and "2026-07-30" in text
     assert "luật chưa nạp" in text     # chiều hiểu nhiệm vụ gọi bằng tên thật
     assert format_scoreboard(cur, None)     # kỳ đầu chưa có kỳ trước vẫn ra bảng
+
+
+# ------------------------- hai kỳ chấm bằng hai bộ luật thì không so được
+
+from llmops.maturity_scale import comparable
+
+_DIMS = {"understand": {"gate_turns": 10, "not_loaded_turns": 0},
+         "bounded": {"violation_turns": 1, "hook_blocks": 0},
+         "validated": {"c_write_turns": 9, "format_fail_turns": 0},
+         "delivery": {"passed": 1, "total": 1},
+         "learning": {"new_instincts": 2, "promoted": 0}}
+
+
+def _entry(date: str, stamp: str | None) -> dict:
+    return {"date": date, "period_days": 7, "standard_stamp": stamp, "dims": _DIMS}
+
+
+def test_cung_bo_luat_thi_so_duoc():
+    assert comparable(_entry("2026-08-07", "abc123"), _entry("2026-08-06", "abc123")) is True
+
+
+def test_khac_bo_luat_thi_khong_so_duoc():
+    assert comparable(_entry("2026-08-07", "def456"), _entry("2026-08-06", "abc123")) is False
+
+
+def test_ky_cu_chua_ghi_dau_chuan_thi_khong_so_duoc():
+    assert comparable(_entry("2026-08-07", "abc123"), _entry("2026-08-06", None)) is False
+    assert comparable(_entry("2026-08-07", None), _entry("2026-08-06", None)) is False
+
+
+def test_chua_co_ky_truoc_thi_khong_so_duoc():
+    assert comparable(_entry("2026-08-07", "abc123"), None) is False
+
+
+def test_bang_diem_khac_bo_luat_thi_o_ky_truoc_khong_in_so():
+    from llmops.maturity_scale import format_scoreboard
+    lines = format_scoreboard(_entry("2026-08-07", "def456"), _entry("2026-08-06", "abc123"))
+    body = "\n".join(lines)
+    assert "bộ luật đã đổi" in body
+    assert body.count("không so được") >= 5      # đủ năm chiều, không sót ô nào
+    assert "abc123" in body and "def456" in body
+
+
+def test_bang_diem_cung_bo_luat_van_in_so_ky_truoc():
+    from llmops.maturity_scale import format_scoreboard
+    body = "\n".join(format_scoreboard(_entry("2026-08-07", "abc123"), _entry("2026-08-06", "abc123")))
+    assert "không so được" not in body
+    assert "9 lượt" in body or "0/9 lượt" in body
