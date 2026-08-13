@@ -125,6 +125,7 @@ class _Scanner:
         self.writes: list[tuple[str, int]] = []  # (đường dẫn, số reads lúc ghi)
         self.skills: list[str] = []
         self.events: list[dict] = []             # sự kiện tool cho các phép chấm
+        self.replies: list[str] = []             # văn trả lời đầy đủ, cho máy soát văn
         self.rule_texts: list[str] = []          # văn bản chứa khối luật mới nạp
         self.sub_calls: list[str] = []           # toolUseId theo thứ tự gặp
 
@@ -255,6 +256,9 @@ class _Scanner:
                 nd = (b.get("text") or "").strip()
                 if nd:
                     self.o["agent"].append({"ts": ts, "n": "trả lời", "c": _t(nd, 700)})
+                    # Bản ĐẦY ĐỦ cho máy soát văn — ô hiển thị trên kia bị cắt 700 ký tự,
+                    # soát trên bản cắt sẽ bỏ sót đúng phần cuối câu trả lời.
+                    self.replies.append(nd)
             elif bt == "tool_use":
                 self.scan_tool(ts, b)
 
@@ -395,7 +399,8 @@ def extract_sessions(path: Path, lint_cache: dict) -> list[dict]:
         })
         rec["gate"] = rule_matcher.score_gate(pairs, q.skills,
                                      rules_ctx, rule_matcher.current_rules())
-        turn_checks.annotate_turn(rec, q.events, pairs, rules_ctx, lint_cache)
+        turn_checks.annotate_turn(rec, q.events, pairs, rules_ctx, lint_cache,
+                                  replies=q.replies)
         rec["contract"] = contract.score(rec)
         rec["contract_summary"] = contract.summarize(rec["contract"])
         records.append(rec)

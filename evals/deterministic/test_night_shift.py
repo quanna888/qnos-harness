@@ -105,7 +105,8 @@ def _chay_ca_dem(monkeypatch, tmp_path, env=None):
 
     monkeypatch.setattr(night_shift, "_chay_module", fake_module)
     monkeypatch.setattr(night_shift, "_lint_whole_vault", lambda: ("0 file lỗi", []))
-    monkeypatch.setattr(night_shift, "_red_flags_from_trace", lambda now: [])
+    monkeypatch.setattr(night_shift, "_red_flags_from_trace", lambda now, turns=None: [])
+    monkeypatch.setattr(night_shift, "turns_in_window", lambda now: [])
     # Hai máy này đọc/ghi vault và traces thật — chặn để bộ đề không đụng dữ liệu sống
     monkeypatch.setattr("llmops.blind_spots.scan", lambda now: [])
     monkeypatch.setattr("llmops.maturity_scale.run", lambda now: ({}, [], []))

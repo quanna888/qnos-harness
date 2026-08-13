@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from gates import lint_ea_artifact
+from gates import lint_ea_artifact, lint_prose
 from llmops import rule_matcher
 from llmops.config import (
     EA_D_PATH,
@@ -25,8 +25,12 @@ from llmops.config import (
     EXEMPT_SEGMENTS,
     LINTER,
     SENSITIVE_MARKERS,
+    VAULT_QN_OS,
     WRITE_TOOLS,
 )
+
+# Sổ tên chuẩn — từ nằm ở cột Canonical thì không bị máy soát văn bắt.
+CANONICAL_NAMES = VAULT_QN_OS / "06 Ontology" / "entity-names.md"
 
 
 def _marker_hits(event: dict) -> list[str]:
@@ -184,15 +188,33 @@ def check_ea(events: list[dict]) -> list[dict]:
     return violations
 
 
+def check_prose(replies: list[str]) -> list[dict]:
+    """Soát văn trên chính đoạn trả lời của lượt (cấu phần 1 của ticket "Máy dò
+    cho luật về chữ và cửa ra cho kho luật").
+
+    CHẾ ĐỘ ĐẾM: kết quả đi vào trường riêng `prose` của bản ghi, KHÔNG nhập vào
+    `violations`. Trộn vào cờ đỏ trước khi biết tỷ lệ báo nhầm sẽ nhấn chìm các
+    cờ đỏ đang có; bật chặn là bước 1b, sau một tuần đo.
+    """
+    canonical = lint_prose.load_canonical(CANONICAL_NAMES)
+    hits = []
+    for reply in replies or []:
+        hits.extend(lint_prose.lint(reply, canonical))
+    return hits
+
+
 def annotate_turn(record: dict, events: list[dict],
                   writes: list[tuple[str, str]], rules_ctx: list[dict],
-                  lint_cache: dict[str, dict]) -> None:
+                  lint_cache: dict[str, dict],
+                  replies: list[str] | None = None) -> None:
     """Gắn kết quả 4 phép chấm vào bản ghi MỘT LƯỢT (sửa tại chỗ).
 
     events = sự kiện tool của lượt (kể cả subagent);
     writes = [(file ghi, chuỗi đã-tra trước lần ghi)];
-    rules_ctx = luật đã nạp vào ngữ cảnh tính đến hết lượt.
+    rules_ctx = luật đã nạp vào ngữ cảnh tính đến hết lượt;
+    replies = văn trả lời đầy đủ của lượt, cho máy soát văn.
     """
+    record["prose"] = check_prose(replies or [])
     record["violations"] = (
         check_security(events)
         + check_format(events, lint_cache)

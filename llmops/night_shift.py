@@ -49,6 +49,7 @@ from llmops.config import EXEMPT_SEGMENTS, REPO_ROOT, TRACE_FILE, TRACES_DIR, VA
 MARKER_FILE = TRACES_DIR / "night-shift-marker.json"
 RED_FLAG_CAP = 20          # trần số dòng cờ đỏ trong báo cáo — log đầy đủ ở traces/
 TURN_HOURS_CAP = 24       # cờ đỏ lượt chỉ tính trong cửa sổ 24 giờ gần nhất
+PROSE_TERM_CAP = 8        # trần số từ hay trúng nhất in ra ở mục soát văn
 
 
 # ---------------------------------------------------------------- hàm thuần
@@ -68,7 +69,8 @@ def report_path(now: datetime) -> Path:
 
 def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
                  stats: dict, blind_spots: list[str] | None = None,
-                 maturity_lines: list[str] | None = None) -> str:
+                 maturity_lines: list[str] | None = None,
+                 prose_lines: list[str] | None = None) -> str:
     """Thân báo cáo sáng — file máy-sinh, hook block-generated-file-edit bảo vệ."""
     step_lines = "\n".join(f"| {item_name} | {kq} |" for item_name, kq in steps.items())
     maturity_block = ("\n## Thang đo trưởng thành harness — kỳ này cạnh kỳ trước\n\n"
@@ -84,6 +86,12 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
         flag_lines = "SẠCH — không có cờ đỏ nào trong cửa sổ quét."
     blind_spot_lines = ("\n".join(f"- {d}" for d in blind_spots) if blind_spots
                else "SẠCH — bảy máy dò không thấy điểm mù nào.")
+    prose_block = ("\n## Soát văn — chế độ đếm\n\n"
+                   "Bốn phép kiểm trên chính đoạn văn trả lời (`gates/lint_prose.py`): từ tiếng "
+                   "Anh chưa giải nghĩa · mã tự chế · gạch ngang dài giữa câu · tham chiếu trần. "
+                   "Máy chỉ ĐẾM, chưa chặn lượt nào; số dưới đây để nuôi danh sách miễn trừ "
+                   "trước khi bật chặn.\n\n"
+                   + "\n".join(f"- {d}" for d in prose_lines) + "\n") if prose_lines else ""
     # nhãn hiển thị cho người bằng tiếng Việt; khóa nội bộ giữ tiếng Anh (CLAUDE.md điều 8)
     NHAN_THONG_KE = {"lint_failed_files": "file lint đỏ", "red_flag_turns_24h": "cờ đỏ 24h",
                      "blind_spots": "điểm mù"}
@@ -105,7 +113,7 @@ Ca chạy lúc {now:%H:%M}. Muốn đổi nội dung báo cáo: sửa `qnos-harn
 {step_lines}
 
 Thống kê: {tk}
-{maturity_block}
+{maturity_block}{prose_block}
 ## Cờ đỏ cần Giám đốc
 
 {flag_lines}
@@ -167,11 +175,43 @@ def _repeated_rule_violations(turns_list: list[dict], threshold: int = 2) -> lis
             if len(ids) >= threshold]
 
 
-def _red_flags_from_trace(now: datetime) -> list[str]:
-    ra: list[str] = []
+def prose_counting(turns_list: list[dict]) -> list[str]:
+    """Soát văn ở CHẾ ĐỘ ĐẾM — gom phát hiện của máy soát văn trong cửa sổ thành
+    vài dòng cho báo cáo (cấu phần 1 của ticket "Máy dò cho luật về chữ và cửa ra
+    cho kho luật", nghiệm thu 1a).
+
+    Đếm theo LOẠI phép kiểm và theo từ hay trúng nhất, vì việc của tuần đếm là
+    nuôi danh sách miễn trừ chứ không phải bêu từng lượt.
+    """
+    by_kind: dict[str, int] = {}
+    by_term: dict[tuple[str, str], int] = {}
+    n_turns = 0
+    for turn in turns_list:
+        hits = turn.get("prose") or []
+        if hits:
+            n_turns += 1
+        for hit in hits:
+            kind = hit.get("kind", "?")
+            by_kind[kind] = by_kind.get(kind, 0) + 1
+            by_term[(kind, str(hit.get("term", ""))[:40])] = \
+                by_term.get((kind, str(hit.get("term", ""))[:40]), 0) + 1
+    if not by_kind:
+        return []
+    total = sum(by_kind.values())
+    lines = [f"{n_turns}/{len(turns_list)} lượt có phát hiện · {total} phát hiện · "
+             "chế độ ĐẾM, chưa chặn ai"]
+    lines += [f"theo phép kiểm: {kind} = {n}"
+              for kind, n in sorted(by_kind.items(), key=lambda x: -x[1])]
+    top = sorted(by_term.items(), key=lambda x: -x[1])[:PROSE_TERM_CAP]
+    lines += [f"hay trúng nhất: «{term}» ({kind}) = {n} lần" for (kind, term), n in top]
+    return lines
+
+
+def turns_in_window(now: datetime) -> list[dict]:
+    """Các lượt trong cửa sổ giờ của cờ đỏ — dùng chung cho cờ đỏ và mục soát văn."""
+    turns: list[dict] = []
     if not TRACE_FILE.exists():
-        return ra
-    in_window: list[dict] = []
+        return turns
     for line in TRACE_FILE.read_text(encoding="utf-8").splitlines():
         try:
             d = json.loads(line)
@@ -182,9 +222,15 @@ def _red_flags_from_trace(now: datetime) -> list[str]:
             age_hours = (now.astimezone() - ts.astimezone()).total_seconds() / 3600
         except ValueError:
             continue
-        if not 0 <= age_hours <= TURN_HOURS_CAP:
-            continue
-        in_window.append(d)
+        if 0 <= age_hours <= TURN_HOURS_CAP:
+            turns.append(d)
+    return turns
+
+
+def _red_flags_from_trace(now: datetime, in_window: list[dict] | None = None) -> list[str]:
+    ra: list[str] = []
+    in_window = turns_in_window(now) if in_window is None else in_window
+    for d in in_window:
         if d.get("violations"):
             vp = d["violations"] if isinstance(d["violations"], list) else [d["violations"]]
             part = []
@@ -265,13 +311,18 @@ def main() -> None:
     except Exception as e:
         steps["thang đo trưởng thành"] = f"lỗi: {e}"
 
-    red_flags = _red_flags_from_trace(now) + lint_errors + dead_rule_noms
+    in_window = turns_in_window(now)
+    prose_lines = prose_counting(in_window)
+    steps["soát văn (chế độ đếm, không chặn)"] = (
+        prose_lines[0] if prose_lines else "0 phát hiện trong cửa sổ")
+    red_flags = _red_flags_from_trace(now, in_window) + lint_errors + dead_rule_noms
     stats = {"lint_failed_files": len(lint_errors), "red_flag_turns_24h": len(red_flags) - len(lint_errors),
                 "blind_spots": len(blind_spots)}
 
     report = report_path(now)
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(write_report(now, steps, red_flags, stats, blind_spots, maturity_lines),
+    report.write_text(write_report(now, steps, red_flags, stats, blind_spots, maturity_lines,
+                                   prose_lines),
                       encoding="utf-8")
 
     MARKER_FILE.write_text(json.dumps(
