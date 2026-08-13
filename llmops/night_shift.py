@@ -1,14 +1,23 @@
 """Ca đêm tất định — hạng mục 2 ticket Nhịp bảo trì đêm (project Harness vận hành vault).
 
-Chuỗi năm bước tất định, không tốn token (QNOS_RECAP=0 — recap chỉ dùng cache):
+Chuỗi sáu bước tất định:
   1. gom vết + chấm      python -m llmops.turn_traces --days 7
-  2. chưng vòng học      python -m llmops.learning_loop --distill  (hai kênh sẵn có)
-  3. lint toàn vault     gates/lint_document.lint trên mọi file (C) ngoài vùng miễn
-  4. gieo sổ dấu chuẩn   python -m llmops.standard_ledger --seed  (chỉ nhận file mới)
-  5. báo cáo sáng        file máy-sinh vào 01 Journals + marker, kèm mục điểm mù
+  2. dựng dashboard      python -m llmops.dashboard  (HTML tươi cho sáng hôm sau)
+  3. chưng vòng học      python -m llmops.learning_loop --distill  (hai kênh sẵn có)
+  4. lint toàn vault     gates/lint_document.lint trên mọi file (C) ngoài vùng miễn
+  5. gieo sổ dấu chuẩn   python -m llmops.standard_ledger --seed  (chỉ nhận file mới)
+  6. báo cáo sáng        file máy-sinh vào 01 Journals + marker, kèm mục điểm mù
 
-Pha gọi model (llmops.distill_transcript) chạy giữa bước 2 và 3, tắt bằng
-QNOS_NIGHT_LLM=0. Mục điểm mù của bước 5 do llmops/blind_spots.py sinh — bảy máy dò,
+Bước 2 dựng ngay sau bước 1 để một bước sau hỏng cũng không làm trang đứng im:
+trước đây HTML chỉ sinh khi Giám đốc gõ tay `make dashboard`, nên trang mở bằng
+file:// giữ nguyên ảnh chụp cũ dù vết đã tươi.
+
+Ba pha gọi model (recap phiên + giám khảo đọc lạnh trong bước 2, và
+llmops.distill_transcript giữa bước 3 và 4) cùng chung công tắc QNOS_NIGHT_LLM=0
+để tắt; mỗi pha có trần riêng nên một đêm tốn ít token. Tắt rồi thì bước 2 vẫn
+dựng trang, chỉ dùng recap và điểm giám khảo đã có trong cache.
+
+Mục điểm mù của bước 6 do llmops/blind_spots.py sinh — bảy máy dò,
 trong đó ba máy cấp kho đọc llmops/wikilink_adjacency.py và llmops/standard_ledger.py,
 máy thứ bảy canh lệch phiếu nguồn (frontmatter sources/sources_checked/intent_notes).
 
@@ -111,8 +120,10 @@ Nhánh «chưa đủ fact» của luật take vs fact; mỗi dòng bắt buộc 
 
 # ------------------------------------------------------------- các bước chạy
 
-def _chay_module(mod_args: list[str]) -> str:
-    env = dict(os.environ, QNOS_RECAP="0")
+def _chay_module(mod_args: list[str], env_extra: dict[str, str] | None = None) -> str:
+    # Gộp bằng dấu ** để env_extra ghi đè được mặc định; dict(a, KHOA=..., **extra)
+    # ném TypeError khi extra khai lại đúng khóa đó.
+    env = {**os.environ, "QNOS_RECAP": "0", **(env_extra or {})}
     r = subprocess.run([sys.executable, "-m", *mod_args], cwd=REPO_ROOT, env=env,
                        capture_output=True, text=True, timeout=1800)
     suffix = (r.stdout + r.stderr).strip().splitlines()
@@ -211,10 +222,19 @@ def main() -> None:
         {"date": now.strftime("%Y-%m-%d"), "at": now.isoformat(timespec="seconds"),
          "status": "dang_chay"}, ensure_ascii=False), encoding="utf-8")
 
+    night_llm = os.environ.get("QNOS_NIGHT_LLM", "1") != "0"
+
     steps: dict[str, str] = {}
     steps["gom vết + chấm (turn_traces, không token)"] = _chay_module(["llmops.turn_traces", "--days", "7"])
+    # Dựng ngay sau khi có vết mới: bước sau hỏng thì trang vẫn tươi cho sáng hôm sau.
+    if night_llm:
+        steps["dựng dashboard (recap + giám khảo, có trần)"] = _chay_module(
+            ["llmops.dashboard"], {"QNOS_RECAP": "1"})
+    else:
+        steps["dựng dashboard (chỉ dùng cache)"] = _chay_module(
+            ["llmops.dashboard"], {"QNOS_JUDGE": "0"})
     steps["chưng vòng học (hai kênh sẵn có)"] = _chay_module(["llmops.learning_loop", "--distill"])
-    if os.environ.get("QNOS_NIGHT_LLM", "1") != "0":
+    if night_llm:
         steps["chưng transcript (model rẻ, có trần)"] = _chay_module(["llmops.distill_transcript"])
     else:
         steps["chưng transcript (model rẻ, có trần)"] = "tắt bằng QNOS_NIGHT_LLM=0"

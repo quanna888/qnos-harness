@@ -91,6 +91,62 @@ def test_plist_ca_dem_dung_khoa_bat_buoc():
         assert key in text, f"plist thiếu {key}"
 
 
+# ------------------------------------------------- bước dựng dashboard trong ca
+
+def _chay_ca_dem(monkeypatch, tmp_path, env=None):
+    """Chạy main() với mọi việc nặng bị chặn; trả về danh sách (module, env) đã gọi."""
+    from llmops import night_shift
+
+    calls: list[tuple[list[str], dict]] = []
+
+    def fake_module(mod_args, env_extra=None):
+        calls.append((mod_args, dict(env_extra or {})))
+        return "exit 0 — giả lập"
+
+    monkeypatch.setattr(night_shift, "_chay_module", fake_module)
+    monkeypatch.setattr(night_shift, "_lint_whole_vault", lambda: ("0 file lỗi", []))
+    monkeypatch.setattr(night_shift, "_red_flags_from_trace", lambda now: [])
+    # Hai máy này đọc/ghi vault và traces thật — chặn để bộ đề không đụng dữ liệu sống
+    monkeypatch.setattr("llmops.blind_spots.scan", lambda now: [])
+    monkeypatch.setattr("llmops.maturity_scale.run", lambda now: ({}, [], []))
+    monkeypatch.setattr(night_shift, "MARKER_FILE", tmp_path / "marker.json")
+    monkeypatch.setattr(night_shift, "TRACES_DIR", tmp_path)
+    monkeypatch.setattr(night_shift, "report_path", lambda now: tmp_path / "report.md")
+    monkeypatch.setattr(sys, "argv", ["night_shift"])
+    for k, v in (env or {}).items():
+        monkeypatch.setenv(k, v)
+    night_shift.main()
+    return calls
+
+
+def test_ca_dem_dung_dashboard_ngay_sau_khi_gom_vet(monkeypatch, tmp_path):
+    """Ca đêm phải tự dựng lại HTML — nếu không, trang mở bằng file:// đứng im
+    dù vết vẫn tươi (ca đã trả giá: dashboard cũ hơn vết một ngày)."""
+    calls = _chay_ca_dem(monkeypatch, tmp_path)
+    modules = [c[0][0] for c in calls]
+    assert "llmops.dashboard" in modules, "ca đêm không dựng lại dashboard"
+    assert modules.index("llmops.dashboard") == modules.index("llmops.turn_traces") + 1
+
+
+def test_dashboard_trong_ca_dem_sinh_recap_moi():
+    """_chay_module ép QNOS_RECAP=0 cho mọi bước; bước dashboard phải ghi đè lại,
+    không thì phiên mới không bao giờ có recap."""
+    from llmops import night_shift
+
+    text = (REPO / "llmops" / "night_shift.py").read_text(encoding="utf-8")
+    assert '{"QNOS_RECAP": "1"}' in text
+    assert "env_extra" in text and callable(night_shift._chay_module)
+
+
+def test_tat_qnos_night_llm_thi_dashboard_van_dung_bang_cache(monkeypatch, tmp_path):
+    """QNOS_NIGHT_LLM=0 tắt token, KHÔNG tắt việc dựng trang."""
+    calls = _chay_ca_dem(monkeypatch, tmp_path, {"QNOS_NIGHT_LLM": "0"})
+    dashboard = next(c for c in calls if c[0][0] == "llmops.dashboard")
+    assert dashboard[1].get("QNOS_JUDGE") == "0"
+    assert dashboard[1].get("QNOS_RECAP") != "1"
+    assert not any(c[0][0] == "llmops.distill_transcript" for c in calls)
+
+
 def _turn_gate(target, missing, session="p1", stt=1):
     return {"session": session, "seq": stt,
             "gate": [{"verdict": "violations", "target": target, "missing": [missing]}]}
