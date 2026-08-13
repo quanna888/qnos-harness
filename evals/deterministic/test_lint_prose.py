@@ -63,18 +63,31 @@ def test_tha_tu_tieng_viet_co_dau():
     assert _kinds("Việc này đã xong, không còn gì phải bàn.") == []
 
 
-# ------------------------------------------------------- 2. mã tự chế
+# ------------------------------------------------------- 2. mã đứng trơ
 
-def test_bat_ma_tu_che():
-    assert "invented-code" in _kinds("Vấn đề W2 nặng hơn P1.")
+def test_bat_ma_tu_che_dung_tro():
+    assert "bare-code" in _kinds("Vấn đề W2 nặng hơn P1.")
 
 
 def test_tha_ma_da_dang_ky():
-    assert "invented-code" not in _kinds("Agent này mới đạt bậc T2 của thang.")
+    assert "bare-code" not in _kinds("Agent này mới đạt bậc T2 của thang.")
 
 
 def test_tha_ma_he_thong_co_gach_noi():
-    assert "invented-code" not in _kinds("Hệ CHN-02 Core nền tảng super app đã có thương mại.")
+    assert "bare-code" not in _kinds("Hệ CHN-02 Core nền tảng super app đã có thương mại.")
+
+
+def test_tha_ma_that_co_ten_trong_ngoac():
+    """C06 là Cục của Bộ Công an, không phải mã tự chế; có tên kèm thì tha."""
+    assert "bare-code" not in _kinds("Hồ sơ kết nối C06 (Bộ Công an) phải gửi trước mai.")
+
+
+def test_tha_ma_that_co_danh_tu_don_vi_dung_truoc():
+    assert "bare-code" not in _kinds("Cục C06 yêu cầu hồ sơ năng lực.")
+
+
+def test_bat_ma_that_dung_tro_khong_ten():
+    assert "bare-code" in _kinds("Chuẩn bị hồ sơ C06 gấp trong hôm nay.")
 
 
 # ------------------------------------------------------- 3. gạch ngang dài
@@ -148,8 +161,8 @@ def test_tham_chieu_kem_ten_trong_ngoac_kep_thi_tha():
     assert _kinds('Chi tiết ở mục 3 của "Chuẩn văn bản".') == []
 
 
-def test_ma_thang_tieng_viet_khong_phai_ma_tu_che():
-    assert "invented-code" not in _kinds("Số liệu T8 đã khớp với sổ.")
+def test_ma_thang_tieng_viet_khong_bi_bat():
+    assert "bare-code" not in _kinds("Số liệu T8 đã khớp với sổ.")
 
 
 def test_gach_ngang_trong_ten_muc_trich_dan_thi_tha():
@@ -159,3 +172,8 @@ def test_gach_ngang_trong_ten_muc_trich_dan_thi_tha():
 def test_dinh_danh_ghep_la_ten_khong_phai_tu():
     """Tên repo và tên skill viết ghép bằng gạch nối là TÊN, không đòi giải nghĩa."""
     assert _kinds("Sửa trong qnos-harness rồi phát hành.") == []
+
+
+def test_nhan_ky_thoi_gian_khong_bi_bat():
+    """H2 là nửa cuối năm, Q3 là quý ba — nhãn kỳ, không phải mã cần tên."""
+    assert "bare-code" not in _kinds("Kế hoạch H2 và số liệu Q3 đã khớp.")

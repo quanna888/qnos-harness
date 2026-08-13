@@ -8,7 +8,8 @@ thấy; đây là máy đó.
 Bốn phép kiểm, mỗi phép trỏ về đúng một luật đang có:
   1. `english-term`  — từ tiếng Anh dùng lần đầu mà không giải nghĩa
                        (Tầng 3, ~/.claude/rules/common/communication-style.md)
-  2. `invented-code`  — mã tự chế dạng một chữ cái kèm số (W2, P1, G3)
+  2. `bare-code`      — mã đứng trơ không kèm tên: mã tự chế (W2, P1, G3) và cả
+                       mã có thật mà thiếu tên đi kèm (C06 không nói là Cục nào)
                        (luật nền 4, QN OS/.claude/rules/vault-c-file-standard.md)
   3. `em-dash`        — dấu gạch ngang dài nằm giữa câu
                        (Tầng 5, communication-style.md)
@@ -65,9 +66,16 @@ EXEMPT_TERMS = frozenset({
     "tha", "thi", "tho", "toi", "tra", "va", "xa",
 })
 
-# Mã KHÔNG phải mã tự chế: thang bậc AaaS T1 tới T4, và T1 tới T12 là cách viết
-# tắt quen của tháng trong tiếng Việt (lần đo đầu bắt nhầm "T8" nghĩa là tháng 8).
-EXEMPT_CODES = frozenset(f"T{i}" for i in range(1, 13))
+# Mã không bao giờ đòi tên đi kèm: nhãn kỳ thời gian quen dùng trong kinh doanh
+# (T1 tới T12 là tháng, H1 và H2 là nửa năm, Q1 tới Q4 là quý) và thang bậc AaaS
+# T1 tới T4. Lần đo đầu bắt nhầm cả "T8" nghĩa là tháng 8 lẫn "H2" nghĩa là nửa
+# cuối năm.
+EXEMPT_CODES = (frozenset(f"T{i}" for i in range(1, 13))
+                | frozenset(f"Q{i}" for i in range(1, 5))
+                | frozenset({"H1", "H2"}))
+
+# Danh từ chỉ đơn vị đứng ngay trước mã thì mã đã có tên: "Cục C06".
+ORG_LABELS = ("cục", "bộ", "phòng", "ban", "tổ", "đội", "trung tâm", "vụ", "chi nhánh")
 
 _GLOSSARY_CACHE: dict = {}
 
@@ -198,6 +206,16 @@ def _reference_named(line: str, end: int) -> bool:
     return any(q in line for q in ("«", '"', "“"))
 
 
+def _code_named(text: str, start: int, end: int) -> bool:
+    """Mã có tên đi kèm thì không phải mã đứng trơ. Hai lối đặt tên đều tính:
+    ngoặc giải nghĩa ngay sau ("C06 (Bộ Công an)"), và danh từ chỉ đơn vị đứng
+    ngay trước ("Cục C06")."""
+    before = text[max(0, start - 20):start].strip().lower()
+    if before.endswith(ORG_LABELS):
+        return True
+    return _glossed(text, start, end)
+
+
 def _glossed(text: str, start: int, end: int) -> bool:
     """Từ có được giải nghĩa tại chỗ không: ngoặc đơn ngay sau, hoặc một trong
     các lối dẫn nghĩa nằm trong cửa sổ 120 ký tự quanh từ."""
@@ -234,9 +252,10 @@ def lint(text: str, canonical: frozenset[str] = frozenset()) -> list[dict]:
     masked = mask_non_prose(text or "")
     hits = _english_terms(masked, canonical)
     for m in CODE_RE.finditer(masked):
-        if m.group(1) not in EXEMPT_CODES:
-            hits.append({"kind": "invented-code", "term": m.group(1),
-                         "quote": masked[max(0, m.start() - 40):m.end() + 40].strip()})
+        if m.group(1) in EXEMPT_CODES or _code_named(masked, m.start(), m.end()):
+            continue
+        hits.append({"kind": "bare-code", "term": m.group(1),
+                     "quote": masked[max(0, m.start() - 40):m.end() + 40].strip()})
     # Hai phép kiểm còn lại soát TỪNG DÒNG văn xuôi: bảng, tiêu đề, nhãn đầu dòng
     # và dòng mang tên file dùng dấu gạch ngang dài theo đúng quy ước đặt tên vault,
     # nên soi cả dòng đó chỉ đẻ ra báo nhầm.

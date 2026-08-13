@@ -90,7 +90,8 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
                else "SẠCH — bảy máy dò không thấy điểm mù nào.")
     prose_block = ("\n## Soát văn — chế độ đếm\n\n"
                    "Bốn phép kiểm trên chính đoạn văn trả lời (`gates/lint_prose.py`): từ tiếng "
-                   "Anh chưa giải nghĩa · mã tự chế · gạch ngang dài giữa câu · tham chiếu trần. "
+                   "Anh chưa giải nghĩa · mã đứng trơ không kèm tên · gạch ngang dài giữa câu · "
+                   "tham chiếu trần. "
                    "Máy chỉ ĐẾM, chưa chặn lượt nào; số dưới đây để nuôi danh sách miễn trừ "
                    "trước khi bật chặn.\n\n"
                    + "\n".join(f"- {d}" for d in prose_lines) + "\n") if prose_lines else ""
