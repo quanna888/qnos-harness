@@ -528,29 +528,36 @@ function veStrip(){
   bars.querySelectorAll('.bar').forEach(b=>b.onclick=()=>{sel.l=+b.dataset.i;sel.sub=null;defMode=false;ve()});
 }
 
-let navSt={q:'',co:false,ghi:false,sort:'new'};
+let navSt={q:'',co:false,wrote:false,sort:'new'};
 const NAV_SORTS=[['new','mới nhất'],['old','cũ nhất'],['turns','nhiều lượt'],['co','nhiều cờ']];
+/* Mốc xếp thứ tự = lượt CUỐI của phiên, không phải lượt đầu: phiên mở từ hôm kia
+   mà sáng nay vẫn gõ tiếp thì phải nằm trên đầu, không thì Giám đốc mở bảng ra
+   tưởng vết đứng im. */
+function lastTs(s){let m='';for(const l of s.turns){const t=l.ts||'';if(t>m)m=t}return m}
 function veNav(){
   const list=S.map((s,i)=>({s,i,
       nv:s.turns.filter(l=>l.violations&&l.violations.length).length,
       nGhi:s.turns.filter(l=>l.wrote&&l.wrote.length).length,
-      ts:s.turns[0].ts||''}))
+      ts:lastTs(s)}))
     .filter(x=>{
       if(navSt.q&&!((x.s.title||'')+' '+x.s.id8).toLowerCase().includes(navSt.q))return false;
       if(navSt.co&&!x.nv)return false;
       if(navSt.wrote&&!x.nGhi)return false;
       return true});
-  list.sort({moi:(a,b)=>b.ts.localeCompare(a.ts),cu:(a,b)=>a.ts.localeCompare(b.ts),
-             luot:(a,b)=>b.s.turns.length-a.s.turns.length,co:(a,b)=>b.nv-a.nv}[navSt.sort]);
+  /* Khóa của bảng so sánh PHẢI trùng khóa trong NAV_SORTS — lệch một chữ thì
+     list.sort(undefined) im lặng giữ nguyên thứ tự, nút vẫn ghi "mới nhất". */
+  list.sort({new:(a,b)=>b.ts.localeCompare(a.ts),old:(a,b)=>a.ts.localeCompare(b.ts),
+             turns:(a,b)=>b.s.turns.length-a.s.turns.length,co:(a,b)=>b.nv-a.nv}[navSt.sort]);
   document.getElementById('nav').innerHTML='<div class="grp">Phiên ('+S.length+')</div>'
    +'<div class="ntools"><input type="search" id="navq" placeholder="tìm phiên (tên / mã)…" value="'+esc(navSt.q)+'">'
    +'<div class="nrow"><button class="tgl'+(navSt.co?' on':'')+'" id="nfco">cờ</button>'
    +'<button class="tgl'+(navSt.wrote?' on':'')+'" id="nfghi">ghi file</button>'
    +'<button class="tgl on" id="nsort">↕ '+NAV_SORTS.find(x=>x[0]===navSt.sort)[1]+'</button></div>'
    +'<div class="ncnt">hiện '+list.length+'/'+S.length+' phiên</div></div>'
-   +(list.map(({s,i,nv})=>'<button class="sess'+(i===sel.s?' on':'')+'" data-i="'+i+'">'
+   +(list.map(({s,i,nv,ts})=>'<button class="sess'+(i===sel.s?' on':'')+'" data-i="'+i+'">'
      +esc(s.title||s.id8)
-     +'<small>'+esc(s.id8)+' · '+esc(s.date)+' · '+s.turns.length+' lượt'
+     +'<small>'+esc(s.id8)+' · '+esc(s.date)
+     +(ts.slice(0,10)!==s.date?' → '+esc(ts.slice(0,10)):'')+' · '+s.turns.length+' lượt'
      +(nv?' · <span class="vp">'+nv+' cờ</span>':'')+'</small></button>').join('')
     ||'<div class="empty">Không phiên nào khớp.</div>');
   document.querySelectorAll('.sess').forEach(b=>b.onclick=()=>{
