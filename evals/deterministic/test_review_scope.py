@@ -79,6 +79,31 @@ def test_boc_khoa_tu_dong_finding():
     assert R.finding_key("dòng rác không theo khuôn") is None
 
 
+def test_boc_khoa_tu_dang_thuc_te_agent_viet():
+    """Ca hồi quy từ lượt soát thật đầu tiên: 20/20 finding rơi vào `unparsed`.
+
+    Prompt đọc lạnh gọi bốn trục bằng TÊN (phần tử · ngang · dọc · toàn cục) ở
+    phần hướng dẫn quét, nên agent viết «trục dọc» chứ không viết «trục 3». Nó
+    cũng gộp nhiều luật («luật 2 + 6») và có finding không mang số luật nào
+    («loai ↔ khung mục»). Máy đọc phải nhận đủ các dạng đó.
+    """
+    ca = [
+        ('[luật 4 + khuôn-trước-dữ-liệu / trục dọc] | f.md | dòng 37 khuôn cột | a | b', "4"),
+        ('[luật 2 + 6 / trục dọc] | f.md | dòng 137 quy tắc tên bộ | a | b', "2,6"),
+        ('[luật 2 / trục dọc + toàn cục] | f.md | dòng 195 gap | a | b', "2"),
+        ('[loai ↔ khung mục / trục dọc] | f.md | mục 4 đặt giữa | a | b', "loai khung mục"),
+    ]
+    for dong, mong in ca:
+        k = R.finding_key(dong)
+        assert k is not None, f"không đọc được: {dong[:45]}"
+        assert k["rule"] == mong, f"{dong[:30]} → rule={k['rule']!r}, mong {mong!r}"
+
+
+def test_van_bo_dong_khong_phai_finding():
+    assert R.finding_key("dòng rác không có ngoặc vuông") is None
+    assert R.finding_key("[thiếu gạch chéo] | f.md | x | a | b") is None
+
+
 def test_khop_phan_xu_cu_theo_do_giong():
     rulings = [{"rule": "4", "where": R.normalize_quote('mục "2. Danh mục hệ thống", ô "Deposit Core"'),
                 "verdict": "bac_bo"}]
