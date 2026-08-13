@@ -24,6 +24,7 @@ Phần lõi là hàm thuần trên chuỗi, kiểm bằng bộ đề evals/deter
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import unicodedata
@@ -55,6 +56,8 @@ EXEMPT_TERMS = frozenset({
     # nhầm lớn nhất của phép kiểm này)
     "commit", "repo", "branch", "merge", "push", "pull", "option", "script",
     "log", "folder", "code", "test", "build", "release", "backup",
+    # tên mục cố định của khuôn ticket wayfinder (quy ước tracker của vault)
+    "question", "resolution", "destination", "notes",
     # tiếng Việt không dấu / viết tắt quen
     "am", "an", "ban", "cam", "can", "cao", "con", "cha", "chi", "cho", "co",
     "do", "em", "ha", "hai", "he", "hen", "hoa", "khi", "la", "lo", "ma",
@@ -65,6 +68,8 @@ EXEMPT_TERMS = frozenset({
 # Mã KHÔNG phải mã tự chế: thang bậc AaaS T1 tới T4, và T1 tới T12 là cách viết
 # tắt quen của tháng trong tiếng Việt (lần đo đầu bắt nhầm "T8" nghĩa là tháng 8).
 EXEMPT_CODES = frozenset(f"T{i}" for i in range(1, 13))
+
+_GLOSSARY_CACHE: dict = {}
 
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z-]{2,}")
 CODE_RE = re.compile(r"(?<![A-Za-z0-9-])([A-Z]\d{1,2})(?![A-Za-z0-9-])")
@@ -104,21 +109,73 @@ def mask_non_prose(text: str) -> str:
     return masked
 
 
-def load_canonical(path: Path) -> frozenset[str]:
-    """Bóc cột Canonical của sổ tên thực thể (06 Ontology/entity-names.md).
-    Không thấy sổ thì trả tập rỗng và phép kiểm tự nới, không cản việc."""
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return frozenset()
-    names = set()
+def _terms_from_table(lines: list[str], columns: tuple[int, ...],
+                      only_after: str | None = None) -> set[str]:
+    """Bóc từ trong các cột đã chỉ của mọi dòng bảng. `only_after` giới hạn phạm
+    vi vào phần sau một tiêu đề mục, dùng cho các bảng thuật ngữ nằm cuối file."""
+    names: set[str] = set()
+    active = only_after is None
     for line in lines:
-        if not line.startswith("|"):
+        if line.startswith("#"):
+            active = only_after is not None and only_after in line
             continue
-        cell = line.strip().strip("|").split("|")[0]
-        for word in WORD_RE.findall(cell):
-            names.add(word.lower())
-    return frozenset(names)
+        if not active or not line.startswith("|"):
+            continue
+        cells = line.strip().strip("|").split("|")
+        for idx in columns:
+            if idx < len(cells):
+                names.update(w.lower() for w in WORD_RE.findall(cells[idx]))
+    return names
+
+
+def build_glossary(vault_root: Path) -> set[str]:
+    """Dựng sổ từ vựng ĐÃ CÓ NHÀ trong vault: từ nào đã được một sổ hoặc một bảng
+    thuật ngữ định nghĩa thì lần dùng sau không phải giải nghĩa lại.
+
+    Ba nguồn, đúng ba nơi vault đã giao chủ quyền: sổ tên thực thể (cột Canonical
+    và cột Alias), sổ thuật ngữ nghiệp vụ, kho căn cứ, cộng mọi mục "Bảng thuật
+    ngữ" trong các file `(C)`. Quét cả vault nên chạy trong ca đêm rồi ghi ra tệp
+    sổ; phiên thường chỉ đọc tệp đó.
+    """
+    names: set[str] = set()
+    ontology = vault_root / "06 Ontology"
+    for rel, cols in ((("06 Ontology", "entity-names.md"), (0, 1)),
+                      (("06 Ontology", "domain-glossary.md"), (0,)),
+                      (("06 Ontology", "foundations.md"), (0, 1))):
+        try:
+            names |= _terms_from_table(
+                vault_root.joinpath(*rel).read_text(encoding="utf-8").splitlines(), cols)
+        except OSError:
+            continue
+    for path in vault_root.rglob("(C)*.md"):
+        if "/98 Ignore/" in str(path) or ontology in path.parents:
+            continue
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        if "## Bảng thuật ngữ" not in "\n".join(lines[:400]):
+            continue
+        names |= _terms_from_table(lines, (0,), only_after="Bảng thuật ngữ")
+    return names
+
+
+def save_glossary(path: Path, names: set[str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(sorted(names), ensure_ascii=False), encoding="utf-8")
+
+
+def load_glossary(path: Path) -> frozenset[str]:
+    """Đọc tệp sổ từ vựng do ca đêm dựng. Chưa có tệp thì trả tập rỗng và phép
+    kiểm tự nới, không cản việc."""
+    if path in _GLOSSARY_CACHE:
+        return _GLOSSARY_CACHE[path]
+    try:
+        names = frozenset(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, json.JSONDecodeError):
+        names = frozenset()
+    _GLOSSARY_CACHE[path] = names
+    return names
 
 
 def _is_prose_line(line: str) -> bool:
@@ -158,6 +215,8 @@ def _english_terms(masked: str, canonical: frozenset[str]) -> list[dict]:
         if low in seen or _has_vietnamese_mark(word):
             continue
         if low in EXEMPT_TERMS or low in canonical:
+            continue
+        if "-" in low:      # định danh ghép: tên repo, tên skill, tên khung — là TÊN, không phải từ
             continue
         if not (low.endswith(EN_SUFFIXES) or low in EN_SEEDS):
             continue
@@ -202,9 +261,8 @@ def main() -> None:
     if len(sys.argv) < 2:
         print("dùng: python3 -m gates.lint_prose <file>")
         raise SystemExit(2)
-    from llmops.config import VAULT_QN_OS
-    canonical = load_canonical(VAULT_QN_OS / "06 Ontology" / "entity-names.md")
-    found = lint(Path(sys.argv[1]).read_text(encoding="utf-8"), canonical)
+    from llmops.config import GLOSSARY_FILE
+    found = lint(Path(sys.argv[1]).read_text(encoding="utf-8"), load_glossary(GLOSSARY_FILE))
     for hit in found:
         print(f"{hit['kind']}: {hit['term']} — {hit['quote'][:90]}")
     print(f"tổng: {len(found)} phát hiện")

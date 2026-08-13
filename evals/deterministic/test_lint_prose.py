@@ -112,8 +112,30 @@ def test_mask_giu_nguyen_do_dai():
     assert len(P.mask_non_prose(text)) == len(text)
 
 
-def test_load_canonical_khong_thay_so_thi_tra_rong():
-    assert P.load_canonical(Path("/khong/co/file/entity-names.md")) == frozenset()
+def test_load_glossary_khong_thay_tep_thi_tra_rong():
+    assert P.load_glossary(Path("/khong/co/file/prose-glossary.json")) == frozenset()
+
+
+def test_build_glossary_boc_bang_thuat_ngu(tmp_path):
+    """Từ đã được một bảng thuật ngữ định nghĩa thì không phải giải nghĩa lại."""
+    f = tmp_path / "(C) Ticket — thử.md"
+    f.write_text("# Thử\n\n## Bảng thuật ngữ\n\n| Thuật ngữ | Nghĩa |\n|---|---|\n"
+                 "| Prompt injection | chiêu nhét lệnh giả |\n", encoding="utf-8")
+    names = P.build_glossary(tmp_path)
+    assert "injection" in names and "prompt" in names
+
+
+def test_build_glossary_bo_qua_bang_ngoai_muc_thuat_ngu(tmp_path):
+    f = tmp_path / "(C) Ticket — khác.md"
+    f.write_text("# Khác\n\n## Phạm vi\n\n| Cấu phần | Nội dung |\n|---|---|\n"
+                 "| Dashboard | trang |\n\n## Bảng thuật ngữ\n\n| Thuật ngữ | Nghĩa |\n"
+                 "|---|---|\n| Idempotent | chạy lại an toàn |\n", encoding="utf-8")
+    names = P.build_glossary(tmp_path)
+    assert "idempotent" in names and "dashboard" not in names
+
+
+def test_tu_trong_so_tu_vung_thi_tha():
+    assert _kinds("Cái hook này chạy lúc kết lượt.", frozenset({"hook"})) == []
 
 
 def test_lint_chuoi_rong():
@@ -132,3 +154,8 @@ def test_ma_thang_tieng_viet_khong_phai_ma_tu_che():
 
 def test_gach_ngang_trong_ten_muc_trich_dan_thi_tha():
     assert "em-dash" not in _kinds('Xem mục "Cấp repo — bộ vai ba chân" cho rõ.')
+
+
+def test_dinh_danh_ghep_la_ten_khong_phai_tu():
+    """Tên repo và tên skill viết ghép bằng gạch nối là TÊN, không đòi giải nghĩa."""
+    assert _kinds("Sửa trong qnos-harness rồi phát hành.") == []

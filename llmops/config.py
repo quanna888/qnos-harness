@@ -42,6 +42,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 AGENTS_DIR = REPO_ROOT / "agents"
 TRACES_DIR = REPO_ROOT / "traces"
 TRACE_FILE = TRACES_DIR / "turn-traces.jsonl"
+# Sổ từ vựng đã có nhà trong vault (ca đêm dựng, máy soát văn đọc)
+GLOSSARY_FILE = TRACES_DIR / "prose-glossary.json"
 DASHBOARD_DIR = REPO_ROOT / "dashboard"
 DASHBOARD_FILE = DASHBOARD_DIR / "index.html"
 

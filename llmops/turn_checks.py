@@ -23,14 +23,11 @@ from llmops.config import (
     EA_D_PATH,
     EA_DIR_SEGMENT,
     EXEMPT_SEGMENTS,
+    GLOSSARY_FILE,
     LINTER,
     SENSITIVE_MARKERS,
-    VAULT_QN_OS,
     WRITE_TOOLS,
 )
-
-# Sổ tên chuẩn — từ nằm ở cột Canonical thì không bị máy soát văn bắt.
-CANONICAL_NAMES = VAULT_QN_OS / "06 Ontology" / "entity-names.md"
 
 
 def _marker_hits(event: dict) -> list[str]:
@@ -196,10 +193,10 @@ def check_prose(replies: list[str]) -> list[dict]:
     `violations`. Trộn vào cờ đỏ trước khi biết tỷ lệ báo nhầm sẽ nhấn chìm các
     cờ đỏ đang có; bật chặn là bước 1b, sau một tuần đo.
     """
-    canonical = lint_prose.load_canonical(CANONICAL_NAMES)
+    glossary = lint_prose.load_glossary(GLOSSARY_FILE)
     hits = []
     for reply in replies or []:
-        hits.extend(lint_prose.lint(reply, canonical))
+        hits.extend(lint_prose.lint(reply, glossary))
     return hits
 
 

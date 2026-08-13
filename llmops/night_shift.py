@@ -44,7 +44,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from gates.lint_document import lint
-from llmops.config import EXEMPT_SEGMENTS, REPO_ROOT, TRACE_FILE, TRACES_DIR, VAULT_QN_OS
+from gates import lint_prose
+from llmops.config import (EXEMPT_SEGMENTS, GLOSSARY_FILE, REPO_ROOT, TRACE_FILE,
+                           TRACES_DIR, VAULT_QN_OS)
 
 MARKER_FILE = TRACES_DIR / "night-shift-marker.json"
 RED_FLAG_CAP = 20          # trần số dòng cờ đỏ trong báo cáo — log đầy đủ ở traces/
@@ -175,6 +177,16 @@ def _repeated_rule_violations(turns_list: list[dict], threshold: int = 2) -> lis
             if len(ids) >= threshold]
 
 
+def _build_glossary() -> str:
+    """Quét vault dựng sổ từ vựng cho máy soát văn, ghi ra traces/."""
+    try:
+        names = lint_prose.build_glossary(VAULT_QN_OS)
+        lint_prose.save_glossary(GLOSSARY_FILE, names)
+        return f"{len(names)} từ → {GLOSSARY_FILE.name}"
+    except OSError as e:
+        return f"lỗi: {e}"
+
+
 def prose_counting(turns_list: list[dict]) -> list[str]:
     """Soát văn ở CHẾ ĐỘ ĐẾM — gom phát hiện của máy soát văn trong cửa sổ thành
     vài dòng cho báo cáo (cấu phần 1 của ticket "Máy dò cho luật về chữ và cửa ra
@@ -271,6 +283,9 @@ def main() -> None:
     night_llm = os.environ.get("QNOS_NIGHT_LLM", "1") != "0"
 
     steps: dict[str, str] = {}
+    # Dựng sổ từ vựng TRƯỚC khi gom vết: máy soát văn của bước sau đọc sổ này để
+    # tha những từ vault đã định nghĩa ở một sổ hoặc một bảng thuật ngữ.
+    steps["dựng sổ từ vựng đã có nhà"] = _build_glossary()
     steps["gom vết + chấm (turn_traces, không token)"] = _chay_module(["llmops.turn_traces", "--days", "7"])
     # Dựng ngay sau khi có vết mới: bước sau hỏng thì trang vẫn tươi cho sáng hôm sau.
     if night_llm:
