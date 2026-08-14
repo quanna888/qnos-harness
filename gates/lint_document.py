@@ -201,9 +201,12 @@ MIEN_TRU_THEO_MUC = {
 # dạng ngắn là tên gọi hợp lệ chứ không phải địa chỉ.
 MA_DIA_CHI = re.compile(
     r"(?<![\w-])(ADR-\d+|[Tt]icket \d+|[Mm]ục \d(?:\.\d)?(?:\.\d)?|Phụ lục [A-E])(?![\w-])")
-# Ba dạng đã đủ cho người đọc đi tiếp mà không phải mở file khác.
+# Bốn dạng đã đủ cho người đọc đi tiếp mà không phải mở file khác. Dạng thứ tư là
+# tên đứng ngay sau mã mà không có dấu gạch ("mục 1.3 Collections & Recoveries"):
+# thiếu dấu nối là lỗi trình bày, không phải mã trần.
 DIA_CHI_CO_TEN = re.compile(r"^\s*(—|–|:|\(|\*\*\s*—|chốt|ghi rõ|quy định)")
 DIA_CHI_CO_MUC_CON = re.compile(r"^\s*,?\s*(mục |dòng |phần |cột |của kho|của bộ)")
+DIA_CHI_TEN_KHONG_GACH = re.compile(r"^\s+[A-ZĐÀ-Ỹ]")
 
 # --- Phép kiểm 16: xuất xứ QUÁ TRÌNH NỘI BỘ nằm lẫn trong thân bài.
 # NGOAC_XUAT_XU bắt cả dẫn chứng ngoài; DAU_VET_QUA_TRINH là bộ lọc thu hẹp lại
@@ -552,7 +555,8 @@ def lint(path, quet_viet_tat=False, quet_tham_chieu=False):
             if not duoc_mien(mucs[i], 15):
                 for m in MA_DIA_CHI.finditer(strip_mentions(ln)):
                     sau = strip_mentions(ln)[m.end():m.end() + 60]
-                    if DIA_CHI_CO_TEN.match(sau) or DIA_CHI_CO_MUC_CON.match(sau):
+                    if (DIA_CHI_CO_TEN.match(sau) or DIA_CHI_CO_MUC_CON.match(sau)
+                            or DIA_CHI_TEN_KHONG_GACH.match(sau)):
                         continue
                     # ô bảng chỉ chứa mã: khuôn cột đã khai nghĩa, không phải lỗi
                     if trong_bang and re.match(r"^\s*(\||$)", sau):
