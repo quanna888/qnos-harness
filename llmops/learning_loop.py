@@ -27,7 +27,7 @@ kho này chỉ giữ bài học không thuộc thư mục nào. Cụm instinct �
 
 Chạy:  python3 -m llmops.learning_loop --distill   # chưng cả hai kênh vào kho
        python3 -m llmops.learning_loop --show          # xem kho theo tin cậy
-       python3 -m llmops.learning_loop --disable <id>     # tắt một instinct sai
+       python3 -m llmops.learning_loop --disable <id> --reason "..."  # tắt một instinct sai
        python3 -m llmops.learning_loop --suggest      # gom cụm gợi ý nâng thành skill
 """
 
@@ -116,16 +116,21 @@ def add_to_store(store: list[dict], candidates: list[dict]) -> tuple[list[dict],
 
     Mã băm tính trên nội dung, nên sửa một chữ trong sổ bài học là ra id khác và
     bài vừa bị tắt sẽ vào lại kho ở trạng thái sống. Chặn bằng cách kế thừa
-    trạng thái tắt theo `trace`: cùng một mục trong sổ thì cùng một quyết định."""
+    trạng thái tắt theo `trace`: cùng một mục trong sổ thì cùng một quyết định.
+    Kế thừa mang theo cả lý do và thời điểm tắt — một dòng «off» không giải
+    thích được là một quyết định không truy lại được."""
     by_id = {i["id"]: i for i in store}
-    da_tat = {i["trace"] for i in store if i.get("status") == "off" and i.get("trace")}
+    da_tat = {i["trace"]: i for i in store if i.get("status") == "off" and i.get("trace")}
     added = updated = 0
     for uv in candidates:
         cu = by_id.get(uv["id"])
         if cu is None:
             uv = {**uv, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-            if uv.get("trace") in da_tat:
+            nguoi_tat = da_tat.get(uv.get("trace"))
+            if nguoi_tat:
                 uv["status"] = "off"
+                uv["off_at"] = nguoi_tat.get("off_at", "")
+                uv["off_reason"] = nguoi_tat.get("off_reason", "")
             by_id[uv["id"]] = uv
             added += 1
         elif uv["confidence"] > cu["confidence"]:
@@ -133,6 +138,31 @@ def add_to_store(store: list[dict], candidates: list[dict]) -> tuple[list[dict],
             cu["trace"] = uv["trace"]
             updated += 1
     return list(by_id.values()), added, updated
+
+
+def disable(store: list[dict], instinct_id: str, reason: str,
+            now: datetime | None = None) -> tuple[list[dict], int]:
+    """Tắt một instinct — trả về kho đã sửa và số dòng bị tắt.
+
+    Tắt là quyết định của người, và quyết định phải tự giải thích được: không
+    ghi lý do thì vài tháng sau không ai biết bài này bị tắt vì sai, vì trùng
+    bài khác, hay vì đã thăng lên file luật vùng. Nên hàm từ chối lý do trống.
+
+    Kho được sửa tại chỗ như mọi cửa khác của module này; bản trả về là cùng
+    một danh sách, trả ra để người gọi ghi thẳng xuống file.
+    """
+    if not reason or not reason.strip():
+        raise ValueError("disable đòi lý do: tắt một instinct là quyết định của "
+                         "người, không cho quyết định trống")
+    now = now or datetime.now(timezone.utc)
+    n = 0
+    for i in store:
+        if i["id"] == instinct_id:
+            i["status"] = "off"
+            i["off_at"] = now.isoformat(timespec="seconds")
+            i["off_reason"] = reason.strip()
+            n += 1
+    return store, n
 
 
 def pick_to_inject(store: list[dict], threshold: float = INJECT_THRESHOLD,
@@ -175,7 +205,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--distill", action="store_true")
     ap.add_argument("--show", action="store_true")
-    ap.add_argument("--disable")
+    ap.add_argument("--disable", metavar="ID")
+    ap.add_argument("--reason", metavar="LÝ DO",
+                    help="vì sao tắt instinct này — bắt buộc đi cùng --disable")
     ap.add_argument("--suggest", action="store_true")
     args = ap.parse_args()
     store = read_store()
@@ -189,11 +221,15 @@ def main() -> None:
         print(f"✓ chưng cất: {added} instinct mới · {updated} bồi tin cậy · kho {len(store)} dòng")
 
     if args.disable:
+        if not args.reason or not args.reason.strip():
+            ap.error("--disable đòi --reason: tắt một bài học phải nói rõ vì sao")
+        store, n = disable(store, args.disable, args.reason)
+        if not n:
+            ap.error(f"không có instinct nào mang id {args.disable}")
+        write_store(store)
         for i in store:
             if i["id"] == args.disable:
-                i["status"] = "off"
-                print(f"✓ đã tắt {i['id']}: {i['content'][:70]}")
-        write_store(store)
+                print(f"✓ đã tắt {i['id']} ({i['off_reason']}): {i['content'][:70]}")
 
     if args.show or args.distill or args.disable:
         injected = {i["id"] for i in pick_to_inject(store)}

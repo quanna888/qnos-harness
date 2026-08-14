@@ -4,6 +4,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from llmops import learning_loop
@@ -108,6 +110,60 @@ def test_ban_cat_lai_khong_hoi_sinh_bai_da_tat():
     assert added == 1
     moi = {i["id"]: i for i in kho2}["moi0"]
     assert moi["status"] == "off"
+
+
+def test_tat_instinct_ghi_ly_do_va_thoi_diem():
+    """Tắt một instinct là quyết định của người — phải ghi vì sao và lúc nào.
+
+    Không ghi thì ba tháng sau không ai biết bài này bị tắt vì sai, vì trùng,
+    hay vì đã thăng lên file luật vùng.
+    """
+    from datetime import datetime, timezone
+
+    store = [{"id": "aaaa", "content": "x", "source": "manual", "confidence": 0.9,
+              "status": "alive", "trace": "v"}]
+    kho2, n = learning_loop.disable(store, "aaaa", "đã thăng lên rules/area/07-ea.md",
+                                    now=datetime(2026, 8, 14, 9, 30, tzinfo=timezone.utc))
+    assert n == 1
+    i = kho2[0]
+    assert i["status"] == "off"
+    assert i["off_reason"] == "đã thăng lên rules/area/07-ea.md"
+    assert i["off_at"] == "2026-08-14T09:30:00+00:00"
+
+
+def test_tat_instinct_thieu_ly_do_thi_tu_choi():
+    store = [{"id": "aaaa", "content": "x", "source": "manual", "confidence": 0.9,
+              "status": "alive", "trace": "v"}]
+    for thieu in ("", "   ", None):
+        with pytest.raises(ValueError):
+            learning_loop.disable(store, "aaaa", thieu)
+    assert store[0]["status"] == "alive", "từ chối thì kho phải nguyên vẹn"
+
+
+def test_tat_instinct_id_khong_co_trong_kho_thi_bao_khong():
+    store = [{"id": "aaaa", "content": "x", "source": "manual", "confidence": 0.9,
+              "status": "alive", "trace": "v"}]
+    _, n = learning_loop.disable(store, "khong-co", "gõ nhầm id")
+    assert n == 0
+
+
+def test_ke_thua_trang_thai_tat_mang_theo_ly_do():
+    """Bản cắt lại kế thừa trạng thái tắt thì phải kế thừa cả lý do tắt.
+
+    Kế thừa mỗi cờ tắt để lại một dòng «off» không ai giải thích được, đúng
+    kiểu mất vết mà đợt này đang sửa.
+    """
+    vet = "tasks/lessons.md — mục «2026-01-01 — Bài đã bị tắt»"
+    store = [{"id": "cu00", "content": "bản cũ", "source": "manual", "confidence": 0.9,
+              "status": "off", "trace": vet, "off_at": "2026-08-01T00:00:00+00:00",
+              "off_reason": "luật này đã vào CLAUDE.md của vault"}]
+    kho2, _, _ = learning_loop.add_to_store(
+        store, [{"id": "moi0", "content": "bản cắt lại", "source": "manual",
+                 "confidence": 0.9, "status": "alive", "trace": vet}])
+    moi = {i["id"]: i for i in kho2}["moi0"]
+    assert moi["status"] == "off"
+    assert moi["off_reason"] == "luật này đã vào CLAUDE.md của vault"
+    assert moi["off_at"] == "2026-08-01T00:00:00+00:00"
 
 
 def test_pick_to_inject_theo_nguong_va_tran():
