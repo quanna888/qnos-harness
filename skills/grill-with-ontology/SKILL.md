@@ -33,7 +33,7 @@ Trước câu hỏi đầu tiên, scan các nguồn này (không recap lại cho
 | `06 Ontology/domain-glossary.md` | Nghĩa thuật ngữ nghiệp vụ tài chính (đối soát · KYC · CIF…) dùng trong artifact B/D/I/H |
 | `06 Ontology/vocabulary.md` | Quy tắc chuẩn hóa text nguồn → canonical (Phase→% · RAG synonyms) + enum mô tả |
 | `06 Ontology/object-types/*.md` | Schema chi tiết từng object type (frontmatter Foundry: id · apiName · status · primaryKey…) |
-| `06 Ontology/value-types.md` | Kiểu giá trị có ràng buộc (MaHeThong · Phase · Sourcing…) — khi plan chạm mã/enum |
+| `06 Ontology/value-types.md` | Kiểu giá trị có ràng buộc (SystemCode · Phase · Sourcing…) — khi plan chạm mã/enum |
 | `06 Ontology/bindings.md` | Object đang được nuôi từ nguồn nào (GSheet · file EA · Rate Card) |
 | `02 Chess Moves/` | Chiến lược đã cam kết |
 | `07 EA Artifacts/ADR/` | Quyết định kiến trúc EA đã chốt (khó đảo ngược) |
@@ -56,12 +56,12 @@ User dùng từ trái với canonical / rơi vào cặp-dễ-nhầm → call out
 ### 2. Sharpen fuzzy language
 
 User dùng từ vague/overloaded → đề xuất canonical term cụ thể.
-> "Bạn nói 'nhiệm vụ' — ý là `CongViec` (việc cụ thể hằng tháng trong báo cáo) hay `NhiemVu` (danh mục NV1/NV2/NV3 đăng ký theo năm)? Hai object khác nhau."
+> "Bạn nói 'nhiệm vụ' — ý là `WorkItem` (việc cụ thể hằng tháng trong báo cáo) hay `StrategicInitiative` (danh mục NV1/NV2/NV3 đăng ký theo năm)? Hai object khác nhau."
 
 ### 3. Stress-test bằng scenario cụ thể
 
 Khi bàn về quan hệ giữa concept, ép user trả lời edge case cụ thể.
-> "1 CongViec thuộc 2 Phong được không? Hay phải tách 2 dòng? Sheet nguồn column `phong` chỉ có 1 value — đây có phải invariant cố ý không?"
+> "1 WorkItem thuộc 2 Department được không? Hay phải tách 2 dòng? Sheet nguồn column `phong` chỉ có 1 value — đây có phải invariant cố ý không?"
 
 ### 4. Cross-reference với storage / Object instance
 
@@ -78,7 +78,7 @@ Khi 1 term/field được resolve → ghi vào ontology **ngay tại chỗ**, kh
 | Term nghiệp vụ tài chính mới (đã dùng trong artifact) | `domain-glossary.md` | Action ② — cột "Nơi dùng" bắt buộc |
 | Synonym text nguồn / quy tắc normalize | `vocabulary.md` | Action ③ |
 | Field mới của object type có sẵn | `object-types/<Name>.md` frontmatter + quy ước `properties.md` | Action ⑤ (sửa schema) |
-| Object type mới | tạo `object-types/<Name>.md` + cập nhật `_registry.md` — mirror cấu trúc `object-types/CongViec.md` | Action ⑤ — gate **luật lean**: có consumer thật mới bật active |
+| Object type mới | tạo `object-types/<Name>.md` + cập nhật `_registry.md` — mirror cấu trúc `object-types/WorkItem.md` | Action ⑤ — gate **luật lean**: có consumer thật mới bật active |
 | Nguồn dữ liệu mới | `bindings.md` | Action ① — add entry mới, không động entry cũ |
 
 **Cấm dùng file ontology làm spec / scratchpad.** Spec đi vào object-type frontmatter; plan chi tiết đi vào project folder. Sau khi sửa bất kỳ file .md nào của ontology: chạy `python3 "(C) gen-so-do-ontology.py"` để regen sơ đồ (luật repo `06 Ontology/CLAUDE.md`).

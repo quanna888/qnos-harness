@@ -120,9 +120,9 @@ lấy `last_run` — để không mất tín hiệu trong quãng nghỉ. Email �
 Với mỗi Signal, xác định:
 
 1. **Thread** — luồng nào? Hai nhóm:
-   - **Bound ontology**: code `NhiemVu` (NV1…, LV) đọc từ **file danh mục**
+   - **Bound ontology**: code `StrategicInitiative` (NV1…, LV) đọc từ **file danh mục**
      `03 Projects/Quản lý TTCN/08 System/(C) Danh mục tham chiếu — Đơn vị & Nhiệm vụ.md`
-     (binding `RefSource.PhongNhiemVu` trong `06 Ontology/bindings.md` — object-type chỉ giữ schema,
+     (binding `RefSource.OrgTaskCatalog` trong `06 Ontology/bindings.md` — object-type chỉ giữ schema,
      giá trị KHÔNG hardcode trong ontology). Dùng đúng **code** — đừng tự chế nhãn.
    - **Concern** (skill-local, CHƯA lên ontology vì chưa có consumer thứ 2):
      `Man-month nghiệm thu/thanh toán` · `Nhân sự` · `Spin-off/capability` · `Điều hành/Đảng/hành chính`.
@@ -132,11 +132,11 @@ Với mỗi Signal, xác định:
      nối sai project (đã xảy ra ở brief 2026-06-05). Không đủ ngữ cảnh → nêu cả hai, đừng đoán.
    - `none` → nếu `none` **và** không cần đích danh anh → **drop**.
    *(Concern nào sau này có consumer thứ 2 dùng → mới promote lên ontology, KHÔNG trước.)*
-2. **Đơn vị liên quan** — normalize text → code `Phong` theo cột **"Text nguồn nhận dạng"**
+2. **Đơn vị liên quan** — normalize text → code `Department` theo cột **"Text nguồn nhận dạng"**
    trong cùng file danh mục trên (NTTT/NTTC/NTUD/CNL/TTS/KTDV). Vd group "Teamlead - Vay" → NTTC.
 3. **Needs-you** — cần *đích thân* Giám đốc (ký/quyết/góp ý), hay delegable/chỉ-cần-biết?
 4. **Urgency** — deadline cứng / đang phân rã theo thời gian / không.
-5. **Risk (RAG)** — canonical ở `06 Ontology/value-types.md > TrangThaiRAG`
+5. **Risk (RAG)** — canonical ở `06 Ontology/value-types.md > RAGStatus`
    (🟢 On Track · 🟡 At Risk · 🔴 Blocked · ✅ Done); synonym text nguồn → canonical theo
    `06 Ontology/vocabulary.md` mục "Trạng thái RAG". Done ≠ On Track.
 
