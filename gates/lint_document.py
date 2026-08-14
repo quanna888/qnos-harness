@@ -188,6 +188,61 @@ def nhan_nen_thieu_chu_ngu(nhan, con_lai):
     return len(con_lai.strip()) < NEN_NGUONG_GIAI_NGHIA
 
 
+# --- Miễn trừ cho cổng lint. Khai theo TÊN MỤC chứ không theo tên file: miễn theo
+# file thì một dòng khai là thoát hết mọi phép kiểm, còn miễn theo mục thì chỗ được
+# chừa vẫn hẹp đúng bằng chỗ có lý do. Khóa là số phép kiểm.
+MIEN_TRU_THEO_MUC = {
+    15: ("Ghi chú xuất xứ",),
+    16: ("Ghi chú xuất xứ",),
+}
+
+# --- Phép kiểm 15: mã ĐỊA CHỈ (tự nó không mang nghĩa) phải kèm tên ngay sau.
+# `Mốc n` cố ý đứng ngoài: bốn mốc là thực thể do chính tài liệu định nghĩa, nên
+# dạng ngắn là tên gọi hợp lệ chứ không phải địa chỉ.
+MA_DIA_CHI = re.compile(
+    r"(?<![\w-])(ADR-\d+|[Tt]icket \d+|[Mm]ục \d(?:\.\d)?(?:\.\d)?|Phụ lục [A-E])(?![\w-])")
+# Ba dạng đã đủ cho người đọc đi tiếp mà không phải mở file khác.
+DIA_CHI_CO_TEN = re.compile(r"^\s*(—|–|:|\(|\*\*\s*—|chốt|ghi rõ|quy định)")
+DIA_CHI_CO_MUC_CON = re.compile(r"^\s*,?\s*(mục |dòng |phần |cột |của kho|của bộ)")
+
+# --- Phép kiểm 16: xuất xứ QUÁ TRÌNH NỘI BỘ nằm lẫn trong thân bài.
+# NGOAC_XUAT_XU bắt cả dẫn chứng ngoài; DAU_VET_QUA_TRINH là bộ lọc thu hẹp lại
+# đúng nhóm phải tách. Dẫn chứng ngoài (điều khoản luật, thông tư, số liệu ngành,
+# hồ sơ nghiên cứu) TUYỆT ĐỐI không được báo: luật vault-take-vs-fact đòi nguồn dẫn
+# nằm ngay tại câu phát biểu, nên đẩy nó xuống cuối file là vi phạm chính luật đó.
+NGOAC_XUAT_XU = re.compile(
+    r"\(([^()]{0,400}?(fact —|take —|ticket \d|ADR-\d|kho wayfinder|mục Resolution)[^()]{0,400}?)\)")
+DAU_VET_QUA_TRINH = re.compile(
+    r"(ticket \d|kho wayfinder|mục Resolution|quyết định đã chốt tại)")
+
+
+def muc_theo_dong(lines):
+    """Trả list cùng độ dài lines: tên mục đề mục đang mở tại mỗi dòng."""
+    out, cur = [], ""
+    for ln in lines:
+        m = re.match(r"^#{2,4}\s+(.*?)\s*$", ln)
+        if m:
+            cur = m.group(1)
+        out.append(cur)
+    return out
+
+
+def duoc_mien(muc, so_phep_kiem):
+    return any(k in muc for k in MIEN_TRU_THEO_MUC.get(so_phep_kiem, ()))
+
+
+def trong_khoi_ma(lines):
+    """Trả list cờ: dòng có nằm trong khối mã ``` không."""
+    out, mo = [], False
+    for ln in lines:
+        if ln.lstrip().startswith("```"):
+            mo = not mo
+            out.append(True)
+            continue
+        out.append(mo)
+    return out
+
+
 def parse_frontmatter(lines):
     if not lines or lines[0].strip() != "---":
         return {}, 0
@@ -233,7 +288,7 @@ def split_row(row):
     return [c.strip() for c in row.strip().strip("|").split("|")]
 
 
-def lint(path, quet_viet_tat=False):
+def lint(path, quet_viet_tat=False, quet_tham_chieu=False):
     errs = []
     text = io.open(path, encoding="utf-8").read()
     lines = text.splitlines()
@@ -481,6 +536,39 @@ def lint(path, quet_viet_tat=False):
                 errs.append((start + 1, f"tiêu đề cột «{c}» viết tiếng Anh giữa {len(viet)} tiêu đề "
                                         f"tiếng Việt — cùng hàng tiêu đề phải cùng một ngôn ngữ"))
 
+    # 15 và 16. Tham chiếu và xuất xứ — CHẾ ĐỘ ĐẾM, không chặn cổng. Bật bằng
+    # `--quet-tham-chieu`. Hai loại lỗi này từng đi lọt đủ ba lớp nghiệm thu của bộ
+    # mười bốn file quy hoạch và cuối cùng do người đọc bắt, nên chúng vào cổng ở
+    # chế độ đếm trước; bật chặn là quyết định riêng sau khi có vết một tuần.
+    if quet_tham_chieu:
+        mucs = muc_theo_dong(lines)
+        khoi_ma = trong_khoi_ma(lines)
+        for i, ln in enumerate(lines):
+            if i <= fm_end or khoi_ma[i] or ln.lstrip().startswith("#"):
+                continue
+            trong_bang = ln.lstrip().startswith("|")
+
+            # 15. mã địa chỉ đứng trần
+            if not duoc_mien(mucs[i], 15):
+                for m in MA_DIA_CHI.finditer(strip_mentions(ln)):
+                    sau = strip_mentions(ln)[m.end():m.end() + 60]
+                    if DIA_CHI_CO_TEN.match(sau) or DIA_CHI_CO_MUC_CON.match(sau):
+                        continue
+                    # ô bảng chỉ chứa mã: khuôn cột đã khai nghĩa, không phải lỗi
+                    if trong_bang and re.match(r"^\s*(\||$)", sau):
+                        continue
+                    errs.append((i + 1, f"mã địa chỉ «{m.group(1)}» đứng trần — kèm tên "
+                                        f"ngay sau, hoặc nói luôn nó chốt cái gì"))
+
+            # 16. xuất xứ quá trình nội bộ nằm ngoài mục Ghi chú xuất xứ
+            if not duoc_mien(mucs[i], 16):
+                for m in NGOAC_XUAT_XU.finditer(ln):
+                    if not DAU_VET_QUA_TRINH.search(m.group(0)):
+                        continue  # dẫn chứng ngoài — phải đứng tại chỗ, không đụng
+                    errs.append((i + 1, f"xuất xứ quá trình nội bộ nằm trong thân bài "
+                                        f"«{m.group(1)[:70]}…» — chuyển sang mục Ghi chú xuất xứ, "
+                                        f"để lại dấu trỏ"))
+
     # 14. viết tắt chưa bung nghĩa ở lần xuất hiện ĐẦU — CHẾ ĐỘ QUÉT, không chặn cổng.
     # Lớp lỗi này chưa kiểm được sạch bằng máy: chữ hoa nhấn mạnh (LỚP CORE), danh sách
     # tiền tố khai tử (APP · EXT), cụm gạch chéo (CI/CD) và tên riêng đều lọt lưới. Ship
@@ -521,11 +609,12 @@ def main():
     if len(sys.argv) < 2:
         print(__doc__)
         sys.exit(2)
-    args = [a for a in sys.argv[1:] if a != "--quet-viet-tat"]
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
     quet = "--quet-viet-tat" in sys.argv[1:]
+    quet_tc = "--quet-tham-chieu" in sys.argv[1:]
     total = 0
     for path in args:
-        errs = lint(path, quet_viet_tat=quet)
+        errs = lint(path, quet_viet_tat=quet, quet_tham_chieu=quet_tc)
         name = path.split("/")[-1]
         if errs is None:
             print(f"◌ {name} — file máy sinh (do_not_edit/generated_from), miễn lint")
@@ -538,7 +627,8 @@ def main():
         else:
             print(f"✓ {name} — sạch lỗi máy")
     # Chế độ quét viết tắt chỉ BÁO CÁO, không chặn — xem ghi chú ở phép kiểm 14.
-    sys.exit(1 if total and not quet else 0)
+    # Chế độ đếm của phép kiểm 15 và 16 cũng chỉ BÁO CÁO, không chặn.
+    sys.exit(1 if total and not (quet or quet_tc) else 0)
 
 
 if __name__ == "__main__":
