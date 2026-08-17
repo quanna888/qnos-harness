@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from llmops import dashboard_server
 from llmops.dashboard import JS, _load_sessions
 
 
@@ -52,3 +53,64 @@ def test_load_sessions_doc_duoc_vet_that():
     """Điểm vào thật: vết hiện có phải nạp được thành phiên có lượt."""
     sessions = _load_sessions()
     assert all(s["turns"] and s["id8"] for s in sessions)
+
+
+# --------------------------------- dựng lại mỗi lần tải trang (dashboard_server)
+#
+# Ca đêm dựng trang lúc 02:17 rồi thôi, nên việc làm trong ngày không vào trang
+# cho tới đêm sau. Máy phục vụ dựng lại ngay trên đường tải trang để bịt chỗ đó.
+
+
+class _KetQua:
+    def __init__(self, returncode=0, stdout="ok", stderr=""):
+        self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
+
+
+def _bat_subprocess(monkeypatch, returncode=0):
+    """Chặn subprocess.run, trả về danh sách (mod_args, env) đã gọi."""
+    calls: list[tuple[list[str], dict]] = []
+
+    def fake_run(cmd, **kw):
+        calls.append((cmd[2:], kw.get("env") or {}))
+        return _KetQua(returncode=returncode, stderr="dòng lỗi cuối")
+
+    monkeypatch.setattr(dashboard_server.subprocess, "run", fake_run)
+    monkeypatch.setattr(dashboard_server, "_last_build", 0.0)
+    return calls
+
+
+def test_tai_trang_thi_gom_vet_roi_dung_lai():
+    """Thứ tự bắt buộc: gom vết TRƯỚC, dựng HTML SAU — ngược lại thì trang mới
+    vẫn đọc vết cũ."""
+    assert [m[0] for m in dashboard_server.BUILD_STEPS] == \
+        ["llmops.turn_traces", "llmops.dashboard"]
+
+
+def test_dung_tren_duong_tai_trang_khong_goi_model(monkeypatch):
+    """Recap và giám khảo gọi model — cấm nằm trên đường tải trang."""
+    calls = _bat_subprocess(monkeypatch)
+    assert dashboard_server.rebuild(now=1000.0) == "đã dựng lại"
+    assert len(calls) == 2
+    for _, env in calls:
+        assert env.get("QNOS_RECAP") == "0" and env.get("QNOS_JUDGE") == "0"
+
+
+def test_tai_lai_don_dap_khong_dung_chong_nhau(monkeypatch):
+    calls = _bat_subprocess(monkeypatch)
+    dashboard_server.rebuild(now=1000.0)
+    dashboard_server.rebuild(now=1000.5)          # bấm F5 lần nữa ngay sau đó
+    assert len(calls) == 2, "lần tải thứ hai đã dựng chồng lên lần đầu"
+
+
+def test_buoc_dung_hong_thi_van_phuc_vu_trang_cu(monkeypatch):
+    """Lỗi trả về thành chuỗi cho log, không ném ra ngoài — người xem thà thấy
+    trang cũ còn hơn màn hình lỗi."""
+    _bat_subprocess(monkeypatch, returncode=1)
+    ket_qua = dashboard_server.rebuild(now=2000.0)
+    assert ket_qua.startswith("lỗi llmops.turn_traces")
+
+
+def test_chi_dung_lai_khi_tai_trang_chinh():
+    assert dashboard_server.is_page("/") and dashboard_server.is_page("/index.html")
+    assert dashboard_server.is_page("/index.html?v=2")
+    assert not dashboard_server.is_page("/favicon.ico")

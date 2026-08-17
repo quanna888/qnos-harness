@@ -8,7 +8,7 @@ dashboard: trace  ## sinh dashboard rồi mở trong trình duyệt
 	$(PY) -m llmops.dashboard
 	open dashboard/index.html
 
-serve: trace      ## sinh dashboard + phục vụ tại http://localhost:$(PORT)
+serve: trace      ## phục vụ tại http://localhost:$(PORT) — mỗi lần tải trang tự gom vết + dựng lại
 	$(PY) -m llmops.dashboard
 	@lsof -nP -iTCP:$(PORT) -sTCP:LISTEN -t | xargs kill 2>/dev/null || true
 	@echo "→ http://localhost:$(PORT)"
