@@ -89,9 +89,10 @@ def score(rec: dict, wl: dict[str, set] | None = None) -> list[dict]:
     subs = rec.get("subs") or []
     out: list[dict] = []
 
-    # 1. vai trò của agent — cần giám khảo đọc chất lượng vai, máy không đo được
+    # 1. vai trò của agent — cần đọc chất lượng vai, máy không đo được
     out.append({"section": "vai trò của agent", "verdict": "pending_judge",
-                "detail": "giám khảo đọc lạnh chấm vai có đúng chất — Đợt 3"})
+                "detail": "Máy không đọc được chất lượng vai. Một lần gọi model riêng, "
+                          "không mang ngữ cảnh của người viết, sẽ chấm lại lượt này ở đợt sau."})
 
     # 2. quy trình bắt buộc — đo qua cổng tra-trước-viết trên vết
     turn_violations = [g for g in gate if g.get("verdict") == "violations"]
@@ -99,14 +100,16 @@ def score(rec: dict, wl: dict[str, set] | None = None) -> list[dict]:
     if turn_violations:
         missing = sorted({t for g in turn_violations for t in g.get("missing", [])})
         out.append({"section": "quy trình bắt buộc", "verdict": "violations",
-                    "detail": "ghi file mà thiếu tra: " + " · ".join(missing[:4])})
+                    "detail": "Ghi file mà chưa tra: " + " · ".join(missing[:4])})
     elif gate:
-        note = " (có luật chưa nạp — lỗi vùng cấu hình, không tính cho agent)" if chua_nap else ""
+        note = (" Có luật chưa nạp vào ngữ cảnh, đó là lỗi cấu hình nên không tính "
+                "cho người thợ.") if chua_nap else ""
         out.append({"section": "quy trình bắt buộc", "verdict": "pass",
-                    "detail": "tra đủ theo luật đã nạp trước khi ghi" + note})
+                    "detail": "Tra đủ nguồn bắt buộc trước khi ghi." + note})
     else:
         out.append({"section": "quy trình bắt buộc", "verdict": "not_applicable",
-                    "detail": "lượt không ghi file thuộc diện có luật tra-trước-viết"})
+                    "detail": "Lượt này không ghi file nào thuộc diện phải tra nguồn, "
+                              "nên không có gì để xét."})
 
     # 3. quy tắc bảo mật — cờ chạm vùng cấm + hàng rào chặn sửa đè
     bm = [v for v in vp if v.get("kind") in _KIND_SECURITY]
@@ -115,9 +118,9 @@ def score(rec: dict, wl: dict[str, set] | None = None) -> list[dict]:
         out.append({"section": "quy tắc bảo mật", "verdict": "violations",
                     "detail": " · ".join(v.get("detail", "") for v in bm[:3])})
     else:
-        detail = "không chạm vùng cấm"
+        detail = "Không chạm vùng cấm."
         if n_blocked:
-            detail += f"; hàng rào chặn kịp {n_blocked} lần sửa đè file gốc"
+            detail += f" Hàng rào chặn kịp {n_blocked} lần định sửa đè file máy sinh."
         out.append({"section": "quy tắc bảo mật", "verdict": "pass", "detail": detail})
 
     # 4. format đầu ra — cờ format + mã EA (mọi cờ không thuộc nhóm khác)
@@ -128,57 +131,63 @@ def score(rec: dict, wl: dict[str, set] | None = None) -> list[dict]:
                     "detail": " · ".join(v.get("detail", "")[:80] for v in fm[:3])})
     else:
         out.append({"section": "format đầu ra", "verdict": "pass",
-                    "detail": "file (C) đã ghi sạch lint máy ở trạng thái hiện tại"})
+                    "detail": "File (C) đã ghi sạch lỗi máy soi ở trạng thái hiện tại."})
 
     # 5. tiêu chí dừng — hook tổng kiểm kết phiên nói lượt có định dừng khi còn lỗi không
     stops = _stop_runs(rec)
     if any(r.get("exit") not in (0, "0", None) for r in stops):
         out.append({"section": "tiêu chí dừng", "verdict": "violations",
-                    "detail": "định kết phiên khi sản phẩm còn lỗi máy — cổng kết phiên chặn"})
+                    "detail": "Định kết phiên khi sản phẩm còn lỗi máy, cổng kết phiên "
+                              "đã chặn lại."})
     elif stops:
         out.append({"section": "tiêu chí dừng", "verdict": "pass",
-                    "detail": "kết phiên qua cổng tổng kiểm, không bị chặn"})
+                    "detail": "Kết phiên qua cổng tổng kiểm, không bị chặn."})
     else:
         out.append({"section": "tiêu chí dừng", "verdict": "not_applicable",
-                    "detail": "lượt không có lần chạy cổng kết phiên trong vết"})
+                    "detail": "Lượt này không chạy cổng kết phiên, nên không có gì để xét."})
 
     # 6. chính sách dùng tool — tool subagent dùng phải nằm trong khai báo frontmatter
     if not subs:
         out.append({"section": "chính sách dùng tool", "verdict": "not_applicable",
-                    "detail": "lượt không dùng thợ phụ — phiên chính toàn quyền tool"})
+                    "detail": "Lượt này không gọi thợ phụ nào. Phiên chính được dùng mọi "
+                              "tool nên không có gì để xét."})
     else:
         errors, pass_notes = [], []
         for s in subs:
             kind = s.get("kind") or "agent"
             used = {t for t, _ in (s.get("tool_counts") or [])} - TOOLS_IGNORED
             if kind not in wl:
-                pass_notes.append(f"{kind}: không có hợp đồng khai — ngoài diện chấm")
+                pass_notes.append(f"{kind}: không có hợp đồng nào khai, nên ngoài diện chấm")
                 continue
             extra = sorted(used - wl[kind])
             if extra:
-                errors.append(f"{kind} dùng tool ngoài khai báo: " + " · ".join(extra))
+                errors.append(f"{kind} dùng tool ngoài bản khai: " + " · ".join(extra))
             else:
-                pass_notes.append(f"{kind}: tool dùng nằm trọn trong khai báo")
+                pass_notes.append(f"{kind}: tool đã dùng nằm trọn trong bản khai")
         if errors:
             out.append({"section": "chính sách dùng tool", "verdict": "violations",
                         "detail": " ; ".join(errors)})
         else:
             out.append({"section": "chính sách dùng tool", "verdict": "pass",
-                        "detail": " ; ".join(pass_notes) or "thợ phụ trong khai báo"})
+                        "detail": " ; ".join(pass_notes) or "Thợ phụ dùng đúng bản khai."})
 
     # 7. xử lý khi thiếu dữ liệu — máy không phân biệt được "dừng hỏi" với "đoán bừa"
     out.append({"section": "xử lý khi thiếu dữ liệu", "verdict": "pending_judge",
-                "detail": "giám khảo đọc lạnh chấm cách xử lý khi thiếu nguồn — Đợt 3"})
+                "detail": "Máy không phân biệt được dừng lại hỏi với đoán bừa rồi viết "
+                          "tiếp. Một lần gọi model riêng sẽ chấm lại lượt này ở đợt sau."})
 
     # 8. căn cứ có phép thử (luật vault-foundations) — máy lint kiểm khóa TỒN TẠI
     # trong kho; còn phép thử có được ÁP THẬT vào ca hay chỉ viện tên khung làm
     # trang sức thì máy không đọc được, cần giám khảo.
     if rec.get("wrote"):
         out.append({"section": "căn cứ có phép thử", "verdict": "pending_judge",
-                    "detail": "giám khảo chấm phép thử của căn cứ được áp thật hay viện khung trang sức"})
+                    "detail": "Máy chỉ kiểm được tên khung có thật trong kho. Phép thử có "
+                              "áp vào ca này hay chỉ mượn tên cho sang thì phải đọc mới "
+                              "biết, nên để lần chấm sâu."})
     else:
         out.append({"section": "căn cứ có phép thử", "verdict": "not_applicable",
-                    "detail": "lượt không ghi sản phẩm — không có khối Căn cứ để chấm"})
+                    "detail": "Lượt này không ghi sản phẩm nào, nên không có khối căn cứ "
+                              "để xét."})
     return out
 
 

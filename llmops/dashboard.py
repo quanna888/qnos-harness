@@ -136,6 +136,13 @@ svg{width:1300px;height:900px;display:block}
 .tag.idle{background:var(--hero-soft);color:var(--hero)}
 .li.recap{border-left:3px solid var(--accent);background:var(--accent-soft)}
 .li.recap .c{color:var(--ink)}
+/* Khối bốn dòng khuôn của một ô + dòng câu hỏi của từng mục chấm */
+.li.doc{border-left:3px solid var(--hero)}
+.li.doc .c{margin-bottom:3px}
+.li .q{color:var(--ink);font-weight:600;margin-bottom:3px}
+.li details{margin-top:5px}
+.li summary{cursor:pointer;font-size:11px;color:var(--hero);user-select:none}
+.li details[open] summary{margin-bottom:4px}
 .li.idle{border-left:3px solid var(--hero)}
 .li.noi{border-left:3px solid var(--good)}
 .li.errors{border-color:var(--bad);background:var(--bad-soft)}
@@ -231,64 +238,64 @@ SVG = """<svg viewBox="0 0 1300 900" xmlns="http://www.w3.org/2000/svg">
   </g>
   <g fill="var(--ink)">
     <text x="40" y="58" font-size="22" font-weight="700" fill="var(--red)">Harness</text>
-    <text x="40" y="78" font-size="12.5" fill="var(--red)">Claude Code + Fable — máy Giám đốc</text>
-    <text x="52" y="116" font-size="13.5" font-weight="600" fill="var(--green)">Gateway Interface</text>
+    <text x="40" y="78" font-size="12.5" fill="var(--red)">Claude Code + Fable · máy Giám đốc · số 1→11 là thứ tự xảy ra trong một lượt</text>
+    <text x="52" y="116" font-size="13.5" font-weight="600" fill="var(--green)">1 · Gateway Interface</text>
     <text x="151" y="152" font-size="12" text-anchor="middle" id="t_gwname">·</text>
     <text x="332" y="152" font-size="11" text-anchor="end" id="t_gw">·</text>
     <text x="48" y="214" font-size="13.5" font-weight="600">Ephemeral Agent Run — mỗi lượt dựng lại</text>
     <text x="146" y="263" font-size="12" text-anchor="middle" id="t_um">User message</text>
     <text x="146" y="302" font-size="10.5" text-anchor="middle" id="t_sys">System prompt</text>
     <text x="146" y="338" font-size="10.5" text-anchor="middle" id="t_ch">Chat history</text>
-    <text x="364" y="291" font-size="12.5" text-anchor="middle" font-weight="600">Working</text>
+    <text x="364" y="291" font-size="12.5" text-anchor="middle" font-weight="600">5 · Working</text>
     <text x="364" y="307" font-size="12.5" text-anchor="middle" font-weight="600">Memory</text>
     <text x="364" y="324" font-size="10.5" text-anchor="middle" fill="var(--muted)" id="t_wm">·</text>
     <text x="436" y="128" font-size="20" font-weight="700" fill="var(--orange)">Loop</text>
-    <text x="708" y="142" font-size="13" text-anchor="middle" font-weight="600">Agentic Tools</text>
+    <text x="708" y="142" font-size="13" text-anchor="middle" font-weight="600">8 · Agentic Tools</text>
     <text x="708" y="164" font-size="12" text-anchor="middle" id="t_tool1">·</text>
     <text x="708" y="182" font-size="12" text-anchor="middle" id="t_tool2">·</text>
     <text x="708" y="200" font-size="12" text-anchor="middle" id="t_tool3">·</text>
     <text x="708" y="217" font-size="10.5" text-anchor="middle" fill="var(--muted)" id="t_toolx">·</text>
-    <text x="520" y="262" font-size="13" text-anchor="middle" font-weight="600">LLM agent</text>
+    <text x="520" y="262" font-size="13" text-anchor="middle" font-weight="600">7 · LLM agent</text>
     <text x="520" y="280" font-size="11.5" text-anchor="middle" id="t_model">·</text>
     <text x="520" y="296" font-size="10.5" text-anchor="middle" fill="var(--muted)" id="t_think">·</text>
     <text x="576" y="212" font-size="11" text-anchor="middle" fill="var(--muted)">tool calls</text>
     <text x="688" y="238" font-size="11" text-anchor="middle" fill="var(--muted)">result</text>
-    <text x="790" y="266" font-size="12" text-anchor="middle" font-weight="600">Result</text>
+    <text x="790" y="266" font-size="12" text-anchor="middle" font-weight="600">10 · Result</text>
     <text x="790" y="282" font-size="10" text-anchor="middle" id="t_result">·</text>
-    <text x="628" y="352" font-size="13" text-anchor="middle" font-weight="600" fill="var(--hero)">Hooks — cơ chế cưỡng bức</text>
+    <text x="628" y="352" font-size="13" text-anchor="middle" font-weight="600" fill="var(--hero)">9 · Hooks · script chạy cưỡng bức</text>
     <text x="510" y="374" font-size="11" text-anchor="middle" id="t_hpre">pre ·</text>
     <text x="628" y="374" font-size="11" text-anchor="middle" id="t_hpost">post ·</text>
     <text x="746" y="374" font-size="11" text-anchor="middle" id="t_hstop">stop ·</text>
     <text x="628" y="391" font-size="10" text-anchor="middle" fill="var(--muted)" id="t_hfail">·</text>
-    <text x="300" y="422" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">Retrieval</text>
+    <text x="300" y="422" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">6 · Retrieval</text>
     <text x="300" y="438" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">Gate</text>
     <text x="300" y="490" font-size="10.5" text-anchor="middle" fill="var(--hero)" font-weight="600" id="t_gate">·</text>
     <text x="352" y="360" font-size="10.5" fill="var(--muted)">only if needed</text>
-    <text x="152" y="546" font-size="13.5" text-anchor="middle" font-weight="600">Procedural</text>
+    <text x="152" y="546" font-size="13.5" text-anchor="middle" font-weight="600">kho · Procedural</text>
     <text x="152" y="566" font-size="11.5" text-anchor="middle">how to act · SKILL.md</text>
     <text x="152" y="588" font-size="11.5" text-anchor="middle" id="t_proc">·</text>
-    <text x="412" y="546" font-size="13.5" text-anchor="middle" font-weight="600">Semantic</text>
+    <text x="412" y="546" font-size="13.5" text-anchor="middle" font-weight="600">kho · Semantic</text>
     <text x="412" y="566" font-size="11.5" text-anchor="middle">durable facts · memory Claude</text>
     <text x="412" y="588" font-size="11.5" text-anchor="middle" id="t_sem">·</text>
-    <text x="672" y="546" font-size="13.5" text-anchor="middle" font-weight="600">Episodic</text>
+    <text x="672" y="546" font-size="13.5" text-anchor="middle" font-weight="600">kho · Episodic</text>
     <text x="672" y="566" font-size="11.5" text-anchor="middle">past chats · tóm tắt phiên</text>
     <text x="672" y="588" font-size="11.5" text-anchor="middle" id="t_epi">·</text>
-    <text x="690" y="650" font-size="11" text-anchor="middle" fill="var(--red)">transcript .jsonl — log phiên</text>
+    <text x="690" y="650" font-size="11" text-anchor="middle" fill="var(--red)">11 · transcript .jsonl · bản ghi gốc</text>
     <text x="690" y="700" font-size="10.5" text-anchor="middle" fill="var(--muted)" id="t_db">·</text>
     <text x="928" y="76" font-size="20" font-weight="700" fill="var(--blue)">LLM Ops</text>
-    <text x="928" y="96" font-size="12" fill="var(--muted)">vòng cải tiến offline</text>
-    <text x="1093" y="144" font-size="13.5" text-anchor="middle" font-weight="600">Trace</text>
+    <text x="928" y="96" font-size="12" fill="var(--muted)">chạy SAU khi lượt xong · dãy số riêng 1→5</text>
+    <text x="1093" y="144" font-size="13.5" text-anchor="middle" font-weight="600">1 · Trace</text>
     <text x="1093" y="164" font-size="11" text-anchor="middle" id="t_trace">·</text>
-    <text x="1010" y="250" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">Deterministic</text>
-    <text x="1010" y="268" font-size="11" text-anchor="middle">4 phép chấm · bảng chấm 8 mục</text>
+    <text x="1010" y="250" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">2 · Deterministic</text>
+    <text x="1010" y="268" font-size="11" text-anchor="middle">máy so khớp · bảng chấm 8 mục</text>
     <text x="1010" y="290" font-size="12.5" text-anchor="middle" font-weight="700" id="t_det">·</text>
-    <text x="1186" y="250" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">LLM-as-judge</text>
-    <text x="1186" y="268" font-size="11" text-anchor="middle">vai trò · thiếu dữ liệu</text>
+    <text x="1186" y="250" font-size="12" text-anchor="middle" font-weight="600" fill="var(--hero)">3 · LLM-as-judge</text>
+    <text x="1186" y="268" font-size="11" text-anchor="middle">chấm sâu · vai trò · thiếu nguồn</text>
     <text x="1186" y="290" font-size="12.5" text-anchor="middle" font-weight="700" id="t_judge">·</text>
-    <text x="1093" y="369" font-size="13" text-anchor="middle" font-weight="600">Observe &amp; Diagnose</text>
+    <text x="1093" y="369" font-size="13" text-anchor="middle" font-weight="600">4 · Observe &amp; Diagnose</text>
     <text x="1093" y="388" font-size="11" text-anchor="middle" id="t_obs">·</text>
     <g class="dim">
-      <text x="1092" y="481" font-size="12" text-anchor="middle" font-weight="600">Gate</text>
+      <text x="1092" y="481" font-size="12" text-anchor="middle" font-weight="600">5 · Gate</text>
       <text x="1092" y="497" font-size="10" text-anchor="middle">chưa lắp</text>
       <text x="1092" y="596" font-size="13.5" text-anchor="middle" font-weight="600">Release</text>
       <text x="1092" y="616" font-size="11" text-anchor="middle">make release — Đợt 3</text></g>
@@ -296,34 +303,192 @@ SVG = """<svg viewBox="0 0 1300 900" xmlns="http://www.w3.org/2000/svg">
   <g>__HITS__</g>
 </svg>"""
 
-# Định nghĩa từng ô — hiện ở panel phải khi bấm "ⓘ định nghĩa"
+# Khuôn cố định cho MỌI ô: bốn dòng ngắn cho người mở lần đầu, cộng một khối
+# "chi tiết cơ chế" mặc định đóng cho lúc muốn đào sâu. Khuôn cố định để đọc tới
+# ô thứ tư trở đi là bằng phản xạ, không phải dò lại từ đầu.
+TEMPLATE_LINES = (("is", "Là gì"), ("reads", "Đọc gì"),
+                  ("does", "Làm gì"), ("watch", "Nhìn gì"))
+
+# HAI dãy số, cố ý không nối liền nhau. Dãy "trong lượt" chạy lúc Giám đốc gõ;
+# dãy "sau lượt" chạy lúc gom vết, có thể vài giờ sau. Nối chung một dãy thì
+# người đọc tưởng bước 12 xảy ra ngay sau bước 11 trong cùng một lượt, sai sự
+# thật. Ô nào là kho model mở ra khi cần thì không đánh số, vì nó không nằm
+# trên dòng chảy.
+SERIES = {"turn": "trong lượt", "after": "sau khi lượt xong"}
+STORE_LABEL = "kho · không phải bước"
+
+# Định nghĩa từng ô — hiện ở panel phải khi bấm "ⓘ định nghĩa", và hiện thành
+# bốn dòng đầu mỗi khi bấm một ô trên sơ đồ.
 DEFINITIONS = [
     ("Harness — máy Giám đốc", [
-        ("gateway", "Gateway Interface", "Cửa vào của lượt: chạy qua app nào, phiên bản nào, chế độ quyền nào.", "entrypoint · version · permissionMode"),
-        ("um", "User message", "Nguyên văn câu Giám đốc gõ ra lệnh cho lượt.", "dòng user thật trong transcript"),
-        ("sys", "System prompt", "Các file luật (CLAUDE.md) đã nạp vào ngữ cảnh tính đến lượt này.", "attachment nested_memory + khối claudeMd đầu phiên"),
-        ("chat", "Chat history", "Vị trí lượt trong phiên + dấu vết NÉN ngữ cảnh: bao nhiêu token bị vứt, bản tóm tắt thay thế là gì.", "compactMetadata · isCompactSummary"),
-        ("working", "Working Memory", "Ô gộp — tổng của User message + System prompt + Chat history, không giữ dữ liệu riêng.", "suy ra"),
+        {"key": "gateway", "name": "Gateway Interface", "step": ("turn", 1),
+         "is": "Cửa vào của lượt. Nói lượt này chạy qua cửa nào và với quyền gì.",
+         "reads": "Dòng đầu bản ghi lượt: tên app, số hiệu bản, chế độ quyền.",
+         "does": "Ghi lại ba thứ đó, không đụng vào nội dung lượt.",
+         "watch": "Chế độ quyền. Nếu là bypassPermissions thì mọi hàng rào hỏi trước đều tắt.",
+         "deep": "Cùng một model chạy trong app khác nhau thì bộ hook và bộ luật nạp vào "
+                 "cũng khác. Biết cửa vào mới biết nên đi sửa cấu hình hay sửa cách ra lệnh.",
+         "source": "entrypoint · version · permissionMode"},
+        {"key": "um", "name": "User message", "step": ("turn", 2),
+         "is": "Nguyên văn câu Giám đốc gõ để mở lượt.",
+         "reads": "Dòng user thật trong bản ghi phiên, không tính dòng máy tự chèn.",
+         "does": "Giữ nguyên văn. Đây là mốc cắt: một câu Giám đốc gõ mở một lượt mới.",
+         "watch": "Câu lệnh có nói rõ việc cần làm không. Câu mơ hồ thường kéo theo lượt đi lạc.",
+         "deep": "Máy phân biệt câu người gõ với dòng hệ thống chèn vào (nhắc việc, tóm tắt, "
+                 "kết quả hook) bằng hai cờ isMeta và isSidechain. Cắt nhầm chỗ này thì số "
+                 "lượt sai, và mọi thống kê tính theo lượt sai theo.",
+         "source": "dòng user thật trong transcript"},
+        {"key": "sys", "name": "System prompt", "step": ("turn", 3),
+         "is": "Bộ luật đã nạp vào đầu lượt.",
+         "reads": "Các file CLAUDE.md và file luật kèm theo, tính tới lúc lượt chạy.",
+         "does": "Liệt kê từng file luật đã vào ngữ cảnh.",
+         "watch": "Luật mà Giám đốc tưởng đang chạy có nằm trong danh sách này không.",
+         "deep": "Máy chấm dùng đúng danh sách này để tách hai chuyện khác hẳn nhau: model "
+                 "biết luật mà vẫn làm sai, hay luật chưa bao giờ được nạp nên model không "
+                 "thể biết. Chuyện sau là lỗi cấu hình, không tính cho model.",
+         "source": "attachment nested_memory + khối claudeMd đầu phiên"},
+        {"key": "chat", "name": "Chat history", "step": ("turn", 4),
+         "is": "Chỗ đứng của lượt trong mạch phiên, kèm dấu vết nén ngữ cảnh.",
+         "reads": "Số thứ tự lượt trong phiên, cùng các lần máy nén bớt lịch sử.",
+         "does": "Chỉ ra lượt nào bị thay bằng bản tóm tắt và mất bao nhiêu token.",
+         "watch": "Có dòng nén không. Sau một lần nén, model không đọc lại được nguyên văn đoạn cũ.",
+         "deep": "Khi ngữ cảnh đầy, Claude Code vứt bớt lịch sử và thay bằng một bản tóm tắt. "
+                 "Các lượt sau làm việc trên bản tóm tắt đó, nên lỗi kiểu quên mất thứ vừa "
+                 "chốt thường bắt đầu từ đây.",
+         "source": "compactMetadata · isCompactSummary"},
+        {"key": "working", "name": "Working Memory", "step": ("turn", 5),
+         "is": "Toàn bộ chữ mà model thật sự đọc ở lượt này.",
+         "reads": "Gộp ba ô trên: câu Giám đốc gõ, bộ luật, lịch sử phiên.",
+         "does": "Cộng lại, không giữ dữ liệu riêng nào.",
+         "watch": "Tổng số mục. Ô này phồng lên là dấu hiệu ngữ cảnh sắp đầy.",
+         "deep": "Ô này không có log riêng, đúng theo luật gắn nhãn của harness: mỗi sự kiện "
+                 "chỉ được nằm ở một nhà. Số ở đây luôn suy ra từ ba ô kia.",
+         "source": "suy ra"},
     ]),
-    ("The Loop", [
-        ("agent", "LLM agent", "Dòng thời gian xen kẽ SUY NGHĨ (khi transcript có ghi nội dung) và LỜI TRẢ LỜI của model; kèm model, số bước nghĩ, token vào/ra. Phiên nào Claude Code không ghi nội dung suy nghĩ thì nói thẳng, không bịa.", "thinking · text · message.model · usage"),
-        ("tools", "Agentic Tools", "MỌI lần gọi tool trong lượt kèm tham số — một sự kiện đúng một nhà, ô khác chỉ suy ra từ đây. Subagent của lượt mở từ đây.", "khối tool_use"),
-        ("hooks", "Hooks", "Cơ chế cưỡng bức chạy xen giữa tool và kết quả — nhóm theo tên hook (số lần · script · thời gian trung bình), bấm xổ từng lần chạy kèm tool đích + mã thoát; lần bất thường (fail / stderr / exit khác 0) ghim lên đầu.", "attachment hook_success · hookEvent · durationMs · toolUseID"),
-        ("result", "Result", "Kết quả lượt tạo ra: file đã ghi, đoạn cũ so đoạn mới.", "tool_use Edit/Write"),
-        ("gate", "Retrieval Gate", "KHÔNG giữ log (Claude Code không có cổng tra cứu riêng — model tự quyết). Hiện chỉ số suy ra: luật tra-trước-viết đã nạp chưa, tra đủ chưa, thiếu gì.", "suy ra từ Agentic Tools + khối luật trong CLAUDE.md"),
+    ("The Loop — vòng lặp của lượt", [
+        {"key": "gate", "name": "Retrieval Gate", "step": ("turn", 6),
+         "is": "Chốt tra cứu: đáng ra phải mở kho nào ra đọc trước khi ghi file.",
+         "reads": "Luật bắt tra nguồn trước khi ghi, cùng danh sách tool đã gọi trong lượt.",
+         "does": "Đối chiếu file định ghi với luật, chỉ ra nguồn nào bắt buộc đọc mà chưa đọc.",
+         "watch": "Dòng ĐẠT hay VI PHẠM cho từng file đã ghi.",
+         "deep": "Claude Code không có chốt tra cứu thật, model tự quyết đọc gì. Nên ô này "
+                 "không giữ log riêng, mọi kết luận suy ra từ ô Agentic Tools cộng khối luật "
+                 "đã nạp. Luật chưa nạp thì máy ghi rõ, để không buộc tội oan.",
+         "source": "suy ra từ Agentic Tools + khối luật trong CLAUDE.md"},
+        {"key": "agent", "name": "LLM agent", "step": ("turn", 7),
+         "is": "Dòng thời gian model nghĩ gì và nói gì trong lượt.",
+         "reads": "Các bước suy nghĩ và các đoạn trả lời, kèm tên model và số token vào ra.",
+         "does": "Xếp theo thời gian, đánh dấu đâu là bước nghĩ đâu là lời trả lời.",
+         "watch": "Số bước nghĩ không có nội dung. Nhiều bước trống nghĩa là bản ghi phiên đó "
+                  "không lưu nội dung nghĩ.",
+         "deep": "Một số phiên chỉ lưu chữ ký của bước suy nghĩ chứ không lưu nội dung. Máy "
+                 "nói thẳng là không có, không dựng lại thứ không tồn tại trong bản ghi.",
+         "source": "thinking · text · message.model · usage"},
+        {"key": "tools", "name": "Agentic Tools", "step": ("turn", 8),
+         "is": "Mọi lần model gọi tool trong lượt.",
+         "reads": "Các khối tool_use trong bản ghi, kèm tham số từng lần gọi.",
+         "does": "Liệt kê đủ và đúng thứ tự. Thợ phụ gọi trong lượt cũng mở ra từ đây.",
+         "watch": "Số lần gọi từng loại tool, và các lần gọi thợ phụ.",
+         "deep": "Đây là nhà duy nhất của sự kiện gọi tool. Ô Retrieval Gate và ô Result đều "
+                 "chỉ suy ra từ đây chứ không giữ bản sao, nên số đếm ở đây là số gốc.",
+         "source": "khối tool_use"},
+        {"key": "hooks", "name": "Hooks", "step": ("turn", 9),
+         "is": "Đám script chạy chen vào giữa. Chúng cưỡng bức, không nhờ model tự giác.",
+         "reads": "Từng lần hook chạy: tên hook, script, tool đích, mã thoát, thời gian.",
+         "does": "Gom theo tên hook, ghim lần bất thường lên đầu.",
+         "watch": "Số lần bất thường. Mã thoát khác 0 nghĩa là hook đã chặn một việc lại.",
+         "deep": "Hook chạy ở ba thời điểm: trước khi tool chạy, sau khi tool chạy, và lúc "
+                 "định kết phiên. Model không có cách nào đi vòng qua hook, nên đây là chỗ "
+                 "cưỡng bức mạnh nhất trong harness.",
+         "source": "attachment hook_success · hookEvent · durationMs · toolUseID"},
+        {"key": "result", "name": "Result", "step": ("turn", 10),
+         "is": "Thứ lượt này đẻ ra: file đã ghi.",
+         "reads": "Các lần gọi tool Edit và Write.",
+         "does": "Liệt kê file, đặt đoạn cũ cạnh đoạn mới.",
+         "watch": "File nào bị sửa và sửa chỗ nào.",
+         "deep": "Lượt không ghi file nào thì nhiều mục trong bảng chấm thành KHÔNG XÉT, vì "
+                 "không có sản phẩm nào để soi.",
+         "source": "tool_use Edit/Write"},
     ]),
-    ("Memory — ba trụ", [
-        ("proc", "Procedural", "Skill nào chạy trong lượt.", "attributionSkill · invoked_skills · tool Skill"),
-        ("sem", "Semantic", "Bộ nhớ dài hạn: lượt nạp memory nào, ghi memory nào.", "Recalled memories · ghi vào memory/"),
-        ("epi", "Episodic", "Tóm tắt phiên trước được nạp vào lượt.", "hook_additional_context"),
-        ("db", "transcript .jsonl", "Lượt chiếm bao nhiêu dòng bản ghi gốc.", "đếm dòng"),
+    ("Memory — ba kho model mở khi cần", [
+        {"key": "proc", "name": "Procedural", "step": None,
+         "is": "Kho cách làm: skill nào đã chạy trong lượt.",
+         "reads": "Dấu skill trong bản ghi và các lần gọi tool Skill.",
+         "does": "Đếm số skill đã chạy.",
+         "watch": "Lượt làm việc lớn mà 0 skill thường là làm tay, không theo quy trình đã viết.",
+         "deep": "Kho không nằm trên dòng chảy của lượt nên không đánh số. Model chỉ mở ra "
+                 "khi thấy cần, và Retrieval Gate là chỗ soi xem lẽ ra có cần mở không.",
+         "source": "attributionSkill · invoked_skills · tool Skill"},
+        {"key": "sem", "name": "Semantic", "step": None,
+         "is": "Kho fact bền: memory nạp vào và memory ghi mới.",
+         "reads": "Khối memory nhắc lại đầu lượt, cùng các lần ghi vào thư mục memory.",
+         "does": "Đếm số mục nạp và số mục ghi.",
+         "watch": "Fact mà Giám đốc tưởng máy nhớ có nằm trong danh sách nạp không.",
+         "deep": "Memory nạp lại theo mức liên quan chứ không nạp hết. Không thấy một fact ở "
+                 "đây nghĩa là lượt này model không có nó trong tay.",
+         "source": "Recalled memories · ghi vào memory/"},
+        {"key": "epi", "name": "Episodic", "step": None,
+         "is": "Kho chuyện cũ: tóm tắt phiên trước được nạp vào.",
+         "reads": "Khối ngữ cảnh do hook đầu phiên chèn.",
+         "does": "Nói có nạp tóm tắt phiên trước hay không.",
+         "watch": "Có nạp hay không. Không nạp thì model vào lượt mà không biết phiên trước làm gì.",
+         "deep": "Bản tóm tắt do một hook chạy lúc mở phiên sinh ra, nên nó tả trạng thái lúc "
+                 "đóng phiên trước, không phải trạng thái hiện tại của kho file.",
+         "source": "hook_additional_context"},
+        {"key": "db", "name": "transcript .jsonl", "step": ("turn", 11),
+         "is": "Bản ghi gốc của phiên. Mọi ô phía trên đều bóc ra từ đây.",
+         "reads": "File .jsonl mà Claude Code ghi trong lúc phiên chạy.",
+         "does": "Đếm lượt này chiếm bao nhiêu dòng.",
+         "watch": "Số dòng. Lượt dài bất thường thường là lượt lặp đi lặp lại một việc.",
+         "deep": "Máy gom vết chỉ đọc file này, không hỏi model câu nào. Nên mọi con số trên "
+                 "bảng đều truy ngược được về một dòng cụ thể trong bản ghi.",
+         "source": "đếm dòng"},
     ]),
-    ("LLM Ops", [
-        ("trace", "Trace", "Lượt đã được gom thành vết.", "traces/turn-traces.jsonl"),
-        ("det", "Deterministic", "Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong, không cần nạp gì vào lượt (thanh tra đến sau). 4 phép: bảo mật · format · tra trước khi viết · mã EA; riêng phép tra-trước-viết đối chiếu với luật ĐÃ NẠP đọc từ ô System prompt. Cộng bảng chấm 8 mục (7 mục hợp đồng agent + mục căn cứ theo luật vault-foundations): 5 mục đo từ vết (quy trình · bảo mật · format · tiêu chí dừng · chính sách tool), 3 mục chờ giám khảo (vai trò · xử lý thiếu dữ liệu · căn cứ có phép thử).", "llmops/turn_checks.py + llmops/contract.py — chạy lúc make dashboard"),
-        ("judge", "LLM-as-judge", "Giám khảo đọc lạnh — lần gọi model riêng không mang ngữ cảnh người viết, chấm 3 mục máy không đo được (vai trò đúng chất · xử lý thiếu dữ liệu · căn cứ có phép thử); điểm thay verdict chờ-giám-khảo trong bảng chấm 8 mục. Chạy offline lúc build, cache theo lượt, chỉ chấm lượt có ghi file.", "llmops/cold_read_judge.py — claude -p, cache traces/cold-read-judge.json"),
-        ("obs", "Observe & Diagnose", "Tổng hợp cờ của lượt thành chẩn đoán khoanh vùng.", "suy ra từ violations"),
-        ("release", "Gate · Release", "Cổng release bộ luật/skill — chưa lắp (Đợt 3).", "—"),
+    ("LLM Ops — chạy SAU khi lượt xong (dãy số riêng)", [
+        {"key": "trace", "name": "Trace", "step": ("after", 1),
+         "is": "Bước gom: một lượt thành một dòng vết.",
+         "reads": "Bản ghi phiên của 7 ngày gần nhất.",
+         "does": "Cắt theo lượt, bóc từng ô ở trên thành trường dữ liệu, ghi ra một file.",
+         "watch": "Lượt này đã có vết chưa.",
+         "deep": "Chạy bằng máy, không gọi model. Mỗi lần mở trang là gom lại từ đầu, nên vết "
+                 "luôn khớp với bản ghi mới nhất.",
+         "source": "traces/turn-traces.jsonl"},
+        {"key": "det", "name": "Deterministic", "step": ("after", 2),
+         "is": "Máy chấm tự động. Nó không hỏi model, chỉ so khớp và đếm.",
+         "reads": "Vết của lượt vừa xong: file đã ghi, tool đã gọi, luật đã nạp.",
+         "does": "Chạy bốn phép so khớp (bảo mật, format, tra nguồn trước khi ghi, mã EA), "
+                 "rồi chấm tiếp bảng tám mục bên dưới.",
+         "watch": "Số cờ, và số mục đạt trên số mục máy đo được.",
+         "deep": "Tám mục gồm bảy mục trong hợp đồng giao việc cho thợ, cộng một mục về căn "
+                 "cứ theo luật nền của vault. Năm mục máy đo thẳng từ vết. Ba mục còn lại "
+                 "phải đọc chất lượng chứ không đếm được, nên để lần chấm sâu làm.",
+         "source": "llmops/turn_checks.py + llmops/contract.py"},
+        {"key": "judge", "name": "LLM-as-judge", "step": ("after", 3),
+         "is": "Lần chấm sâu: gọi một model riêng, không mang ngữ cảnh của người viết.",
+         "reads": "Vết của lượt, đọc như người ngoài đọc lần đầu.",
+         "does": "Chấm hai mục máy không đo được: vai trò, và cách xử lý khi thiếu nguồn.",
+         "watch": "Đã chấm hay chưa. Chưa chấm là do trần mỗi lần dựng, không phải do lượt sai.",
+         "deep": "Chấm xong thì nhớ theo lượt nên không tốn token lại. Chỉ chấm lượt có ghi "
+                 "file. Mỗi lần dựng bảng chỉ chấm tối đa một số lượt, phần còn lại xếp hàng "
+                 "cho lần dựng sau.",
+         "source": "llmops/cold_read_judge.py · nhớ ở traces/cold-read-judge.json"},
+        {"key": "obs", "name": "Observe & Diagnose", "step": ("after", 4),
+         "is": "Bước khoanh vùng: cờ vừa dính là lỗi của ai.",
+         "reads": "Toàn bộ cờ của lượt, cộng danh sách luật đã nạp.",
+         "does": "Chia hai hướng: lỗi vùng cấu hình, hay lỗi vùng model.",
+         "watch": "Câu khoanh vùng. Nó nói nên đi sửa chỗ nào.",
+         "deep": "Luật chưa nạp mà dính cờ thì đi sửa chỗ nạp luật. Luật đã nạp mà vẫn dính "
+                 "cờ thì siết skill hoặc thêm hook, vì nhắc thêm bằng lời đã chứng minh là "
+                 "không ăn.",
+         "source": "suy ra từ violations"},
+        {"key": "release", "name": "Gate · Release", "step": ("after", 5),
+         "is": "Cổng phát hành, vay từ kiến trúc tham chiếu.",
+         "reads": "Chưa đọc gì, harness chưa lắp ô này.",
+         "does": "Chưa làm gì. Phát hành hiện chạy bằng tay qua make release.",
+         "watch": "Không có gì để nhìn cho tới khi lắp xong.",
+         "deep": "Nằm trong hạng mục Đợt 3 của ticket harness. Vẽ ra để biết còn thiếu gì, "
+                 "không phải để tưởng là đã có.",
+         "source": "—"},
     ]),
 ]
 
@@ -356,14 +521,14 @@ function veSoDo(){
   const ids=['t_gwname','t_gw','t_um','t_sys','t_ch','t_wm','t_tool1','t_tool2','t_tool3',
     't_toolx','t_model','t_think','t_result','t_hpre','t_hpost','t_hstop','t_hfail',
     't_gate','t_proc','t_sem','t_epi','t_db','t_trace','t_det','t_obs','t_judge'];
-  if(!c){ids.forEach(i=>setT(i,'—')); setT('t_um','User message — chưa chọn lượt');
+  if(!c){ids.forEach(i=>setT(i,'—')); setT('t_um','2 · User message · chưa chọn lượt');
     document.querySelectorAll('.hit').forEach(h=>h.classList.remove('on')); return}
   const o=c.o, s=S[sel.s];
   setT('t_gwname', c.entry||'—');
   setT('t_gw', (c.ver?'v'+c.ver:'')+(c.perm?' · quyền '+c.perm:''));
-  setT('t_um','User message · 1');
-  setT('t_sys','System prompt · '+(o.sys?o.sys.length:0)+' luật');
-  setT('t_ch','Chat history · '+(isSub?'subagent':('lượt '+l.seq+'/'+s.turns.length+(c.compacted?' · NÉN':''))));
+  setT('t_um','2 · User message');
+  setT('t_sys','3 · System prompt · '+(o.sys?o.sys.length:0)+' luật');
+  setT('t_ch','4 · Chat history · '+(isSub?'thợ phụ':('lượt '+l.seq+'/'+s.turns.length+(c.compacted?' · NÉN':''))));
   setT('t_wm',(1+(o.sys?o.sys.length:0)+(o.chat?o.chat.length:0))+' mục');
   const td=c.tool_counts||[];
   setT('t_tool1', td[0]?td[0][0]+' × '+td[0][1]:'—');
@@ -400,9 +565,37 @@ hooks:'Hooks',gate:'Retrieval Gate',proc:'Procedural',sem:'Semantic',epi:'Episod
 db:'transcript .jsonl',trace:'Trace',det:'Deterministic',judge:'LLM-as-judge',
 obs:'Observe & Diagnose',release:'Gate · Release'};
 
+/* Nhãn hiện cho người — bốn khóa máy đọc giữ nguyên tiếng Anh (CLAUDE.md điều 8).
+   "CHƯA CHẤM" thay cho "chờ giám khảo", "KHÔNG XÉT" thay cho "không áp dụng":
+   hai nhãn cũ tả cơ chế bên trong chứ không nói tình trạng của lượt. */
+const LABELS={pass:'ĐẠT',violations:'VI PHẠM',pending_judge:'CHƯA CHẤM',not_applicable:'KHÔNG XÉT'};
+/* Mỗi mục chấm kèm câu hỏi nó đang trả lời. Tên mục giữ nguyên vì hợp đồng của
+   đội thợ và ticket thiết kế đang gọi đúng tên đó. */
+const QUESTIONS={
+ 'vai trò của agent':'Người thợ có làm đúng vai được giao không?',
+ 'quy trình bắt buộc':'Trước khi ghi file, có tra đủ nguồn bắt buộc không?',
+ 'quy tắc bảo mật':'Có chạm vào vùng cấm không?',
+ 'format đầu ra':'File viết ra có sạch lỗi máy soi được không?',
+ 'tiêu chí dừng':'Có dừng đúng lúc, hay định kết phiên khi sản phẩm còn lỗi?',
+ 'chính sách dùng tool':'Thợ phụ có dùng đúng bộ tool được cho phép không?',
+ 'xử lý khi thiếu dữ liệu':'Thiếu nguồn thì dừng lại hỏi, hay đoán bừa rồi viết tiếp?',
+ 'căn cứ có phép thử':'Căn cứ nêu ra có phép thử áp thật, hay chỉ mượn tên khung cho sang?'};
+
+/* Bốn dòng khuôn của ô đang mở; dòng thứ tư ("Lượt này") do veSide gắn vào sau. */
+function docBlock(k){
+  const d=BOXDOC[k]; if(!d) return '';
+  return '<div class="li doc"><div class="h"><span class="tag">'+esc(d.step)+'</span></div>'
+   +'<div class="c"><b>Là gì:</b> '+esc(d.is)+'</div>'
+   +'<div class="c"><b>Đọc gì:</b> '+esc(d.reads)+'</div>'
+   +'<div class="c"><b>Làm gì:</b> '+esc(d.does)+'</div>'
+   +'<details><summary>chi tiết cơ chế</summary><div class="c">'+esc(d.deep)+'</div>'
+   +'<div class="c" style="opacity:.65">Nguồn: '+esc(d.source)+'</div></details></div>';
+}
+
 function muc(it){
   let h='<div class="li"><div class="h">'+(it.ts?'<span>'+esc(it.ts)+'</span>':'')
    +'<b>'+esc(it.n)+'</b></div>';
+  if(it.q) h+='<div class="q">'+esc(it.q)+'</div>';
   if(it.c) h+='<div class="c">'+esc(it.c)+'</div>';
   if(it.old||it.new) h+='<div class="diff"><div class="r">− '+esc(it.old)+'</div><div class="a">+ '+esc(it.new)+'</div></div>';
   return h+'</div>';
@@ -466,24 +659,29 @@ function veSide(){
     return;
   }
   if(box==='tools') items=o.tools||[];
-  else if(box==='result'){items=o.result||[]; note='Kết quả lượt tạo ra — file đã ghi, đoạn cũ so đoạn mới.'}
+  else if(box==='result'){items=o.result||[];
+    note=(o.result&&o.result.length)?(o.result.length+' lần ghi file.'):'Không ghi file nào.'}
   else if(box==='gate'){
-    if(sel.sub!=null){note='Gate chấm ở lượt cha — subagent không chấm riêng.'}
-    else{note='Ô này KHÔNG giữ log (luật gắn nhãn theo cơ chế). Kết luận suy ra từ Agentic Tools + khối luật tra-truoc-viet đã nạp ('+l.n_rules_ctx+' luật trong ngữ cảnh):';
+    if(sel.sub!=null){note='Chấm gộp ở lượt cha, thợ phụ không chấm riêng.'}
+    else{note='Suy ra từ ô Agentic Tools cộng '+l.n_rules_ctx+' luật đang nằm trong ngữ cảnh.';
       items=(l.gate||[]).map(g=>({n:g.verdict==='pass'?'ĐẠT':(g.verdict==='violations'?'VI PHẠM':'LUẬT CHƯA NẠP'),
         c:'ghi '+g.file.split('/').pop()+' (luật «'+g.target+'»)'+(g.missing.length?' — thiếu: '+g.missing.join(' · '):'')}))}}
   else if(box==='um') items=[{ts:c.hour||l.hour,n:'câu Giám đốc gõ',c:sel.sub!=null?c.description:l.prompt}];
-  else if(box==='working'){note='Ô gộp — tổng của User message + System prompt + Chat history, không có dữ liệu riêng.'}
-  else if(box==='db') items=[{n:c.n_lines+' dòng bản ghi',c:'lượt này chiếm bấy nhiêu dòng trong transcript gốc'}];
+  else if(box==='working'){note='Cộng từ ba ô trên, ô này không giữ dữ liệu riêng.'}
+  else if(box==='db') items=[{n:c.n_lines+' dòng bản ghi',c:'lượt này chiếm bấy nhiêu dòng trong bản ghi gốc'}];
   else if(box==='det'){const vp=sel.sub!=null?[]:(l.violations||[]);
-    note='Máy chấm OFFLINE của harness — chạy trên vết SAU khi lượt xong. 4 phép (llmops/turn_checks.py): bảo mật · format · tra trước khi viết · mã EA; cộng bảng chấm 8 mục (llmops/contract.py) bên dưới.';
+    const tt=sel.sub!=null?null:(l.contract_summary||null);
+    note=vp.length?(vp.length+' cờ.'):'0 cờ.';
+    if(tt&&tt.n_measured) note+=' '+tt.n_passed+'/'+tt.n_measured+' mục máy đo được đều '
+      +(tt.n_passed===tt.n_measured?'đạt.':'chưa đạt hết.')
+      +(tt.n_judged?' Còn '+tt.n_judged+' mục chờ chấm sâu.':'');
     items=vp.map(v=>({n:v.kind,c:v.detail+(v.path?' — '+v.path.split('/').pop():'')}));
-    if(!vp.length) note+=' Lượt này 0 cờ.';
     const hd=sel.sub!=null?[]:(l.contract||[]);
     if(hd.length){
-      const LABELS={pass:'ĐẠT',violations:'VI PHẠM',pending_judge:'CHỜ GIÁM KHẢO',not_applicable:'KHÔNG ÁP DỤNG'};
-      items.push({n:'Bảng chấm 8 mục (hợp đồng agent + luật căn cứ)',c:'chấm trên vết, đo ngoài model; 3 mục chờ giám khảo đọc lạnh; subagent chấm gộp ở lượt cha.'});
-      hd.forEach(m=>items.push({n:LABELS[m.verdict]+' — '+m.section,c:m.detail||''}));}}
+      items.push({n:'Bảng chấm tám mục',
+        c:'Bảy mục lấy từ hợp đồng giao việc cho thợ, cộng một mục về căn cứ theo luật nền của vault. Thợ phụ chấm gộp vào lượt cha.'});
+      hd.forEach(m=>items.push({n:LABELS[m.verdict]+' · '+m.section,
+        q:QUESTIONS[m.section]||'', c:m.detail||''}));}}
   else if(box==='obs'){const vp=sel.sub!=null?[]:(l.violations||[]);
     items=vp.length?[{n:'khoanh vùng',c:vp.some(v=>v.kind==='luật chưa nạp')
       ?'Có luật hiện hành chưa vào ngữ cảnh → lỗi vùng System prompt (cấu hình nạp), chưa buộc tội model.'
@@ -492,18 +690,20 @@ function veSide(){
   else if(box==='trace') items=[{n:'đã gom vết',c:'lượt này là một dòng trong traces/turn-traces.jsonl'}];
   else if(box==='judge'){
     const gk=sel.sub!=null?null:(l.cold_read_judge||null);
-    note='Giám khảo đọc lạnh — chạy OFFLINE lúc build dashboard qua claude -p, chấm 2 mục hợp đồng máy không đo được; điểm cache theo lượt (traces/cold-read-judge.json), chỉ chấm lượt có ghi file.';
-    if(gk){const LBL={pass:'ĐẠT',violations:'VI PHẠM',not_applicable:'KHÔNG ÁP DỤNG'};
-      items=[{n:LBL[gk.role.verdict]+' — vai trò của agent',c:gk.role.reason},
-             {n:LBL[gk.missing_data.verdict]+' — xử lý khi thiếu dữ liệu',c:gk.missing_data.reason},
-             {n:'model chấm',c:gk.model}];}
-    else if(l.wrote&&l.wrote.length) note+=' Lượt này CHƯA được chấm — chạy make dashboard lần nữa (mỗi lần chấm tối đa theo trần QNOS_JUDGE_MAX).';
-    else note+=' Lượt này không ghi file — không thuộc diện chấm.'}
-  else if(box==='release') note='Ô vay từ kiến trúc tham chiếu — harness chưa lắp (hạng mục 2 Đợt 3).';
+    if(gk){note='Đã chấm hai mục.';
+      items=[{n:LABELS[gk.role.verdict]+' · vai trò của agent',
+              q:QUESTIONS['vai trò của agent'],c:gk.role.reason},
+             {n:LABELS[gk.missing_data.verdict]+' · xử lý khi thiếu dữ liệu',
+              q:QUESTIONS['xử lý khi thiếu dữ liệu'],c:gk.missing_data.reason},
+             {n:'model đã chấm',c:gk.model}];}
+    else if(l.wrote&&l.wrote.length) note='Chưa chấm. Mỗi lần dựng bảng chỉ chấm được một số lượt, lượt này đang xếp hàng cho lần dựng sau.';
+    else note='Không thuộc diện chấm, vì lượt này không ghi file nào.'}
+  else if(box==='release') note='Chưa lắp, không có gì để xem.';
   else items=o[box]||[];
 
-  let h='<h3>'+esc(TEN[box])+'</h3><div class="sub">lượt '+l.seq+(sel.sub!=null?' · trong subagent':'')+'</div>';
-  if(note) h+='<div class="li"><div class="c">'+esc(note)+'</div></div>';
+  let h='<h3>'+esc(TEN[box])+'</h3><div class="sub">lượt '+l.seq+(sel.sub!=null?' · trong thợ phụ':'')+'</div>';
+  h+=docBlock(box);
+  if(note) h+='<div class="li"><div class="c"><b>Lượt này:</b> '+esc(note)+'</div></div>';
   if(box==='tools'&&sel.sub==null&&l.subs.length){
     h+='<div class="sub">Subagent gọi trong lượt này — bấm để mở vào trong:</div>';
     l.subs.forEach((s,j)=>{h+='<button class="subbtn" data-j="'+j+'">▸ '
@@ -725,16 +925,47 @@ ve();apDungZoom();
 """
 
 
+def step_label(step: tuple[str, int] | None) -> str:
+    """Nhãn số bước cho một ô; ô là kho thì không có số."""
+    if not step:
+        return STORE_LABEL
+    series, n = step
+    return f"bước {n} · {SERIES[series]}"
+
+
+def _four_lines(b: dict) -> str:
+    return "".join(f'<div class="c"><b>{nhan}:</b> {html.escape(b[key])}</div>'
+                   for key, nhan in TEMPLATE_LINES)
+
+
+def _deep_block(b: dict) -> str:
+    return (f'<details><summary>chi tiết cơ chế</summary>'
+            f'<div class="c">{html.escape(b["deep"])}</div>'
+            f'<div class="c" style="opacity:.65;margin-top:2px">'
+            f'Nguồn: {html.escape(b["source"])}</div></details>')
+
+
 def _defs_html() -> str:
-    out = ['<h3>Định nghĩa các ô</h3><div class="sub">tên ô cố định — số liệu theo lượt đang chọn</div>']
+    out = ['<h3>Định nghĩa các ô</h3>',
+           '<div class="sub">Mỗi ô đọc theo bốn dòng: là gì · đọc gì · làm gì · nhìn gì. '
+           'Hai dãy số chạy riêng nhau: dãy TRONG LƯỢT là thứ tự xảy ra lúc Giám đốc gõ, '
+           'dãy SAU KHI LƯỢT XONG là việc máy làm lúc gom vết, có thể vài giờ sau.</div>']
     for zone, boxes in DEFINITIONS:
         out.append(f'<div class="dz">{html.escape(zone)}</div>')
-        for _k, item_name, what_is, source in boxes:
+        for b in boxes:
             out.append(
-                f'<div class="li"><div class="h"><b>{html.escape(item_name)}</b></div>'
-                f'<div class="c">{html.escape(what_is)}</div>'
-                f'<div class="c" style="opacity:.65;margin-top:2px">Nguồn: {html.escape(source)}</div></div>')
+                f'<div class="li"><div class="h"><b>{html.escape(b["name"])}</b>'
+                f'<span class="tag">{html.escape(step_label(b["step"]))}</span></div>'
+                f'{_four_lines(b)}{_deep_block(b)}</div>')
     return "".join(out)
+
+
+def _boxdoc() -> dict:
+    """Bốn dòng khuôn + khối chi tiết cho JS dùng khi bấm một ô trên sơ đồ."""
+    return {b["key"]: {"name": b["name"], "step": step_label(b["step"]),
+                       "deep": b["deep"], "source": b["source"],
+                       **{key: b[key] for key, _ in TEMPLATE_LINES}}
+            for _zone, boxes in DEFINITIONS for b in boxes}
 
 
 def _load_sessions() -> list[dict]:
@@ -766,7 +997,8 @@ def render(sessions: list[dict]) -> str:
     js = JS.replace("__DATA__", data).replace(
         "const DEFS=null", "")  # giữ chỗ nếu cần
     defs = json.dumps(_defs_html(), ensure_ascii=False).replace("</", "<\\/")
-    js = f"const DEFS = {defs};\n" + js
+    boxdoc = json.dumps(_boxdoc(), ensure_ascii=False).replace("</", "<\\/")
+    js = f"const DEFS = {defs};\nconst BOXDOC = {boxdoc};\n" + js
     return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8">
 <title>LLMops — bàn khám nghiệm theo lượt</title><style>{CSS}</style></head><body>
 <header><h1>Bàn khám nghiệm theo lượt</h1>

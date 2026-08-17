@@ -14,7 +14,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from llmops import dashboard_server
-from llmops.dashboard import JS, _load_sessions
+from llmops.contract import score
+from llmops.dashboard import (DEFINITIONS, JS, SVG, TEMPLATE_LINES, _boxdoc,
+                              _load_sessions, step_label)
 
 
 def _sort_comparator_keys() -> set[str]:
@@ -114,3 +116,101 @@ def test_chi_dung_lai_khi_tai_trang_chinh():
     assert dashboard_server.is_page("/") and dashboard_server.is_page("/index.html")
     assert dashboard_server.is_page("/index.html?v=2")
     assert not dashboard_server.is_page("/favicon.ico")
+
+
+# ------------------------------------------- khuôn bốn dòng + hai dãy số bước
+#
+# Trước đợt viết lại, mười ô mô tả mỗi ô một giọng, dài từ 64 tới 483 ký tự, và
+# sơ đồ không có thứ tự đọc. Ba hàng rào dưới đây giữ cho khuôn không rã ra khi
+# thêm ô mới.
+
+LINE_CAP = 180        # trần một dòng khuôn
+DEEP_CAP = 500        # trần khối chi tiết cơ chế
+DETAIL_CAP = 240      # trần câu lý do trong bảng chấm
+
+ALL_BOXES = [b for _zone, boxes in DEFINITIONS for b in boxes]
+
+
+def test_moi_o_deu_du_bon_dong_khuon():
+    for b in ALL_BOXES:
+        for key, nhan in TEMPLATE_LINES:
+            assert b.get(key), f'ô {b["name"]} thiếu dòng «{nhan}»'
+            assert len(b[key]) <= LINE_CAP, f'ô {b["name"]} · dòng «{nhan}» dài {len(b[key])} ký tự'
+        assert b.get("deep") and len(b["deep"]) <= DEEP_CAP, f'ô {b["name"]}: khối chi tiết hỏng'
+        assert b.get("source"), f'ô {b["name"]} thiếu dòng nguồn'
+
+
+def test_hai_day_so_deu_lien_tuc_va_khong_trung():
+    """Mỗi dãy phải là 1..n đủ số, không nhảy cóc, không trùng."""
+    for series in ("turn", "after"):
+        nums = sorted(b["step"][1] for b in ALL_BOXES
+                      if b["step"] and b["step"][0] == series)
+        assert nums == list(range(1, len(nums) + 1)), f'dãy {series} lỗi: {nums}'
+
+
+def test_so_buoc_tren_so_do_khop_voi_dinh_nghia():
+    """Số vẽ trên sơ đồ phải khớp số trong định nghĩa — lệch thì người đọc đi
+    theo thứ tự sai mà không ai báo."""
+    ve = SVG + JS
+    for b in ALL_BOXES:
+        if not b["step"]:
+            continue
+        nhan = f'{b["step"][1]} · {b["name"].split()[0]}'
+        assert nhan in ve, f'sơ đồ không có nhãn «{nhan}»'
+
+
+def test_o_la_kho_thi_khong_mang_so_buoc():
+    kho = [b for b in ALL_BOXES if not b["step"]]
+    assert {b["name"] for b in kho} == {"Procedural", "Semantic", "Episodic"}
+    for b in kho:
+        assert step_label(b["step"]).startswith("kho")
+
+
+def test_boxdoc_phu_het_o_tren_so_do():
+    """JS tra BOXDOC theo mã ô; thiếu mã nào thì ô đó mở ra trống khuôn."""
+    doc = _boxdoc()
+    assert set(doc) == {b["key"] for b in ALL_BOXES}
+    assert len(doc) == 19
+
+
+# ------------------------------------- bốn nhãn hiển thị + tám dòng câu hỏi
+
+def _js_dict(name: str) -> dict:
+    """Bóc một object hằng trong JS thành dict Python để soi khóa."""
+    block = re.search(r"const %s=\{(.*?)\};" % name, JS, re.S)
+    assert block, f"không tìm thấy {name} trong JS"
+    return dict(re.findall(r"'?([^',{]+?)'?:'([^']*)'", block.group(1)))
+
+
+def _cac_muc_cham() -> list[dict]:
+    rec = {"violations": [], "gate": [], "subs": [], "wrote": ["(C) x.md"], "o": {}}
+    return score(rec, wl={})
+
+
+def test_bon_nhan_hien_khop_dung_bon_khoa_may_doc():
+    """Nhãn hiển thị đổi sang tiếng Việt dễ hiểu, nhưng khóa máy đọc phải giữ
+    nguyên tiếng Anh (CLAUDE.md điều 8) và phải phủ đủ bốn khóa."""
+    labels = _js_dict("LABELS")
+    assert set(labels) == {"pass", "violations", "pending_judge", "not_applicable"}
+    assert labels["pending_judge"] == "CHƯA CHẤM" and labels["not_applicable"] == "KHÔNG XÉT"
+
+
+def test_moi_muc_cham_deu_co_dong_cau_hoi():
+    questions = _js_dict("QUESTIONS")
+    for m in _cac_muc_cham():
+        assert m["section"] in questions, f'mục «{m["section"]}» thiếu dòng câu hỏi'
+        assert questions[m["section"]].endswith("?")
+
+
+def test_ly_do_trong_bang_cham_khong_dai_qua_tran():
+    for m in _cac_muc_cham():
+        assert len(m["detail"]) <= DETAIL_CAP, f'{m["section"]}: {len(m["detail"])} ký tự'
+        assert m["detail"][0].isupper(), f'{m["section"]}: câu lý do không mở đầu bằng chữ hoa'
+
+
+def test_khong_con_nhan_cu_trong_ma_nguon():
+    from llmops import contract, dashboard
+    for mod in (dashboard, contract):
+        src = Path(mod.__file__).read_text(encoding="utf-8")
+        for cu in ("CHỜ GIÁM KHẢO", "KHÔNG ÁP DỤNG"):
+            assert cu not in src, f"{Path(mod.__file__).name} còn nhãn cũ «{cu}»"
