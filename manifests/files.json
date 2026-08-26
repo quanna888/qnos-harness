@@ -213,6 +213,17 @@
       "dir": true
     },
     {
+      "src": "skills/write-tech-research",
+      "dst": "QN OS/.claude/skills/write-tech-research",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "agents/research-article-writer.md",
+      "dst": "QN OS/.claude/agents/research-article-writer.md",
+      "stamp": true
+    },
+    {
       "src": "docs/process-map.md",
       "dst": "QN OS/03 Projects/Harness vận hành vault/(C) Bản đồ quy trình làm việc.md",
       "stamp": true
