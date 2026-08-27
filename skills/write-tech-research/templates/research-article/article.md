@@ -23,7 +23,7 @@ loai: "bao-cao"
 
 ## <X> là gì
 
-<Định nghĩa 3–4 gạch đầu dòng + hình đinh: sơ đồ luồng hộp-mũi-tên toàn cảnh (SVG cạnh bài). Chú thích một câu dưới hình.>
+<Định nghĩa 3–4 gạch đầu dòng + hình đinh: sơ đồ toàn cảnh, loại `architecture` của skill diagram-design, xuất ra .svg đặt cạnh bài. Chú thích một câu dưới hình.>
 
 ## Bối cảnh — vì sao <X> xuất hiện
 
@@ -31,7 +31,7 @@ loai: "bao-cao"
 
 ## Cách hoạt động
 
-<Các bước đánh số 1..n, mỗi bước một đoạn ngắn; sơ đồ kiến trúc nhiều tầng nếu dàn ý duyệt (Mermaid hoặc SVG).>
+<Các bước đánh số 1..n, mỗi bước một đoạn ngắn; sơ đồ kiến trúc nhiều tầng nếu dàn ý duyệt, loại `layers` của skill diagram-design.>
 
 ## Ví dụ chạy từ đầu đến cuối
 
