@@ -40,7 +40,7 @@ Skill `mattpocock-skills:wait-what` chỉ gồm một câu, và câu đó đòi 
 
 **Trả lời bằng tiếng Việt, nhưng giữ nguyên dạng canonical đã đăng ký kể cả khi dạng đó là tiếng Anh.** Không tự dịch term đã có tên chuẩn. Ba luật quyết định chuyện này đều đã viết sẵn:
 
-- `entity-names.md` mục "Quy ước dùng" điểm 1: tên chuẩn là cột Canonical, viết doc thì ưu tiên canonical. Nhiều canonical đang là tiếng Anh: **Harness (bốn chiều)**, **VSAF**, **AaaS**, **AI Agent Factory**. Bản dịch tiếng Việt của chúng nằm ở cột Alias, nên dịch ra là đi ngược hướng đăng ký.
+- `entity-names.md` mục "Quy ước dùng" điểm 1: tên chuẩn là cột Canonical, viết doc thì ưu tiên canonical. Nhiều canonical đang là tiếng Anh: **Harness (bốn chiều)**, **VSAF**, **AaaS**, **AI Platform**. Bản dịch tiếng Việt của chúng nằm ở cột Alias, nên dịch ra là đi ngược hướng đăng ký.
 - `entity-names.md` mục "Quy ước dùng" điểm 3: giữ nhãn quốc tế quen làm alias, không ép dịch. Điểm 8 cấm dịch "AI Native" thành "AI bản địa".
 - `~/.claude/rules/common/communication-style.md` Tầng 3, cho term CHƯA đăng ký: dịch sang tiếng Việt nếu vẫn đúng nghĩa; dịch ra tối nghĩa thì giữ tiếng Anh kèm một câu giải nghĩa ở lần nhắc đầu.
 

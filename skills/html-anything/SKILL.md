@@ -41,7 +41,7 @@ When the user asks to convert .md → HTML, generate an HTML dashboard / report 
 | `deck-pitch` | Investor / leadership pitch | 10 pages, white + blue-purple hero, $X.XM ask |
 | `deck-tech-sharing` | Internal eng share / conference talk | GitHub-dark + JetBrains Mono + code blocks |
 | `deck-swiss-international` | Formal report to upper management | 16-col grid, Klein Blue IKB, 22 locked layouts, zero rounded corners |
-| `deck-course-module` | Training / workshop (AI Agent Factory) | Warm-paper + Playfair + persistent objectives + MCQ |
+| `deck-course-module` | Training / workshop (AI Platform) | Warm-paper + Playfair + persistent objectives + MCQ |
 | `deck-presenter-mode` | Live speaking with cue cards | tokyo-night + word-for-word notes + teleprompter popup |
 
 ## Picking guide (decision tree)

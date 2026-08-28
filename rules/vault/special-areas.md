@@ -20,7 +20,7 @@ objective: "Quy ước hai vùng đặc biệt của vault — 98 Ignore không 
 
 **Cách Claude dùng template:**
 1. Khi Giám đốc ra lệnh kiểu `"tạo meeting note mới cho buổi họp X"` → Claude **tự duplicate** template phù hợp (vd `(C) Meeting Note.md`) ra location đích, KHÔNG hỏi lại.
-2. Đặt tên file mới theo format: `YYYY-MM-DD — [Tên ngắn].md` — **dấu em-dash `—`** (không phải hyphen `-`), có space hai bên. Ví dụ: `2026-05-08 — Họp review AI Agent Factory với BGĐ.md`. Em-dash dễ phân biệt date và tên hơn hyphen, và khớp với template gốc + file đã có trong `00 Notes/05 Meeting note/`.
+2. Đặt tên file mới theo format: `YYYY-MM-DD — [Tên ngắn].md` — **dấu em-dash `—`** (không phải hyphen `-`), có space hai bên. Ví dụ: `2026-05-08 — Họp review AI Platform với BGĐ.md`. Em-dash dễ phân biệt date và tên hơn hyphen, và khớp với template gốc + file đã có trong `00 Notes/05 Meeting note/`.
 3. File mới đặt ở đúng folder ngữ cảnh (vd meeting với 1 dự án → vào `03 Projects/<dự án>/`; meeting tổng → vào `01 Journals/` hoặc `00 Notes/`). Nếu không rõ — hỏi.
 4. File template gốc giữ nguyên 100%. **Mọi thay đổi vào file vừa duplicate**, không phải template gốc.
 
