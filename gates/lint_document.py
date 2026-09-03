@@ -18,12 +18,14 @@ STATUS_OK = re.compile(r"^(nháp|chờ duyệt|đã chốt)( v[\d.]+)?$")
 # văn bản sẽ làm bảng frontier rỗng mà không báo lỗi. Đây là miễn trừ CÓ CHỦ ĐÍCH, không
 # phải sót: đừng "sửa" ticket về nháp/chờ duyệt/đã chốt.
 TICKET_STATUS_OK = {"open", "closed"}
-LOAI_OK = {"danh-muc-tra-cuu", "so-song", "khung-phuong-phap", "nguyen-tac-tham-chieu", "adr", "bao-cao"}
+LOAI_OK = {"danh-muc-tra-cuu", "so-song", "khung-phuong-phap", "nguyen-tac-tham-chieu", "adr",
+           "bao-cao", "mo-ta-cong-viec"}
 BANNED_HISTORY = [
     "Giám đốc chốt", "giám đốc chốt", "đã sửa theo", "trước là ", "nay là ",
     "re-based", "(sửa Q", "đã chốt vào", "ĐÃ chốt",
 ]
 DATE_RE = re.compile(r"\b20\d{2}-\d{2}-\d{2}\b")
+URL_RE = re.compile(r"https?://[^\s)>\]]+")
 BARE_HASH = re.compile(r"(?<![\w#])#\d+\b")
 # Thư mục ghi chép theo thời gian ngoài 00 Notes / 01 Journals / 04 Reviews:
 # nội dung là ảnh chụp một mốc thời gian nên ĐƯỢC phép có ngày và câu lịch sử.
@@ -319,6 +321,9 @@ def lint(path, quet_viet_tat=False, quet_tham_chieu=False):
     if "objective" in fm and ("[[" in fm["objective"] or "**" in fm["objective"]):
         errs.append((1, "objective chứa wikilink/markdown — phải là câu văn sạch"))
     is_adr = fm.get("loai") == "adr"
+    # Văn bản đăng ra ngoài (tin tuyển dụng): người ngoài tổ chức đọc, nên miễn lớp cho
+    # người đọc trong nhà (ba câu mở đầu) và miễn callout luật vận hành cho Claude.
+    is_outbound = fm.get("loai") == "mo-ta-cong-viec"
     is_timelog = any(seg in path for seg in TIMELOG_SEGMENTS)
     # Sổ mã (artifact D) được miễn phép kiểm dãy mã: bảng bộ giải pháp ở cuối file
     # liệt kê mã thành viên, mà tên từng mã nằm ngay bảng phía trên trong CÙNG file
@@ -328,10 +333,11 @@ def lint(path, quet_viet_tat=False, quet_tham_chieu=False):
 
     # 2. mở đầu 3 câu + callout
     body = "\n".join(lines[fm_end + 1:])
-    for marker in ("**File này là gì:**", "**Dùng khi nào:**", "**Đứng đâu:**"):
-        if marker not in body:
-            errs.append((fm_end + 1, f"thiếu câu mở đầu {marker}"))
-    if not is_adr and "[!note]- Luật vận hành" not in body:
+    if not is_outbound:
+        for marker in ("**File này là gì:**", "**Dùng khi nào:**", "**Đứng đâu:**"):
+            if marker not in body:
+                errs.append((fm_end + 1, f"thiếu câu mở đầu {marker}"))
+    if not is_adr and not is_outbound and "[!note]- Luật vận hành" not in body:
         errs.append((fm_end + 1, "thiếu callout gập `> [!note]- Luật vận hành (cho Claude)`"))
 
     for idx in range(fm_end + 1, len(lines)):
@@ -349,11 +355,14 @@ def lint(path, quet_viet_tat=False, quet_tham_chieu=False):
                 errs.append((no, f"alias wikilink «{alias[:40]}» ≠ tên file «{basename[:40]}» — cấm alias"))
         # 5. lịch sử trong thân bài (miễn: ADR, thư mục ghi chép theo thời gian, dòng callout)
         if not is_adr and not is_timelog and not in_callout(lines, idx):
+            # URL không phải thân bài: ngày trong đường dẫn (blog/2026-02-24-...) và chữ
+            # ghép kiểu software-based không phải cụm lịch sử.
+            ln_no_url = URL_RE.sub("", ln)
             for phrase in BANNED_HISTORY:
-                if phrase in ln:
+                if re.search(r"(?<![A-Za-z])" + re.escape(phrase), ln_no_url):
                     errs.append((no, f"cụm lịch sử/quyết định trong thân bài: «{phrase}»"))
                     break
-            if DATE_RE.search(ln):
+            if DATE_RE.search(ln_no_url):
                 errs.append((no, "ngày tháng trong thân bài (chỉ ADR và thư mục ghi chép theo thời gian được phép)"))
         # 6. mã # trần (bỏ qua mã màu hex #RGB / #RGBA / #RRGGBB / #RRGGBBAA)
         if not in_callout(lines, idx):

@@ -165,3 +165,22 @@ def test_mac_dinh_khong_chan_cong_vi_viet_tat(tmp_path):
     """
     than = "Hệ này đấu nối ESB của đối tác rồi đẩy sang RPA.\n"
     assert not any("bung nghĩa" in e for e in errors(tmp_path, than))
+
+
+# --------------------------------------------- phép kiểm 5: ngày và cụm cấm chỉ bắt trong thân bài
+
+def test_ngay_iso_trong_url_khong_tinh_la_ngay_than_bai(tmp_path):
+    """Ca gốc: bài nghiên cứu dẫn https://metr.org/blog/2026-02-24-uplift-update/ bị bắt là
+    «ngày tháng trong thân bài». Ngày trong đường dẫn không phải câu lịch sử."""
+    errs = errors(tmp_path, "Nguồn: https://metr.org/blog/2026-02-24-uplift-update/ nói vậy.")
+    assert not any("ngày tháng trong thân bài" in e for e in errs)
+    errs = errors(tmp_path, "Mốc 2026-02-24 là ngày phát hành.")
+    assert any("ngày tháng trong thân bài" in e for e in errs)
+
+
+def test_cum_cam_re_based_khong_bat_giua_chu_ghep(tmp_path):
+    """Ca gốc: «software-based PIN entry» bị bắt là cụm lịch sử «re-based»."""
+    errs = errors(tmp_path, "Chuẩn software-based PIN entry của PCI.")
+    assert not any("re-based" in e for e in errs)
+    errs = errors(tmp_path, "Bảng này re-based theo bản mới.")
+    assert any("re-based" in e for e in errs)
