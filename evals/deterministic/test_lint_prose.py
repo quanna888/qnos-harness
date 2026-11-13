@@ -177,3 +177,70 @@ def test_dinh_danh_ghep_la_ten_khong_phai_tu():
 def test_nhan_ky_thoi_gian_khong_bi_bat():
     """H2 là nửa cuối năm, Q3 là quý ba — nhãn kỳ, không phải mã cần tên."""
     assert "bare-code" not in _kinds("Kế hoạch H2 và số liệu Q3 đã khớp.")
+
+
+# ------------------------------------- báo nhầm đo được trên vết ngày 13/11/2026
+
+def test_tha_ten_chi_so_co_dinh_nghia_sau_dau_hai_cham():
+    """Mẫu báo nhầm lớn nhất của lần đo 13/11: 9 trên 13 ca nhầm là tên chỉ số
+    đã kèm định nghĩa ngay sau dấu hai chấm."""
+    assert _kinds("- 3.13 Mutation score: đo xem kiểm thử có bắt được lỗi cố ý.") == []
+    assert _kinds("- 1.11 Trust and satisfaction: mức tin và hài lòng.") == []
+
+
+def test_tha_tu_in_dam_co_ngoac_giai_nghia():
+    """Dấu in đậm chen giữa từ và ngoặc giải nghĩa không làm mất lời giải nghĩa."""
+    assert _kinds("- **Trace** (đường đi đầy đủ của một lời gọi) vào kho.") == []
+
+
+def test_tha_tu_tieng_anh_nam_trong_ngoac_sau_tu_tieng_viet():
+    """Tiếng Việt trước, tiếng Anh trong ngoặc cũng là một lối giải nghĩa."""
+    assert _kinds("Mỗi lượt chạy có một vết (trace) ghi lại từng lần gọi.") == []
+
+
+def test_tha_ten_rieng_nhieu_tu_viet_hoa():
+    """Tên khung, tên sản phẩm viết hoa liền nhau là TÊN, không phải thuật ngữ."""
+    assert _kinds("Nhóm lấy từ khung DX AI Measurement Framework đang dùng.") == []
+
+
+def test_van_bat_tu_tieng_anh_dung_tro_giua_cau():
+    """Bốn ca bắt đúng của lần đo 13/11 phải giữ nguyên."""
+    assert "english-term" in _kinds("Điểm benchmark công khai chỉ cho biết năng lực chung.")
+    assert "english-term" in _kinds("Hai con số khác hẳn nhau. Review rejection phải tách riêng.")
+
+
+def test_tha_o_bang_tinh_va_so_phien_ban():
+    assert "bare-code" not in _kinds("Ô A2 chưa được sửa, ô B2 ghi tên một phòng.")
+    assert "bare-code" not in _kinds("Phần này lùi sang mốc V4.3 của kế hoạch.")
+
+
+def test_van_bat_ma_muc_dung_tro():
+    assert "bare-code" in _kinds("Theo C1 của báo cáo thì 52 phần trăm đơn bị loại.")
+
+
+def test_tha_gach_ngang_noi_hai_so_hoac_hai_ky_hieu():
+    assert "em-dash" not in _kinds("Ba việc ở dòng 247–249 thuộc nhiệm vụ nào.")
+    assert "em-dash" not in _kinds("Quan hệ dòng việc với hệ là n–1 theo dữ liệu.")
+
+
+def test_ngoac_chi_chua_ten_nguon_khong_phai_loi_giai_nghia():
+    """Ngoặc sau từ chỉ tính là giải nghĩa khi trong ngoặc có chữ tiếng Việt.
+    "active developer (GitHub)" là ngoặc ghi nguồn, từ vẫn đứng trơ."""
+    assert "english-term" in _kinds("Hai chỉ số rõ nhất là WAU và active developer (GitHub) hiện nay.")
+
+
+# ------------------------------------- lỗi do review mã nêu ngày 13/11/2026
+
+def test_van_bat_gach_ngang_dai_viet_sat_chu():
+    """Miễn trừ cho khoảng số không được nuốt dấu gạch ngang viết sát chữ."""
+    assert "em-dash" in _kinds("Hệ thống chạy—tức là tự động—rất nhanh.")
+
+
+def test_dau_hai_cham_giua_cau_khong_phai_loi_giai_nghia():
+    """Dấu hai chấm chỉ là lời giải nghĩa khi cụm tiếng Anh đứng đầu dòng hoặc đầu mục."""
+    assert "english-term" in _kinds("Lưu ý về pipeline: kết quả sai hoàn toàn.")
+
+
+def test_tu_viet_hoa_canh_chu_tieng_viet_khong_phai_ten_rieng():
+    assert "english-term" in _kinds("Hãy mở Dashboard Mới để xem số liệu.")
+    assert "english-term" in _kinds("Xem Dashboard để biết số liệu hôm nay.")

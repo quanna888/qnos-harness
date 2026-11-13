@@ -85,6 +85,25 @@ DASH_RE = re.compile(r"[—–]")
 BARE_REF_RE = re.compile(
     r"\b(mục|phần|bảng|hình|chương|dòng)\s+(?:\d+|trên|dưới|vừa rồi)\b", re.IGNORECASE)
 GLOSS_RE = re.compile(r"nghĩa là|tức là|gọi là|hiểu là|viết tắt", re.IGNORECASE)
+# Ba lối giải nghĩa tại chỗ mà lần đo trên vết ngày 13/11/2026 cho thấy máy bỏ sót
+# (16 trên 20 phát hiện rút mẫu là báo nhầm, phần lớn rơi vào ba lối này):
+#   - ngoặc giải nghĩa đứng sau cả cụm tiếng Anh, có thể cách một dấu in đậm:
+#     "**Trace** (đường đi…)", "Developer experience index (điểm…)"
+#   - định nghĩa đứng sau dấu hai chấm: "Mutation score: đo xem kiểm thử…"
+#   - tiếng Việt trước, tiếng Anh nằm trong ngoặc: "một vết (trace)"
+PAREN_AFTER_RE = re.compile(r"[A-Za-z0-9 &-]{0,40}\*{0,2}\s*\(")
+COLON_AFTER_RE = re.compile(r"[A-Za-z0-9 &-]{0,40}\*{0,2}:\*{0,2}[ \t]+\S")
+PAREN_BEFORE_RE = re.compile(r"\([A-Za-z0-9 &-]{0,40}$")
+CAP_WORD_RE = re.compile(r"[A-Z][A-Za-z0-9]*")
+# Cụm tiếng Anh chỉ được coi là "tên mục kèm định nghĩa sau dấu hai chấm" khi nó mở
+# đầu dòng hoặc mở đầu một mục liệt kê: phía trước chỉ có dấu đầu dòng, số thứ tự và
+# chữ tiếng Anh của chính cụm đó. "Lưu ý về pipeline: …" không thuộc dạng này.
+LINE_LEAD_RE = re.compile(r"[\s\-*|>#\d.)]*[A-Za-z0-9 &-]*")
+# Hai vế của một dấu khoảng: số ("247–249") hoặc ký hiệu một hai chữ cái ("n–1").
+RANGE_SIDE_RE = re.compile(r"\d+|[A-Za-z]{1,2}")
+SENTENCE_START_RE = re.compile(r"(?:^|[.!?:;]\s*|\n[\s\-*|>#\d.)]*)$")
+# Nhãn đứng ngay trước mã cho biết mã là tọa độ ô bảng tính, không phải mã tự chế.
+CELL_LABEL_RE = re.compile(r"(?:^|\s)ô$", re.IGNORECASE)
 
 # Vùng không phải văn xuôi: đoạn mã, mã trong dòng, wikilink, đường dẫn, URL.
 MASK_PATTERNS = [
@@ -211,7 +230,9 @@ def _code_named(text: str, start: int, end: int) -> bool:
     ngoặc giải nghĩa ngay sau ("C06 (Bộ Công an)"), và danh từ chỉ đơn vị đứng
     ngay trước ("Cục C06")."""
     before = text[max(0, start - 20):start].strip().lower()
-    if before.endswith(ORG_LABELS):
+    if before.endswith(ORG_LABELS) or CELL_LABEL_RE.search(before):
+        return True
+    if re.match(r"\.\d", text[end:end + 2]):      # số phiên bản: "V4.3"
         return True
     return _glossed(text, start, end)
 
@@ -220,9 +241,36 @@ def _glossed(text: str, start: int, end: int) -> bool:
     """Từ có được giải nghĩa tại chỗ không: ngoặc đơn ngay sau, hoặc một trong
     các lối dẫn nghĩa nằm trong cửa sổ 120 ký tự quanh từ."""
     after = text[end:end + 120]
-    if after.lstrip().startswith("("):
+    # Ngoặc hay dấu hai chấm chỉ tính là giải nghĩa khi phần đi sau có chữ tiếng
+    # Việt: "active developer (GitHub)" là ngoặc ghi nguồn, từ vẫn đứng trơ.
+    lead = PAREN_AFTER_RE.match(after) or COLON_AFTER_RE.match(after)
+    if lead and _has_vietnamese_mark(re.split(r"[)\n]", after[lead.end() - 1:])[0][:80]):
+        if lead.re is PAREN_AFTER_RE:
+            return True
+        line_before = text[text.rfind("\n", 0, start) + 1:start]
+        if LINE_LEAD_RE.fullmatch(line_before):
+            return True
+    if PAREN_BEFORE_RE.search(text[max(0, start - 42):start]):
         return True
     return bool(GLOSS_RE.search(text[max(0, start - 120):end + 120]))
+
+
+def _in_proper_name(text: str, start: int, end: int) -> bool:
+    """Từ viết hoa đứng liền một từ viết hoa khác là một phần của TÊN RIÊNG nhiều
+    từ ("DX AI Measurement Framework"), không phải thuật ngữ cần giải nghĩa."""
+    if not text[start:start + 1].isupper():
+        return False
+    # Từ kế bên lấy theo khoảng trắng rồi mới xét, để chữ có dấu ("Mới") không bị cắt
+    # thành một chữ cái ASCII viết hoa.
+    nxt = re.match(r" (\S+)", text[end:end + 30])
+    if nxt and CAP_WORD_RE.fullmatch(nxt.group(1).rstrip(".,;:)")):
+        return True
+    before = text[max(0, start - 60):start]
+    prev = re.search(r"(\S+) $", before)
+    if not (prev and CAP_WORD_RE.fullmatch(prev.group(1))):
+        return False
+    # Từ viết hoa đứng đầu câu ("Xem Dashboard") chỉ là chữ đầu câu, không phải tên riêng.
+    return not SENTENCE_START_RE.search(before[:prev.start()])
 
 
 def _english_terms(masked: str, canonical: frozenset[str]) -> list[dict]:
@@ -239,7 +287,8 @@ def _english_terms(masked: str, canonical: frozenset[str]) -> list[dict]:
         if not (low.endswith(EN_SUFFIXES) or low in EN_SEEDS):
             continue
         seen.add(low)
-        if _glossed(masked, m.start(), m.end()):
+        if _glossed(masked, m.start(), m.end()) \
+                or _in_proper_name(masked, m.start(), m.end()):
             continue
         hits.append({"kind": "english-term", "term": word,
                      "quote": masked[max(0, m.start() - 40):m.end() + 40].strip()})
@@ -265,6 +314,13 @@ def lint(text: str, canonical: frozenset[str] = frozenset()) -> list[dict]:
         if not _is_prose_line(line):
             continue
         for m in DASH_RE.finditer(line):
+            # Gạch nối liền hai số hoặc hai ký hiệu ("247–249", "n–1") là dấu
+            # khoảng, không phải dấu ngắt câu.
+            left = re.search(r"\w+$", line[:m.start()])
+            right = re.match(r"\w+", line[m.end():])
+            if left and right and RANGE_SIDE_RE.fullmatch(left.group(0)) \
+                    and RANGE_SIDE_RE.fullmatch(right.group(0)):
+                continue
             hits.append({"kind": "em-dash", "term": m.group(0),
                          "quote": line[max(0, m.start() - 40):m.end() + 40].strip()})
         for m in BARE_REF_RE.finditer(line):

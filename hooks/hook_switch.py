@@ -20,6 +20,7 @@ _MIN_PROFILE = {
     "lint-on-write": 1,
     "lint-ea-artifact-on-write": 1,
     "check-session-end": 1,
+    "check-reply": 1,             # model rẻ đọc lại câu trả lời cuối lượt, chặn cờ nặng
     "load-instincts": 1,           # tiêm bài học vòng học vào đầu phiên
     "catch-up-night-shift": 1,         # lưới chạy bù ca đêm — kích tiến trình nền khi quá hạn
     "warn-no-read-zone": 2,      # chỉ nhắc — mức strict mới bật

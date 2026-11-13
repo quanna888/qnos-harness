@@ -49,6 +49,7 @@ Hai hook trên chung một script: `lint_on_write.py` chạy hai gate nối ti�
 | Hook | Sự kiện | Hành vi | Exit code | Trạng thái |
 |------|---------|---------|-----------|------------|
 | `check-session-end` | `Stop` | Chạy lại hai gate lint với MỌI file `(C)` đã đổi trong phiên. Còn lỗi máy → chặn kết phiên. | 2 (chặn) | Có sẵn |
+| `check-reply` | `Stop` | Cho một model rẻ đọc lại câu trả lời cuối lượt (từ 600 ký tự) với vai người đọc lần đầu. Đoạn người đọc không nắm được ý chính → chặn, bắt viết lại đoạn đó; cờ nhẹ chỉ ghi sổ `~/.config/qnos/check-reply/log.jsonl`. `QNOS_CHECK_REPLY_MODE=count` thì chỉ đếm. | 2 (chặn) | Có sẵn |
 | `load-instincts` | `SessionStart` | Tiêm instinct sống có tin cậy ≥ 0.7 từ kho vòng học (`~/.config/qnos/instincts/instinct-store.jsonl`) vào ngữ cảnh đầu phiên, tối đa 6. Kho rỗng → im lặng. | 0 (tiêm ngữ cảnh) | Có sẵn |
 
 ## Ranh giới phạm vi chặn
