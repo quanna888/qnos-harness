@@ -1,5 +1,6 @@
 """Bộ đề máy cho vòng học instinct — hai kênh nhập, kho, chọn tiêm, gợi ý cụm."""
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -234,3 +235,243 @@ def test_kho_that_neu_co_thi_dong_nao_cung_du_truong():
     for i in learning_loop.read_store():
         assert i["source"] in ("manual", "trace", "transcript") and i["status"] in ("alive", "off")
         assert 0 <= i["confidence"] <= 1 and i["content"] and i["id"]
+        # khuôn mới — bản ghi cũ phải được bù mặc định lúc đọc
+        assert isinstance(i["cue"], list) and isinstance(i["evidence"], str)
+        assert i["verdict"] in learning_loop.VERDICTS
+
+
+# ---------------------------------------------------------------- khuôn bản ghi theo Harness²
+# Ticket «Khuôn bài học có từ khóa kích hoạt và nhãn hiệu quả» (vault, project Harness
+# vận hành vault): cue · evidence · verdict thêm vào bản ghi; hai cửa nạp; nhãn do người đặt.
+
+LESSONS_KHUON = """
+## 2026-10-20 — Dựng slide theo flex rồi lệch renderer
+- **Chuyện xảy ra:** badge số đè lên title khi Giám đốc mở trong trình xem thật.
+- **Root cause:** flex tự dàn, mỗi renderer dàn một kiểu.
+- **Suy ra (mốc kích hoạt):** vừa định dùng flex cho chỗ có badge lồng trong text thì DỪNG, đổi sang tọa độ tĩnh.
+- **Từ khóa kích hoạt:** slide · deck · `báo cáo TGĐ`
+
+## 2026-07-05 — Gạ push trong khi repo không có remote
+- **Lỗi:** suốt phiên đề nghị push trong khi repo không có remote.
+- **Luật rút ra:** trước khi nhắc push, chạy git remote -v một lần trong phiên.
+- **TÁI PHẠM 2026-07-11** ("chưa push gì cả") — bài học nằm ở lớp phải nhớ mới đọc.
+
+## 2026-07-06 — Bài học áp cho mọi việc
+- **Lỗi:** tự chế trục chiến lược.
+- **Luật rút ra:** trước khi định nghĩa trục chiến lược nào, grep vault tầng chiến lược.
+"""
+
+
+def _kho_khuon():
+    return learning_loop.distill_from_lessons(LESSONS_KHUON)
+
+
+def test_chung_boc_du_bon_truong_cua_khuon():
+    slide, push, moi_viec = _kho_khuon()
+    assert slide["content"].startswith("vừa định dùng flex"), "nhãn «Suy ra (mốc kích hoạt)» phải chưng được"
+    assert slide["cue"] == ["slide", "deck", "báo cáo tgđ"], "từ khóa: chữ thường, bỏ dấu nháy ngược"
+    assert slide["evidence"].startswith("badge số đè lên title"), "bằng chứng lấy từ «Chuyện xảy ra»"
+    assert slide["verdict"] == learning_loop.VERDICT_DEFAULT, "một ca, chưa có đối chứng → confounded"
+    assert push["evidence"].startswith("suốt phiên đề nghị push"), "bằng chứng lấy từ «Lỗi»"
+    assert push["verdict"] == "no_effect", "dòng TÁI PHẠM → bài học nạp rồi mà không ăn"
+    assert moi_viec["cue"] == [] and moi_viec["verdict"] == learning_loop.VERDICT_DEFAULT
+
+
+def test_doc_kho_cu_duoc_bu_mac_dinh_khong_sua_ban_vao():
+    cu = {"id": "a", "content": "x", "source": "manual", "confidence": 0.9, "status": "alive", "trace": "t"}
+    moi = learning_loop.normalize_instinct(cu)
+    assert moi["cue"] == [] and moi["evidence"] == "" and moi["verdict"] == "confounded"
+    assert "cue" not in cu, "normalize phải trả bản mới, không đụng bản vào"
+    assert learning_loop.normalize_instinct({**cu, "cue": "slide · deck"})["cue"] == ["slide", "deck"]
+    assert learning_loop.normalize_instinct({**cu, "verdict": "lạ"})["verdict"] == "confounded"
+
+
+def test_cua_dau_phien_khong_nap_bai_co_tu_khoa_va_bai_bi_loai():
+    def i(id_, **k):
+        return {"id": id_, "content": "n", "source": "manual", "confidence": 0.9,
+                "status": "alive", "trace": "", "cue": [], "verdict": "confounded", **k}
+    store = [i("chung"), i("slide", cue=["slide"]), i("hong", verdict="no_effect"),
+             i("hai", verdict="hurt"), i("tot", verdict="helped")]
+    ids = {x["id"] for x in learning_loop.pick_to_inject(store)}
+    assert ids == {"chung", "tot"}, "bài có từ khóa chờ cửa theo lệnh; no_effect/hurt rời mọi cửa"
+
+
+def test_cua_theo_lenh_khop_tu_khoa_trong_cau_lenh():
+    def i(id_, cue, conf=0.9, **k):
+        return {"id": id_, "content": f"bài {id_}", "source": "manual", "confidence": conf,
+                "status": "alive", "trace": "", "cue": cue, "verdict": "confounded", **k}
+    store = [i("s1", ["slide", "deck"]), i("s2", ["báo cáo tgđ"]), i("s3", ["slide"], conf=0.95),
+             i("s4", ["slide"], conf=0.8), i("jd", ["tin tuyển"]), i("off", ["slide"], status="off"),
+             i("hong", ["slide"], verdict="no_effect"), i("chung", [])]
+    picked = learning_loop.pick_for_prompt(store, "Dựng 3 SLIDE báo cáo TGĐ dạng Gantt")
+    assert [p["id"] for p in picked] == ["s3", "s1", "s2"], "xếp theo tin cậy, trần 3, bỏ bài tắt/bị loại/không từ khóa"
+    assert picked[1]["matched_cue"] == ["slide"], "nói rõ khớp từ nào"
+    assert learning_loop.pick_for_prompt(store, "viết tin tuyển AI Platform Engineer")[0]["id"] == "jd"
+    assert learning_loop.pick_for_prompt(store, "") == []
+    assert learning_loop.pick_for_prompt(store, "chuyện khác hẳn") == []
+    lan_hai = learning_loop.pick_for_prompt(store, "thêm slide nữa", exclude={"s3", "s1", "s2"})
+    assert [p["id"] for p in lan_hai] == ["s4"], "bài đã nạp trong phiên không nạp lại"
+
+
+def test_tu_khoa_so_theo_nguyen_tu_khong_so_chuoi_con():
+    """«ki» là từ khóa của bài học về Ki nhân viên; so chuỗi con thì nó bắn trúng
+    «kiểm», «kiến trúc», «khi» — tức gần như mọi câu lệnh. Chỉ nguyên từ mới tính."""
+    assert learning_loop.match_cue(["ki"], "kiểm tra kiến trúc khi cần") == []
+    assert learning_loop.match_cue(["ki"], "Ki nhân viên 449505") == ["ki"]
+    assert learning_loop.match_cue(["ki"], "xem ki, lương") == ["ki"]
+    assert learning_loop.match_cue(["báo cáo tgđ"], "dựng slide báo cáo TGĐ.") == ["báo cáo tgđ"]
+    assert learning_loop.match_cue(["jd"], "viết jdx") == []
+
+
+def test_dat_nhan_hieu_qua_kiem_bo_nhan_va_ly_do_khong_sua_kho_vao():
+    from datetime import datetime, timezone
+
+    store = [{"id": "aaaa", "content": "x", "source": "manual", "confidence": 0.9,
+              "status": "alive", "trace": "v", "cue": [], "evidence": "", "verdict": "confounded"}]
+    with pytest.raises(ValueError):
+        learning_loop.set_verdict(store, "aaaa", "nhãn-lạ", "lý do")
+    with pytest.raises(ValueError):
+        learning_loop.set_verdict(store, "aaaa", "helped", "  ")
+    assert store[0]["verdict"] == "confounded", "từ chối thì kho phải nguyên vẹn"
+    kho2, n = learning_loop.set_verdict(store, "aaaa", "helped", "ba phiên sau không tái phạm",
+                                        now=datetime(2026, 10, 20, 9, 0, tzinfo=timezone.utc))
+    assert n == 1 and kho2[0]["verdict"] == "helped"
+    assert kho2[0]["verdict_at"] == "2026-10-20T09:00:00+00:00"
+    assert kho2[0]["verdict_note"] == "ba phiên sau không tái phạm"
+    assert store[0]["verdict"] == "confounded", "set_verdict trả kho mới, không sửa kho vào"
+    _, n0 = learning_loop.set_verdict(store, "khong-co", "hurt", "gõ nhầm id")
+    assert n0 == 0
+
+
+def test_may_chung_khong_ghi_de_nhan_nguoi_da_dat_nhung_bo_sung_tu_khoa():
+    cu = {"id": "aaaa", "content": "x", "source": "manual", "confidence": 0.9, "status": "alive",
+          "trace": "v", "cue": [], "evidence": "", "verdict": "helped",
+          "verdict_at": "2026-10-01T00:00:00+00:00", "verdict_note": "người đặt"}
+    uv = {"id": "aaaa", "content": "x", "source": "manual", "confidence": 0.9, "status": "alive",
+          "trace": "v", "cue": ["slide"], "evidence": "ca thật", "verdict": "no_effect"}
+    kho2, added, updated = learning_loop.add_to_store([cu], [uv])
+    assert (added, updated) == (0, 0)
+    i = kho2[0]
+    assert i["verdict"] == "helped", "nhãn người đặt thắng nhãn máy suy từ sổ"
+    assert i["cue"] == ["slide"] and i["evidence"] == "ca thật", "từ khóa và bằng chứng theo sổ"
+    # chưa có người đặt → nhãn từ sổ được áp, kèm ghi chú nguồn
+    cu2 = {**cu}
+    cu2.pop("verdict_at"), cu2.pop("verdict_note")
+    cu2["verdict"] = "confounded"
+    kho3, _, _ = learning_loop.add_to_store([cu2], [uv])
+    assert kho3[0]["verdict"] == "no_effect" and "TÁI PHẠM" in kho3[0]["verdict_note"]
+
+
+def test_co_do_ca_dem_cho_bai_bi_loai_va_do_phu():
+    def i(id_, **k):
+        return {"id": id_, "content": "nội dung " + id_, "source": "manual", "confidence": 0.9,
+                "status": "alive", "trace": "", "cue": [], "evidence": "", "verdict": "confounded", **k}
+    store = [i("a"), i("b", verdict="no_effect", verdict_note="tái phạm 11/07"),
+             i("c", verdict="hurt"), i("d", cue=["slide"]), i("e", status="off", verdict="hurt")]
+    flags = learning_loop.red_flags(store)
+    assert len(flags) == 2, "chỉ bài SỐNG mang no_effect/hurt"
+    assert any("tái phạm" in f and " b " in f and "tái phạm 11/07" in f for f in flags)
+    assert any("gây làm sai" in f and " c " in f for f in flags)
+    c = learning_loop.coverage(store)
+    assert c == {"alive": 4, "with_cue": 1, "session_start_pool": 1, "session_start": 1,
+                 "verdicts": {"helped": 0, "hurt": 1, "no_effect": 1, "confounded": 2}}
+    assert any("no_effect 1" in line for line in learning_loop.coverage_lines(store))
+
+
+def test_hook_theo_lenh_im_lang_khi_khong_co_cau_lenh():
+    import json as _json
+    import os
+    import subprocess
+    hook = Path(__file__).resolve().parents[2] / "hooks" / "load_instincts_for_prompt.py"
+    env = {**os.environ, "QNOS_HOOK_PROFILE": "standard", "QNOS_DISABLED_HOOKS": ""}
+    for payload in ({}, {"prompt": "   ", "session_id": "test"}):
+        proc = subprocess.run([sys.executable, str(hook)], input=_json.dumps(payload),
+                              capture_output=True, text=True, timeout=60, env=env)
+        assert proc.returncode == 0 and proc.stdout == ""
+
+
+def test_manifest_co_dung_mot_hook_theo_lenh_va_cong_tac_biet_no():
+    from hooks import hook_switch
+    from install.install import HOOK_MANIFEST
+    ups = [h for h in HOOK_MANIFEST if h[1] == "UserPromptSubmit"]
+    assert len(ups) == 1 and ups[0][3] == "load_instincts_for_prompt.py"
+    assert "load-instincts-for-prompt" in hook_switch._MIN_PROFILE
+
+
+# ------------------------------- cửa đầu phiên xoay vòng (sửa ngày 13/11/2026)
+# Trước bản sửa: mọi bài tay cùng điểm 0,9 nên sáu bài vào kho sớm nhất giữ sáu chỗ
+# mãi, mười bài không từ khóa khác chưa từng được nạp.
+
+def _bai(id_, at="2026-08-01T00:00:00+00:00", **k):
+    return {"id": id_, "content": "n", "source": "manual", "confidence": 0.9,
+            "status": "alive", "trace": "", "cue": [], "verdict": "confounded",
+            "at": at, **k}
+
+
+def test_bai_chua_tung_nap_duoc_uu_tien_hon_bai_vua_nap():
+    store = [_bai(f"b{k}", at=f"2026-08-0{k + 1}T00:00:00+00:00") for k in range(8)]
+    last = {f"b{k}": "2026-11-12T00:00:00+00:00" for k in range(6)}
+    ids = [i["id"] for i in learning_loop.pick_to_inject(store, last_injected=last)]
+    assert ids[:2] == ["b6", "b7"] and len(ids) == learning_loop.INJECT_CAP
+
+
+def test_moi_bai_deu_toi_luot_sau_vai_phien(tmp_path):
+    """16 bài, 6 chỗ: sau ba phiên mọi bài đã được nạp ít nhất một lần."""
+    ledger = tmp_path / "session-injected.json"
+    store = [_bai(f"b{k:02d}", at=f"2026-08-{k + 1:02d}T00:00:00+00:00") for k in range(16)]
+    seen = set()
+    for n in range(3):
+        picked = learning_loop.pick_for_session(store, f"s{n}", "startup", ledger,
+                                                now=f"2026-11-13T0{n}:00:00+00:00")
+        seen |= {i["id"] for i in picked}
+    assert seen == {i["id"] for i in store}
+
+
+def test_bai_co_ich_luon_dung_truoc():
+    store = [_bai("cu"), _bai("tot", verdict="helped")]
+    last = {"tot": "2026-11-13T00:00:00+00:00"}
+    ids = [i["id"] for i in learning_loop.pick_to_inject(store, last_injected=last, cap=1)]
+    assert ids == ["tot"], "bài Giám đốc đã chấm có ích giữ chỗ dù vừa được nạp"
+
+
+def test_mo_lai_phien_cu_giu_dung_bo_bai_cu(tmp_path):
+    """Mở lại một phiên đang dở thì nạp lại đúng bộ bài phiên đó đã có, không xoay sang
+    bộ mới, để ngữ cảnh của phiên không bị nhồi thêm sáu bài khác."""
+    ledger = tmp_path / "session-injected.json"
+    store = [_bai(f"b{k:02d}") for k in range(12)]
+    first = [i["id"] for i in learning_loop.pick_for_session(
+        store, "s1", "startup", ledger, now="2026-11-13T01:00:00+00:00")]
+    learning_loop.pick_for_session(store, "s2", "startup", ledger,
+                                   now="2026-11-13T02:00:00+00:00")
+    again = [i["id"] for i in learning_loop.pick_for_session(
+        store, "s1", "resume", ledger, now="2026-11-13T03:00:00+00:00")]
+    assert again == first
+
+
+def test_so_nap_hong_thi_van_chon_duoc(tmp_path):
+    ledger = tmp_path / "session-injected.json"
+    ledger.write_text("{không phải json", encoding="utf-8")
+    picked = learning_loop.pick_for_session([_bai("a")], "s1", "startup", ledger,
+                                            now="2026-11-13T01:00:00+00:00")
+    assert [i["id"] for i in picked] == ["a"]
+    assert json.loads(ledger.read_text(encoding="utf-8"))["last"]["a"]
+
+
+def test_so_nap_bo_phien_qua_hai_tuan(tmp_path):
+    ledger = tmp_path / "session-injected.json"
+    store = [_bai("a")]
+    learning_loop.pick_for_session(store, "cu", "startup", ledger,
+                                   now="2026-10-01T00:00:00+00:00")
+    learning_loop.pick_for_session(store, "moi", "startup", ledger,
+                                   now="2026-11-13T00:00:00+00:00")
+    sessions = json.loads(ledger.read_text(encoding="utf-8"))["sessions"]
+    assert set(sessions) == {"moi"}
+
+
+def test_khong_co_ma_phien_thi_khong_ghi_so(tmp_path):
+    """Chạy hook bằng tay hoặc từ bộ đề không có mã phiên: vẫn chọn bài nhưng không
+    ghi sổ, để lần chạy thử không làm lệch vòng xoay của phiên thật."""
+    ledger = tmp_path / "session-injected.json"
+    picked = learning_loop.pick_for_session([_bai("a")], "", "startup", ledger,
+                                            now="2026-11-13T01:00:00+00:00")
+    assert [i["id"] for i in picked] == ["a"] and not ledger.exists()

@@ -331,7 +331,10 @@ def main() -> None:
     prose_lines = prose_counting(in_window)
     steps["soát văn (chế độ đếm, không chặn)"] = (
         prose_lines[0] if prose_lines else "0 phát hiện trong cửa sổ")
-    red_flags = _red_flags_from_trace(now, in_window) + lint_errors + dead_rule_noms
+    # Bài học mang nhãn no_effect / hurt đã rời cửa nạp — việc của người, nên lên cờ đỏ.
+    from llmops import learning_loop as _learning_loop
+    lesson_flags = _learning_loop.red_flags(_learning_loop.read_store())
+    red_flags = _red_flags_from_trace(now, in_window) + lint_errors + dead_rule_noms + lesson_flags
     stats = {"lint_failed_files": len(lint_errors), "red_flag_turns_24h": len(red_flags) - len(lint_errors),
                 "blind_spots": len(blind_spots)}
 

@@ -8,6 +8,7 @@
     {"id": "check-session-end", "event": "Stop", "matcher": "*", "script": "check_session_end.py", "timeout": 180},
     {"id": "check-reply", "event": "Stop", "matcher": "*", "script": "check_reply.py", "timeout": 90},
     {"id": "load-instincts", "event": "SessionStart", "matcher": "startup|resume|clear", "script": "load_instincts.py", "timeout": 20},
+    {"id": "load-instincts-for-prompt", "event": "UserPromptSubmit", "matcher": "*", "script": "load_instincts_for_prompt.py", "timeout": 15},
     {"id": "catch-up-night-shift", "event": "SessionStart", "matcher": "startup", "script": "catch_up_night_shift.py", "timeout": 15}
   ]
 }

@@ -21,7 +21,8 @@ _MIN_PROFILE = {
     "lint-ea-artifact-on-write": 1,
     "check-session-end": 1,
     "check-reply": 1,             # model rẻ đọc lại câu trả lời cuối lượt, chặn cờ nặng
-    "load-instincts": 1,           # tiêm bài học vòng học vào đầu phiên
+    "load-instincts": 1,           # tiêm bài học vòng học vào đầu phiên (bài không có từ khóa)
+    "load-instincts-for-prompt": 1,  # tiêm bài học có từ khóa kích hoạt khớp câu lệnh vừa gõ
     "catch-up-night-shift": 1,         # lưới chạy bù ca đêm — kích tiến trình nền khi quá hạn
     "warn-no-read-zone": 2,      # chỉ nhắc — mức strict mới bật
 }

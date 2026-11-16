@@ -15,7 +15,8 @@ Giám đốc gõ lệnh → Claude chọn tool → PreToolUse hook → tool ch�
 - **PreToolUse** — chạy TRƯỚC khi tool thực thi. Được quyền chặn (exit code 2 → tool không chạy) hoặc chỉ nhắc (stderr, exit 0).
 - **PostToolUse** — chạy SAU khi tool xong. Không hủy được việc đã xảy ra; exit code 2 đưa nguyên văn lỗi về cho model xử lý ngay trong phiên (vòng tự sửa).
 - **Stop** — chạy khi Claude định kết thúc lượt trả lời. Exit code 2 chặn kết phiên, buộc model quay lại sửa.
-- **SessionStart** — chạy khi phiên mở; stdout của hook được đưa vào NGỮ CẢNH phiên — harness dùng để tiêm instinct từ kho vòng học. **SessionEnd / PreCompact** chưa dùng.
+- **SessionStart** — chạy khi phiên mở; stdout của hook được đưa vào NGỮ CẢNH phiên — harness dùng để tiêm instinct từ kho vòng học (bài không có từ khóa kích hoạt).
+- **UserPromptSubmit** — chạy khi Giám đốc gõ mỗi câu lệnh, trước khi model đọc; stdout được đưa vào ngữ cảnh của chính lượt đó — harness dùng để tiêm bài học có từ khóa kích hoạt khớp câu lệnh. **SessionEnd / PreCompact** chưa dùng.
 
 Bản thiết kế các hook (danh sách, quyền, phạm vi) sống ở vault: `QN OS/03 Projects/Harness vận hành vault/(C) Ticket — Áp quy ước everything-claude-code vào Đợt 2 harness.md` — lệch nhau thì ticket thắng, file này sửa theo.
 
@@ -50,7 +51,8 @@ Hai hook trên chung một script: `lint_on_write.py` chạy hai gate nối ti�
 |------|---------|---------|-----------|------------|
 | `check-session-end` | `Stop` | Chạy lại hai gate lint với MỌI file `(C)` đã đổi trong phiên. Còn lỗi máy → chặn kết phiên. | 2 (chặn) | Có sẵn |
 | `check-reply` | `Stop` | Cho một model rẻ đọc lại câu trả lời cuối lượt (từ 600 ký tự) với vai người đọc lần đầu. Đoạn người đọc không nắm được ý chính → chặn, bắt viết lại đoạn đó; cờ nhẹ chỉ ghi sổ `~/.config/qnos/check-reply/log.jsonl`. `QNOS_CHECK_REPLY_MODE=count` thì chỉ đếm. | 2 (chặn) | Có sẵn |
-| `load-instincts` | `SessionStart` | Tiêm instinct sống có tin cậy ≥ 0.7 từ kho vòng học (`~/.config/qnos/instincts/instinct-store.jsonl`) vào ngữ cảnh đầu phiên, tối đa 6. Kho rỗng → im lặng. | 0 (tiêm ngữ cảnh) | Có sẵn |
+| `load-instincts` | `SessionStart` | Tiêm instinct sống có tin cậy ≥ 0.7 và KHÔNG có từ khóa kích hoạt từ kho vòng học (`~/.config/qnos/instincts/instinct-store.jsonl`) vào ngữ cảnh đầu phiên, tối đa 6, xoay vòng: bài lâu chưa được nạp đứng trước (sổ `session-injected.json` cùng thư mục kho), mở lại phiên cũ thì nạp lại đúng bộ cũ. Bài mang nhãn hiệu quả `no_effect`/`hurt` không nạp. Kho rỗng → im lặng. | 0 (tiêm ngữ cảnh) | Có sẵn |
+| `load-instincts-for-prompt` | `UserPromptSubmit` | Đọc câu lệnh vừa gõ; tiêm tối đa 3 instinct có từ khóa kích hoạt nằm trong câu lệnh (cùng ngưỡng tin cậy, cùng luật loại nhãn), mỗi bài một lần trong một phiên (sổ đã nạp ở `~/.config/qnos/instincts/prompt-injected/<session>.json`, tự dọn sau 7 ngày). Không khớp → im lặng. | 0 (tiêm ngữ cảnh) | Có sẵn |
 
 ## Ranh giới phạm vi chặn
 
