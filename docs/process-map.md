@@ -34,6 +34,16 @@
 | Kỹ thuật (khóa kho căn cứ) | `cold-read-review` Soát bằng phiên đọc lạnh tách ngữ cảnh (cold read review) |
 | Tiêu chuẩn xong | — |
 
+### review-work-progress
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Rà soát công việc TTCN bốn bước trên GSheet Sản xuất, biên dịch theo AIP thành đồ thị mười bốn nút. Bước 1 kiểm dữ liệu kế hoạch đúng và đủ (khuôn sheet, hợp đồng nội dung, cỡ hạt, dòng biến mất), bước 2 kiểm tiến độ (quá hạn, đứng yên, kế hoạch kỳ trước so với kết quả kỳ này, xanh giả), bước 3 kiểm vướng mắc (cột Khó khăn, vướng mắc ẩn, đối chiếu Signal Brief, phòng im lặng), bước 4 viết bản tổng lược ngắn có link thẳng tới dòng GSheet rồi máy kiểm trước khi ghi vào vault |
+| Đầu vào (sản phẩm tiêu thụ) | GSheet Sản xuất (bindings.md, MonthlyReportSource.C): hai sheet 1.NV trong tam và 2.BC theo linh vuc · state Signal Brief (open_items) cho phần đối chiếu vướng mắc |
+| Nguồn tra cứu & công cụ | tra cứu: config.yaml của skill (đường pipeline, mã tab GSheet, trần độ dài bản tổng lược, đích ghi) · tra cứu: references/grading-rules.md khi tới ba nút phán đoán; templates/summary-template.md khi tới nút write-summary |
+| Kỹ thuật (khóa kho căn cứ) | `aip-skill-graph` Skill của agent biểu diễn thành đồ thị thực thi có kiểm lược đồ: nút là bước chạy script hoặc bước phán đoán, cạnh là đầu vào đầu ra có kiểu (Agent Instruction Protocol, AIP) · `iso-25012-data-quality` Mô hình chất lượng dữ liệu: dữ liệu tốt khi chính xác, đầy đủ, nhất quán, tin được và kịp thời (ISO/IEC 25012 Data Quality Model) |
+| Tiêu chuẩn xong | — |
+
 ### run-workflow
 
 | Ô | Nội dung |
@@ -48,10 +58,10 @@
 
 | Ô | Nội dung |
 |---|---|
-| Việc | Port pipeline Horizon (Fetch → Dedup → Score → Enrich → Summarize → Output) cho Giám đốc TTCN. Quét Email/Telegram/Jira/Meeting note → chỉ nổi cái cần Giám đốc → ghi brief markdown vào vault. Skill này CHỈ sinh brief + cập nhật state; sync Action Items là skill sync-action-items. Thường chạy như step 1 của workflow signal-daily (trigger "signal brief", "quét signal", "brief hôm nay" — xem run-workflow), hoặc theo lịch. |
-| Đầu vào (sản phẩm tiêu thụ) | nguồn sống: Email · Telegram · Jira · meeting note trong vault · .state.json của skill (dedup + open_items kỳ trước) |
-| Nguồn tra cứu & công cụ | tra cứu: scripts + cấu hình nguồn trong skill (pipeline Fetch → Dedup → Score → Enrich → Summarize → Output) |
-| Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
+| Việc | Radar tín hiệu cho Giám đốc TTCN, biên dịch theo AIP thành đồ thị mười ba nút. Quét Email, Telegram, meeting note (Jira tạm tắt) trong một cửa sổ chung, đối chiếu với state các lần trước, chấm tier đa trục bám ontology, làm giàu từ vault, rồi ghi brief markdown vào journal và cập nhật state |
+| Đầu vào (sản phẩm tiêu thụ) | nguồn sống: Email · Telegram · meeting note trong vault (Jira tạm tắt) · .state.json của skill (surfaced_ids + open_items + hotlist kỳ trước) |
+| Nguồn tra cứu & công cụ | tra cứu: config.yaml của skill qua scripts/compute_window.py (nguồn nào bật, trần, đường ghi brief) · tra cứu: references/connectors.md · references/triage-and-enrich.md · templates/brief-template.md khi tới nút tương ứng |
+| Kỹ thuật (khóa kho căn cứ) | `aip-skill-graph` Skill của agent biểu diễn thành đồ thị thực thi có kiểm lược đồ: nút là bước chạy script hoặc bước phán đoán, cạnh là đầu vào đầu ra có kiểu (Agent Instruction Protocol, AIP) |
 | Tiêu chuẩn xong | — |
 
 ### sync-action-items
@@ -82,6 +92,16 @@
 | Đầu vào (sản phẩm tiêu thụ) | repo / project đích + các tình huống Claude từng làm sai ở vùng đó (tasks/lessons.md, memory) |
 | Nguồn tra cứu & công cụ | tra cứu: CLAUDE.md cha của vùng đích (luật chung — để chỉ viết delta) |
 | Kỹ thuật (khóa kho căn cứ) | `no-op-rule-test` Phép thử luật vô tác dụng (no-op test cho luật và tài liệu) |
+| Tiêu chuẩn xong | — |
+
+### write-approval-memo
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Viết tờ trình xin phê duyệt (TTr) của Trung tâm Công nghệ theo khuôn của từng loại tờ trình, bản nội dung (C) trong vault kèm bản DOCX trình ký. Loại đã có khuôn là tờ trình đầu tư mua sắm, gồm xin chủ trương và kinh phí xây hoặc nâng cấp phần mềm, mua bản quyền, hạ tầng, thuê ngoài nhân công sản xuất phần mềm, thuê đối tác triển khai giải pháp hoặc POC, theo hai nhánh nguồn vốn là chi phí sản xuất kinh doanh và vốn đầu tư. Mọi con số sinh từ một file budget.json bằng script (tổng, thuế GTGT, bằng chữ, ngân sách còn lại, phân bổ theo kỳ, NPV, IRR); script soát khối bắt buộc, đánh số mục, ngày, số khớp chữ, văn bản pháp luật đã bị thay |
+| Đầu vào (sản phẩm tiêu thụ) | yêu cầu của Giám đốc: xin ai duyệt khoản chi gì · nguồn số: báo giá hoặc ước lượng nỗ lực của đối tác, bảng đơn giá đã duyệt, ngân sách kế hoạch năm và phần đã dùng, kế hoạch đầu tư năm · nguồn luận chứng: kế hoạch năm, Chess Move, ADR liên quan, kết luận cấp trên có số hiệu · bảng thông số Giám đốc chốt ở điểm dừng thứ nhất |
+| Nguồn tra cứu & công cụ | tra cứu: skills/write-approval-memo/references/memo-types.json · tra cứu: skills/write-approval-memo/references/investment-procurement.md · tra cứu: skills/write-approval-memo/templates/investment-procurement/memo.md · gate `lint_document` |
+| Kỹ thuật (khóa kho căn cứ) | `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `build-buy-oss-ladder` Thang năm câu hỏi quyết nguồn cung Build, Buy hay OSS cho cấu phần nền tảng (sourcing ladder) · `build-buy-borrow` Ba đường lấp khoảng trống năng lực của NGƯỜI: tự đào tạo, tuyển ngoài, thuê mượn (build-buy-borrow) · `plain-language` Ngôn ngữ dễ hiểu (Plain Language) · `humanizer-signs-of-ai` Soát dấu hiệu văn máy (Signs of AI writing) · `decree-30-2020-document-format` Thể thức văn bản hành chính: khối quốc hiệu và tên cơ quan, số và ký hiệu, tên loại và trích yếu, nơi nhận, chữ ký, phông và lề trang (Decree 30/2020 on clerical work) · `discounted-cash-flow` Thẩm định đầu tư bằng dòng tiền chiết khấu: giá trị hiện tại ròng, tỷ suất hoàn vốn nội bộ, thời gian hoàn vốn có chiết khấu (discounted cash flow appraisal: NPV, IRR, discounted payback) · `aip-skill-graph` Skill của agent biểu diễn thành đồ thị thực thi có kiểm lược đồ: nút là bước chạy script hoặc bước phán đoán, cạnh là đầu vào đầu ra có kiểu (Agent Instruction Protocol, AIP) |
 | Tiêu chuẩn xong | — |
 
 ### write-job-post
@@ -134,15 +154,25 @@
 | Kỹ thuật (khóa kho căn cứ) | `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `humanizer-signs-of-ai` Soát dấu hiệu văn máy (Signs of AI writing) |
 | Tiêu chuẩn xong | Digest có nguồn tồn tại · khung đã được Giám đốc chốt · mọi luận điểm truy được nguồn · lint máy sạch · bản humanize xong ở trạng thái nháp chờ Giám đốc. |
 
+### write-talk-script
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Quy trình viết lời dẫn thuyết trình (script) theo từng slide cho bài trình bày của Giám đốc TTCN — nạp deck đã có và quyển thuyết minh, chốt câu chốt từng slide với Giám đốc, viết lời nói theo khuôn chưng từ hai script thật, soát bằng lint và humanizer, xuất bản DOCX để cầm đọc |
+| Đầu vào (sản phẩm tiêu thụ) | deck đã dựng (file .pptx hoặc script build pptxgenjs trong pptx-src/ của project) · nguồn chữ và số của deck (quyển thuyết minh, file khung slide, báo cáo tháng) — số trong script chỉ lấy từ đây · bốn thông số Giám đốc chốt: người nghe · thời lượng · xưng hô · thông điệp một câu của cả bài · bảng câu chốt từng slide Giám đốc duyệt (điểm dừng 1) |
+| Nguồn tra cứu & công cụ | tra cứu: skills/write-talk-script/references/script-form.md · tra cứu: skills/write-talk-script/templates/talk-script/script.md · gate `lint_document` |
+| Kỹ thuật (khóa kho căn cứ) | `conclusion-first` Kết luận trước (Minto Pyramid; BLUF) · `plain-language` Ngôn ngữ dễ hiểu (Plain Language) · `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `humanizer-signs-of-ai` Soát dấu hiệu văn máy (Signs of AI writing) · `vds-slide-blueprint` Khuôn báo cáo chiến lược VDS: mục lục N cột lặp làm trang ngăn phần, tiêu đề là câu kết luận, mỗi cột có câu chốt, tổng kết ba nhịp cơ hội, rủi ro, khuyến nghị, đề xuất đánh số (VDS report blueprint) |
+| Tiêu chuẩn xong | Danh sách slide trong script khớp một-một với deck · bảng câu chốt đã được Giám đốc duyệt · mọi con số truy được về slide hoặc nguồn chữ và số · thời lượng ước tính nằm trong mức Giám đốc chốt · lint máy sạch · lời nói đã qua humanizer · bản DOCX sinh từ file `(C)` ở trạng thái nháp chờ Giám đốc. |
+
 ### write-tech-research
 
 | Ô | Nội dung |
 |---|---|
-| Việc | Quy trình viết bài nghiên cứu về một sản phẩm hoặc một công nghệ — nghiên cứu hỗn hợp nguồn (tài liệu user đưa + máy tự tìm), dàn ý chốt với Giám đốc, bài văn xuôi tiếng Việt chuẩn (C) kèm hình vector, sinh kèm bản HTML tự chứa để gửi đi |
+| Việc | Quy trình viết bài nghiên cứu về một sản phẩm hoặc một công nghệ — nghiên cứu hỗn hợp nguồn (tài liệu user đưa + máy tự tìm), dàn ý chốt với Giám đốc, bài văn xuôi tiếng Việt chuẩn (C) kèm hình vector vẽ bằng skill diagram-design, sinh kèm bản HTML tự chứa để gửi đi |
 | Đầu vào (sản phẩm tiêu thụ) | chủ đề nghiên cứu (một sản phẩm hoặc một công nghệ) · tài liệu user đưa sẵn nếu có (PDF, link, ghi chú) — thiếu thì máy tự tìm toàn bộ · digest có nguồn của agent researcher — đầu ra vòng nghiên cứu · dàn ý Giám đốc chốt (mục + hình dự kiến + độ dài) |
 | Nguồn tra cứu & công cụ | tra cứu: skills/write-tech-research/references/visual-language.md · tra cứu: skills/write-tech-research/templates/research-article/article.md · agent nghiên cứu `researcher` · agent thi công `research-article-writer` · gate `lint_document` · vòng nghiên cứu: có |
 | Kỹ thuật (khóa kho căn cứ) | `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `humanizer-signs-of-ai` Soát dấu hiệu văn máy (Signs of AI writing) |
-| Tiêu chuẩn xong | Dàn ý và bản nháp đã qua duyệt (hoặc chế độ chạy thẳng) · lint máy sạch · bài markdown `status: nháp` nằm ở `00 Notes/01 Working/` · file HTML tự chứa mở được offline, hình hiển thị đủ · mọi số liệu truy được về digest. |
+| Tiêu chuẩn xong | Dàn ý và bản nháp đã qua duyệt (hoặc chế độ chạy thẳng) · lint máy sạch · bài markdown `status: nháp` nằm ở `00 Notes/01 Working/` · file HTML tự chứa mở được khi không có mạng, hình hiển thị đủ (chỉ kiểu chữ được phép đổi) · mọi số liệu truy được về digest. |
 
 ## Skill ngoại (hợp đồng ở overlay — luật hai đường theo quyền sở hữu file)
 

@@ -1,0 +1,54 @@
+{
+  "_doc": "Văn bản pháp luật hay gặp trong dòng Căn cứ của tờ trình đầu tư mua sắm. scripts/check_memo.py báo lỗi khi tờ trình viện văn bản status=superseded, báo cảnh báo với status=verify. Danh sách này KHÔNG thay việc tra hiệu lực: trước khi viện bất kỳ văn bản nào, kiểm trên cổng văn bản pháp luật. Thêm dòng mới khi gặp ca mới, ghi nguồn đã kiểm ở trường checked_by.",
+  "entries": [
+    {
+      "pattern": "67/2014/QH13",
+      "name": "Luật Đầu tư năm 2014",
+      "status": "superseded",
+      "replaced_by": "Luật Đầu tư số 61/2020/QH14 (hiệu lực từ 01/01/2021)",
+      "checked_by": "Quyết định phê duyệt chủ trương và báo cáo thẩm định trong bộ mẫu đã viện Luật 61/2020/QH14"
+    },
+    {
+      "pattern": "118/2015/NĐ-CP",
+      "name": "Nghị định hướng dẫn Luật Đầu tư năm 2014",
+      "status": "superseded",
+      "replaced_by": "Nghị định số 31/2021/NĐ-CP hướng dẫn Luật Đầu tư 2020",
+      "checked_by": "kiến thức chung của người soạn skill, chưa đối chiếu toàn văn; kiểm lại khi viện"
+    },
+    {
+      "pattern": "43/2013/QH13",
+      "name": "Luật Đấu thầu năm 2013",
+      "status": "superseded",
+      "replaced_by": "Luật Đấu thầu số 22/2023/QH15 (hiệu lực từ 01/01/2024)",
+      "checked_by": "kiến thức chung của người soạn skill, chưa đối chiếu toàn văn; kiểm lại khi viện"
+    },
+    {
+      "pattern": "43/2014/QH13",
+      "name": "Số hiệu viết sai của Luật Đấu thầu năm 2013",
+      "status": "superseded",
+      "replaced_by": "Luật Đấu thầu số 22/2023/QH15; số hiệu đúng của luật cũ là 43/2013/QH13",
+      "checked_by": "lỗi số hiệu gặp trong bộ mẫu"
+    },
+    {
+      "pattern": "49/2014/QH13",
+      "name": "Luật Đầu tư công năm 2014",
+      "status": "superseded",
+      "replaced_by": "Luật Đầu tư công hiện hành, kiểm số hiệu trước khi viện",
+      "checked_by": "đã bị Luật Đầu tư công 2019 thay"
+    },
+    {
+      "pattern": "39/2019/QH14",
+      "name": "Luật Đầu tư công năm 2019",
+      "status": "verify",
+      "replaced_by": "có thể đã được thay bằng Luật Đầu tư công năm 2024, kiểm số hiệu và hiệu lực trước khi viện",
+      "checked_by": "chưa kiểm toàn văn"
+    },
+    {
+      "pattern": "BTTTT",
+      "name": "Văn bản của Bộ Thông tin và Truyền thông (định mức chi phí quản lý dự án, tư vấn đầu tư ứng dụng công nghệ thông tin)",
+      "status": "verify",
+      "replaced_by": "Bộ Thông tin và Truyền thông đã hợp nhất vào Bộ Khoa học và Công nghệ; kiểm văn bản định mức còn hiệu lực hay đã có văn bản thay",
+      "checked_by": "chưa kiểm toàn văn"
+    }
+  ]
+}

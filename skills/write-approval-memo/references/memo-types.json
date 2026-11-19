@@ -1,0 +1,232 @@
+{
+  "_doc": "Danh mục loại tờ trình mà skill write-approval-memo có khuôn. scripts/check_memo.py đọc file này. Mỗi khối có pattern (regex, không phân biệt hoa thường, so trên từng đoạn văn đã bỏ ký hiệu markdown và nối các dòng bị ngắt), heading (true = chỉ tính khi đoạn đó ngắn như một tiêu đề, để câu nhắc trong thân bài không được tính), level (error = thiếu là hỏng; warning = nên có) và ordered (true = khối nằm trong chuỗi thứ tự bắt buộc). Thêm loại mới: thêm một khóa dưới types, kèm file khuôn ở references/ và bộ xương ở templates/.",
+  "types": {
+    "investment-procurement": {
+      "label": "Tờ trình đầu tư mua sắm",
+      "reference": "references/investment-procurement.md",
+      "template": "templates/investment-procurement/memo.md",
+      "budget_template": "templates/investment-procurement/budget.json",
+      "blocks": [
+        {
+          "id": "national-motto",
+          "label": "Quốc hiệu và tiêu ngữ",
+          "pattern": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM|CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM",
+          "level": "error",
+          "ordered": true,
+          "heading": false
+        },
+        {
+          "id": "doc-number",
+          "label": "Số và ký hiệu văn bản",
+          "pattern": "Số\\s*:.*/TTr",
+          "level": "error",
+          "ordered": false,
+          "heading": false
+        },
+        {
+          "id": "title",
+          "label": "Tên loại văn bản TỜ TRÌNH",
+          "pattern": "^\\W*TỜ TRÌNH\\W*$",
+          "level": "error",
+          "ordered": true,
+          "heading": false
+        },
+        {
+          "id": "subject",
+          "label": "Trích yếu bắt đầu bằng Về việc hoặc V/v",
+          "pattern": "^\\W*(Về việc|V/v)\\b",
+          "level": "error",
+          "ordered": true,
+          "heading": false
+        },
+        {
+          "id": "addressee",
+          "label": "Kính gửi",
+          "pattern": "Kính gửi",
+          "level": "error",
+          "ordered": true,
+          "heading": false
+        },
+        {
+          "id": "legal-basis",
+          "label": "Các dòng Căn cứ",
+          "pattern": "^\\W*Căn cứ\\b",
+          "level": "error",
+          "ordered": true,
+          "heading": false
+        },
+        {
+          "id": "lead-in",
+          "label": "Câu dẫn kính trình ... cụ thể như sau",
+          "pattern": "kính trình.*cụ thể như sau",
+          "level": "error",
+          "ordered": true,
+          "heading": false
+        },
+        {
+          "id": "necessity",
+          "label": "Mục sự cần thiết hoặc thực trạng",
+          "pattern": "SỰ CẦN THIẾT|THỰC TRẠNG",
+          "level": "error",
+          "ordered": true,
+          "heading": true
+        },
+        {
+          "id": "objective",
+          "label": "Mục tiêu đo được",
+          "pattern": "MỤC TIÊU",
+          "level": "error",
+          "ordered": false,
+          "heading": true
+        },
+        {
+          "id": "budget",
+          "label": "Mục kinh phí hoặc chi phí đề xuất",
+          "pattern": "KINH PHÍ|CHI PHÍ",
+          "level": "error",
+          "ordered": false,
+          "heading": true
+        },
+        {
+          "id": "amount-in-words",
+          "label": "Số tiền bằng chữ",
+          "pattern": "Bằng chữ",
+          "level": "error",
+          "ordered": false,
+          "heading": false
+        },
+        {
+          "id": "funding-source",
+          "label": "Nguồn vốn hoặc nguồn kinh phí",
+          "pattern": "Nguồn (vốn|kinh phí)",
+          "level": "error",
+          "ordered": false,
+          "heading": false
+        },
+        {
+          "id": "approval-scope",
+          "label": "Câu khoanh phạm vi phê duyệt",
+          "pattern": "Phạm vi phê duyệt",
+          "level": "warning",
+          "ordered": false,
+          "heading": false
+        },
+        {
+          "id": "efficiency",
+          "label": "Mục hiệu quả",
+          "pattern": "HIỆU QUẢ",
+          "level": "error",
+          "ordered": false,
+          "heading": true
+        },
+        {
+          "id": "implementation",
+          "label": "Mục tổ chức thực hiện",
+          "pattern": "TỔ CHỨC THỰC HIỆN|BIỆN PHÁP THỰC HIỆN",
+          "level": "error",
+          "ordered": true,
+          "heading": true
+        },
+        {
+          "id": "closing",
+          "label": "Câu kết kính trình ... xem xét, phê duyệt./.",
+          "pattern": "kính trình.*phê duyệt.*\\./\\.\\s*$",
+          "level": "error",
+          "ordered": true,
+          "heading": false
+        },
+        {
+          "id": "recipients",
+          "label": "Nơi nhận",
+          "pattern": "Nơi nhận",
+          "level": "error",
+          "ordered": true,
+          "heading": false
+        }
+      ],
+      "funding_blocks": {
+        "operating": [
+          {
+            "id": "annual-budget",
+            "label": "Ngân sách kế hoạch năm, đã dùng, còn lại",
+            "pattern": "Ngân sách",
+            "level": "warning",
+            "heading": false
+          },
+          {
+            "id": "duration",
+            "label": "Thời gian thực hiện",
+            "pattern": "Thời gian (thực hiện|triển khai)",
+            "level": "error",
+            "heading": false
+          },
+          {
+            "id": "payment-terms",
+            "label": "Thanh toán theo mốc nghiệm thu hoặc nghiệm thu thực tế",
+            "pattern": "thanh toán",
+            "level": "warning",
+            "heading": false
+          }
+        ],
+        "capital": [
+          {
+            "id": "project-info",
+            "label": "Thông tin chung dự án",
+            "pattern": "THÔNG TIN CHUNG",
+            "level": "error",
+            "heading": true
+          },
+          {
+            "id": "project-group",
+            "label": "Nhóm dự án",
+            "pattern": "Nhóm dự án",
+            "level": "error",
+            "heading": false
+          },
+          {
+            "id": "investor",
+            "label": "Chủ đầu tư và đại diện chủ đầu tư",
+            "pattern": "Chủ đầu tư",
+            "level": "error",
+            "heading": false
+          },
+          {
+            "id": "decision-maker",
+            "label": "Người quyết định đầu tư",
+            "pattern": "quyết định (chủ trương )?đầu tư",
+            "level": "error",
+            "heading": false
+          },
+          {
+            "id": "total-investment",
+            "label": "Tổng mức đầu tư",
+            "pattern": "Tổng mức đầu tư",
+            "level": "error",
+            "heading": false
+          },
+          {
+            "id": "investment-form",
+            "label": "Hình thức đầu tư",
+            "pattern": "Hình thức đầu tư",
+            "level": "error",
+            "heading": false
+          },
+          {
+            "id": "duration",
+            "label": "Thời gian thực hiện",
+            "pattern": "Thời gian thực hiện",
+            "level": "error",
+            "heading": false
+          },
+          {
+            "id": "attachments",
+            "label": "Danh mục hồ sơ kèm theo",
+            "pattern": "HỒ SƠ (KÈM THEO|GỬI KÈM)",
+            "level": "error",
+            "heading": true
+          }
+        ]
+      }
+    }
+  }
+}

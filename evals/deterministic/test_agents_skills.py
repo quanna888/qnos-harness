@@ -136,7 +136,9 @@ def test_skill_nhap_tu_ngoai_khai_nguon():
 
 # --- Luật tổ chức thư mục skill (CLAUDE.md điều 7) ---
 
-THU_MUC_CON_HOP_LE = {"scripts", "references", "templates", "workflows"}
+# `source`: thư mục bắt buộc của skill biên dịch theo AIP (Agent Instruction Protocol v0.3a3):
+# giữ lược đồ JSON và bản văn xuôi gốc mà thân YAML được biên dịch từ đó.
+THU_MUC_CON_HOP_LE = {"scripts", "references", "templates", "workflows", "source"}
 DUOI_SCRIPT = {".py", ".js", ".sh"}
 NGOAI_LE_SCRIPT_O_GOC: set[str] = set()   # không còn skill nào để script lạc ở gốc
 

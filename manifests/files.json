@@ -177,6 +177,12 @@
       "dir": true
     },
     {
+      "src": "skills/review-work-progress",
+      "dst": "QN OS/.claude/skills/review-work-progress",
+      "stamp": true,
+      "dir": true
+    },
+    {
       "src": "skills/signal-brief",
       "dst": "QN OS/.claude/skills/signal-brief",
       "stamp": true,
@@ -221,6 +227,12 @@
     {
       "src": "skills/write-talk-script",
       "dst": "QN OS/.claude/skills/write-talk-script",
+      "stamp": true,
+      "dir": true
+    },
+    {
+      "src": "skills/write-approval-memo",
+      "dst": "QN OS/.claude/skills/write-approval-memo",
       "stamp": true,
       "dir": true
     },

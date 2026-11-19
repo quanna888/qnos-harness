@@ -1,0 +1,46 @@
+{
+  "_doc": "Nguồn số DUY NHẤT của tờ trình. Chép file này cạnh file (C) của tờ trình, điền, rồi chạy scripts/compute_budget.py <file> -o computed.json. Bắt buộc: funding (operating = chi phí sản xuất kinh doanh, capital = vốn đầu tư); vat_status (included = đã gồm thuế GTGT, not_subject = không chịu thuế GTGT, excluded = chưa gồm thuế GTGT, unknown = báo giá chưa nói, tờ trình ghi ⟨chờ chốt⟩); mỗi hạng mục có basis (sở cứ khối lượng và đơn giá) và vat_rate (ghi 0 khi không chịu thuế). Nhánh capital: mỗi hạng mục mang group thuộc equipment | management | consulting | other; rules.supervision_rate_of_management và rules.contingency_rate theo định mức hiện hành, kiểm lại trước khi dùng. Tùy chọn: fx (ngoại tệ; hạng mục có currency khác VND thì quy đổi); annual_budget (chỉ nhánh operating, cần plan cùng used hoặc đủ accepted và open_contracts); allocation (periods + shares; capital dùng khóa equipment, management, consulting, other, contingency; operating dùng khóa total); cash_flow (discount_rate + net là dòng tiền ròng từ năm 0). Số chưa có nguồn thì KHÔNG điền bừa: bỏ hẳn khối đó và để tờ trình ghi ⟨chờ chốt⟩. Thuế nhà thầu nước ngoài không tính ở đây; với đối tác nước ngoài, tờ trình ghi ⟨chờ chốt⟩ để Phòng Tài chính Kế toán xác nhận.",
+  "funding": "operating",
+  "vat_status": "not_subject",
+  "fx": {
+    "currency": "RMB",
+    "rate_vnd": 3650,
+    "note": "tỷ giá tham khảo, chốt tại thời điểm thanh toán"
+  },
+  "items": [
+    {
+      "name": "Thuê ngoài nhân công phát triển phần mềm nhóm công việc A",
+      "unit": "MM",
+      "qty": 20,
+      "unit_price": 40000000,
+      "vat_rate": 0,
+      "basis": "Ước lượng nỗ lực theo danh sách tính năng ở Phụ lục 1; đơn giá theo bảng đơn giá đã được duyệt"
+    },
+    {
+      "name": "Đối tác triển khai giải pháp B",
+      "unit": "ngày công",
+      "qty": 100,
+      "unit_price": 2000,
+      "currency": "RMB",
+      "vat_rate": 0,
+      "basis": "Báo giá phiên bản <số> của đối tác, ngày <dd/mm/yyyy>"
+    }
+  ],
+  "annual_budget": {
+    "plan": 10000000000,
+    "accepted": 3000000000,
+    "open_contracts": 2000000000
+  },
+  "allocation": {
+    "periods": [
+      "Quý I/2027",
+      "Quý II/2027"
+    ],
+    "shares": {
+      "total": [
+        0.5,
+        0.5
+      ]
+    }
+  }
+}
