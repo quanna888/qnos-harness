@@ -79,6 +79,11 @@ VERDICTS_NOT_INJECTED = ("hurt", "no_effect")
 CONTENT_LABELS = ("Luật rút ra", "Suy ra")
 EVIDENCE_LABELS = ("Lỗi", "Chuyện xảy ra", "Bối cảnh")
 CUE_LABEL = "Từ khóa kích hoạt"
+# Hai dòng của vòng học sáu bước: bài học thuộc nhóm công việc nào, và phải sửa vào
+# cấu phần nào của harness (skill, luật, memory, hook, script, bộ bài kiểm tra…).
+# Bản đồ nhóm công việc: `QN OS/tasks/vong-hoc-sau-buoc/assets/nhom-cong-viec.md`.
+WORK_GROUP_LABEL = "Nhóm công việc"
+FIX_TARGET_LABEL = "Cấu phần phải sửa"
 _REPEAT_MARKER = re.compile(r"\*\*TÁI PHẠM", re.IGNORECASE)
 _CUE_SEPARATORS = re.compile(r"[·;,\n]")
 
@@ -152,6 +157,8 @@ def distill_from_lessons(text: str) -> list[dict]:
                    "trace": f"tasks/lessons.md — mục «{first_line[:80]}»",
                    "cue": parse_cue(_field(part, (CUE_LABEL,))),
                    "evidence": cut_at_sentence(_field(part, EVIDENCE_LABELS), MAX_EVIDENCE),
+                   "work_group": _field(part, (WORK_GROUP_LABEL,)),
+                   "fix_target": _field(part, (FIX_TARGET_LABEL,)),
                    "verdict": "no_effect" if _REPEAT_MARKER.search(part) else VERDICT_DEFAULT})
     return ra
 
@@ -164,6 +171,8 @@ def normalize_instinct(i: dict) -> dict:
     cue = out.get("cue") or []
     out["cue"] = parse_cue(cue) if isinstance(cue, str) else [str(c) for c in cue]
     out["evidence"] = out.get("evidence") or ""
+    out["work_group"] = out.get("work_group") or ""
+    out["fix_target"] = out.get("fix_target") or ""
     if out.get("verdict") not in VERDICTS:
         out["verdict"] = VERDICT_DEFAULT
     return out
@@ -189,7 +198,7 @@ def _merge_fields(cu: dict, uv: dict) -> dict:
     sửa hai trường này). `verdict` từ sổ chỉ áp khi chưa có người đặt (không có
     `verdict_at`) và khác mặc định; nhãn người đặt thì máy không ghi đè."""
     out = {**cu}
-    for key in ("cue", "evidence"):
+    for key in ("cue", "evidence", "work_group", "fix_target"):
         if key in uv and uv[key]:
             out[key] = list(uv[key]) if key == "cue" else uv[key]
     if not out.get("verdict_at") and uv.get("verdict", VERDICT_DEFAULT) != VERDICT_DEFAULT:
@@ -408,6 +417,7 @@ def coverage(store: list[dict]) -> dict:
         "with_cue": sum(1 for i in pool if i.get("cue")),
         "session_start_pool": sum(1 for i in pool if not i.get("cue")),
         "session_start": len(pick_to_inject(store)),
+        "with_fix_target": sum(1 for i in alive if i.get("fix_target")),
         "verdicts": {v: sum(1 for i in alive if i.get("verdict", VERDICT_DEFAULT) == v)
                      for v in VERDICTS},
     }
@@ -424,6 +434,8 @@ def coverage_lines(store: list[dict]) -> list[str]:
         f"no_effect {v['no_effect']} · hurt {v['hurt']}"
         + (" — bài no_effect/hurt đã rời cửa nạp, xem cờ đỏ ca đêm"
            if v["no_effect"] or v["hurt"] else ""),
+        f"nơi sửa: {c['with_fix_target']} trên {c['alive']} bài sống đã ghi cấu phần phải sửa; "
+        "bài chưa ghi thì mới chỉ là lời dặn",
     ]
 
 

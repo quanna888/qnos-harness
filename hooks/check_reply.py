@@ -6,8 +6,9 @@ và biểu thức chính quy của `gates/lint_prose.py` không nhìn thấy lo�
 đo ngày 13/11/2026: model rẻ bắt 11 trên 14 câu lỗi lấy từ sổ bài học, bắt nhầm 1
 trên 10 câu đối chứng; trên 20 câu trả lời thật nó gắn 1 cờ nặng và cờ đó đúng.
 
-Luật chặn: chỉ cờ NẶNG (người đọc không nắm được ý chính của đoạn) mới chặn kết
-lượt (exit 2), model phải viết lại đúng đoạn bị nêu. Cờ nhẹ chỉ ghi sổ. Mọi lần đọc
+Luật chặn: model đọc hai lượt cùng lúc; chỉ đoạn mà CẢ HAI lượt cùng xếp vào mức NẶNG
+(người đọc không nắm được ý chính của đoạn) mới chặn kết lượt (exit 2), model phải
+viết lại đúng đoạn bị nêu. Đoạn chỉ một lượt nêu nặng và cờ nhẹ chỉ ghi sổ. Mọi lần đọc
 đều ghi một dòng vào sổ ngoài repo (`~/.config/qnos/check-reply/log.jsonl`), vì sổ
 chứa đoạn trích từ phiên thật.
 
@@ -21,6 +22,7 @@ Chống kẹt và chống tự gọi lại:
     thì không chạy, vì chặn và bắt viết lại ở đó làm lệch kết quả của việc máy.
 
 Tùy biến: `QNOS_CHECK_REPLY_MODE=count` chỉ đếm, không chặn;
+`QNOS_CHECK_REPLY_VOTES=1` về cách cũ, quyết từ một lượt đọc;
 `QNOS_DISABLED_HOOKS=check-reply` tắt hẳn.
 Đây là bản MÁY-SINH cấu hình: sửa ở qnos-harness rồi chạy `make install`, KHÔNG sửa trong vault.
 """
@@ -34,6 +36,7 @@ import subprocess
 import sys
 import time
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -46,6 +49,9 @@ from llmops.config import CONFIG_HOME, GLOSSARY_FILE
 HOOK_ID = "check-reply"
 CHILD_ENV = "QNOS_CHECK_REPLY_CHILD"
 MODE_ENV = "QNOS_CHECK_REPLY_MODE"       # block (mặc định) | count
+VOTES_ENV = "QNOS_CHECK_REPLY_VOTES"     # số lượt đọc; 1 = cách cũ, quyết từ một lượt
+VOTES = 2
+SAME_PASSAGE = 0.5                       # hai đoạn trích trùng từ nửa số từ thì là một đoạn
 MODEL = "haiku"
 TIMEOUT_S = 60
 MIN_CHARS = 600                            # câu trả lời ngắn hơn thì không đọc lại
@@ -53,6 +59,8 @@ MAX_CHARS = 12000                          # trần độ dài gửi cho model
 REVIEW_HOME = CONFIG_HOME / "check-reply"
 LOG_FILE = REVIEW_HOME / "log.jsonl"
 CHILD_CWD = REVIEW_HOME / "cwd"
+KNOWN_TERMS_FILE = REVIEW_HOME / "known-terms.txt"
+MAX_PROMPT_CHARS = 1500                    # trần độ dài câu lệnh gửi kèm cho model
 SEVERITIES = ("NANG", "NHE")
 
 PROMPT = """Bạn là người đọc soát văn tiếng Việt. Không dùng công cụ nào.
@@ -71,8 +79,9 @@ bằng lời của mình.
 
 KHÔNG gắn cờ: tiêu đề mục, nhãn in đậm đầu dòng, ô bảng ngắn mang tính nhãn, dòng chữ \
 trên slide, tên file, đường dẫn, lệnh, mã; lời trích nguyên văn của người khác; thuật \
-ngữ công nghệ phổ thông; tên riêng sản phẩm; từ đã được giải nghĩa ngay tại chỗ; và \
-các từ người đọc đích đã quen trong danh sách sau: {known}.
+ngữ công nghệ phổ thông; tên riêng sản phẩm; từ đã được giải nghĩa ngay tại chỗ; từ \
+có trong câu lệnh của chính người đọc; và các từ người đọc đích đã quen trong danh \
+sách sau: {known}.
 Câu ngắn mà đủ nghĩa không phải lỗi. Không gắn cờ cho đủ số; câu trả lời sạch thì trả \
 danh sách rỗng.
 
@@ -83,10 +92,18 @@ Trả về DUY NHẤT một khối JSON, không viết gì khác:
 {{"flags": [{{"severity": "NANG hoặc NHE", "kind": "a/b/c/d", \
 "quote": "trích nguyên văn tối đa 20 từ", "reason": "một câu"}}]}}
 
-Câu trả lời cần đọc:
+{prompt_block}Câu trả lời cần đọc:
 <<<
 {reply}
 >>>"""
+
+PROMPT_BLOCK = """Câu lệnh của người đọc mà câu trả lời này đáp lại. Từ nào người đọc đã tự \
+dùng trong câu lệnh thì người đọc đã biết:
+<<<
+{prompt}
+>>>
+
+"""
 
 
 def last_reply(transcript_path: str) -> str:
@@ -125,15 +142,54 @@ def last_reply(transcript_path: str) -> str:
     return reply
 
 
+def last_prompt(transcript_path: str) -> str:
+    """Câu lệnh thật gần nhất của người dùng trong transcript. Thông báo do máy chèn
+    (mở đầu bằng một thẻ) và kết quả công cụ không tính."""
+    try:
+        lines = Path(transcript_path).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return ""
+    prompt = ""
+    for line in lines:
+        try:
+            obj = json.loads(line)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if not isinstance(obj, dict) or obj.get("isSidechain") or obj.get("isMeta"):
+            continue
+        msg = obj.get("message") or {}
+        content = msg.get("content")
+        if msg.get("role") != "user" or not isinstance(content, (str, list)):
+            continue
+        texts = [content] if isinstance(content, str) else [
+            b.get("text", "") for b in content
+            if isinstance(b, dict) and b.get("type") == "text"]
+        real = [t.strip() for t in texts if t.strip() and not t.lstrip().startswith("<")]
+        if real:
+            prompt = real[-1]
+    return prompt
+
+
 def known_words() -> frozenset[str]:
-    """Từ người đọc đã quen: sổ từ vựng ca đêm dựng từ ontology, cộng danh sách miễn
-    trừ của máy soát văn. Hai máy dùng chung một danh sách."""
-    return lint_prose.load_glossary(GLOSSARY_FILE) | lint_prose.EXEMPT_TERMS
+    """Từ người đọc đã quen, gom từ ba nơi: sổ từ vựng ca đêm dựng từ ontology; danh
+    sách miễn trừ của máy soát văn; và file riêng `known-terms.txt` cạnh sổ của hook,
+    mỗi dòng một từ hoặc cụm từ, dòng mở bằng `#` là ghi chú. File riêng nằm ngoài
+    repo vì nó ghi từ vựng làm việc của một người."""
+    words = set(lint_prose.load_glossary(GLOSSARY_FILE) | lint_prose.EXEMPT_TERMS)
+    try:
+        for line in KNOWN_TERMS_FILE.read_text(encoding="utf-8").splitlines():
+            term = line.strip()
+            if term and not term.startswith("#"):
+                words.add(term)
+    except OSError:
+        pass
+    return frozenset(words)
 
 
-def build_prompt(reply: str, known: frozenset[str]) -> str:
+def build_prompt(reply: str, known: frozenset[str], prompt: str = "") -> str:
+    block = PROMPT_BLOCK.format(prompt=prompt[:MAX_PROMPT_CHARS]) if prompt.strip() else ""
     return PROMPT.format(known=", ".join(sorted(known)) or "(trống)",
-                         reply=reply[:MAX_CHARS])
+                         prompt_block=block, reply=reply[:MAX_CHARS])
 
 
 def parse_flags(out: str | None) -> list[dict]:
@@ -191,8 +247,35 @@ def _log(log_path: Path, row: dict) -> None:
         pass                               # sổ hỏng không được cản việc
 
 
-def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE) -> tuple[int, str]:
-    """Trả (mã thoát, lời nhắn). Mã 2 = chặn kết lượt, lời nhắn đi ra stderr."""
+def _words(quote: str) -> set[str]:
+    return set(re.sub(r"[`*_«»\"“”'.,;:()]", " ", quote).lower().split())
+
+
+def same_passage(a: str, b: str) -> bool:
+    """Hai lượt đọc hiếm khi trích đúng cùng một khúc. Hai đoạn trích tính là một đoạn
+    khi số từ chung đạt nửa số từ của đoạn ngắn hơn."""
+    wa, wb = _words(a), _words(b)
+    return bool(wa and wb) and len(wa & wb) / min(len(wa), len(wb)) >= SAME_PASSAGE
+
+
+def confirmed_heavy(votes: list[list[dict]]) -> list[dict]:
+    """Cờ nặng được MỌI lượt đọc cùng nêu. Một lượt thì trả nguyên cờ nặng của lượt đó.
+    Hàm thuần — bộ đề kiểm trực tiếp."""
+    heavy = [[f for f in flags if f["severity"] == "NANG"] for flags in votes]
+    if not heavy:
+        return []
+    return [f for f in heavy[0]
+            if all(any(same_passage(f["quote"], g["quote"]) for g in other)
+                   for other in heavy[1:])]
+
+
+def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE,
+        parallel: bool = True) -> tuple[int, str]:
+    """Trả (mã thoát, lời nhắn). Mã 2 = chặn kết lượt, lời nhắn đi ra stderr.
+
+    Model đọc `VOTES` lượt cùng lúc với cùng một lời dặn. Chỉ đoạn mà mọi lượt cùng
+    xếp vào mức nặng mới chặn. Lý do: đo ngày 10/12/2026, quyết từ một lượt thì 19
+    trên 40 câu trả lời đổi giữa chặn và không chặn khi chạy lại."""
     if not hook_switch.enabled(HOOK_ID) or os.environ.get(CHILD_ENV):
         return 0, ""
     if data.get("stop_hook_active"):
@@ -207,22 +290,38 @@ def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE) -> tuple[int,
         return 0, ""
 
     started = time.monotonic()
-    out = call_llm(build_prompt(reply, known_words()))
-    flags = parse_flags(out)
-    heavy = [f for f in flags if f["severity"] == "NANG"]
+    text = build_prompt(reply, known_words(), last_prompt(data.get("transcript_path", "")))
+    try:
+        n_votes = max(1, int(os.environ.get(VOTES_ENV, VOTES)))
+    except ValueError:
+        n_votes = VOTES
+    if parallel and n_votes > 1:
+        with ThreadPoolExecutor(max_workers=n_votes) as pool:
+            outs = list(pool.map(call_llm, [text] * n_votes))
+    else:
+        outs = [call_llm(text) for _ in range(n_votes)]
+    votes = [parse_flags(out) for out in outs]
+    answered = sum(out is not None for out in outs)
+    # Thiếu một lượt thì không đủ căn cứ để chặn: cho qua, sổ vẫn ghi.
+    heavy = confirmed_heavy(votes) if answered == n_votes else []
+    flags = votes[0]
+    one_vote = sum(1 for fl in votes for f in fl if f["severity"] == "NANG"
+                   and not any(same_passage(f["quote"], h["quote"]) for h in heavy))
+    n_light = sum(1 for f in flags if f["severity"] != "NANG")
     count_only = os.environ.get(MODE_ENV, "block").strip().lower() == "count"
     blocked = bool(heavy) and not count_only
     _log(log_path, {
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "session": str(data.get("session_id", ""))[:8],
-        "chars": len(reply), "answered": out is not None,
-        "n_heavy": len(heavy), "n_light": len(flags) - len(heavy),
+        "chars": len(reply), "answered": answered, "votes": n_votes,
+        "n_heavy": len(heavy), "n_heavy_one_vote": one_vote, "n_light": n_light,
         "blocked": blocked, "seconds": round(time.monotonic() - started, 1),
-        "flags": flags,
+        "flags": flags, "confirmed": heavy,
     })
     if not blocked:
-        return 0, (f"[qnos-harness] {HOOK_ID}: đã đọc lại — {len(heavy)} cờ nặng · "
-                   f"{len(flags) - len(heavy)} cờ nhẹ")
+        return 0, (f"[qnos-harness] {HOOK_ID}: đã đọc lại {n_votes} lượt — {len(heavy)} đoạn "
+                   f"mọi lượt cùng nêu nặng · {one_vote} đoạn chỉ một lượt nêu nặng · "
+                   f"{n_light} cờ nhẹ")
     lines = [f"- «{f['quote']}» — {f['reason']}" for f in heavy]
     return 2, ("Người đọc lại không hiểu được các đoạn sau trong câu trả lời vừa gửi. "
                "Viết lại ĐÚNG các đoạn đó thành câu đủ chủ ngữ và động từ, nói rõ ai làm "

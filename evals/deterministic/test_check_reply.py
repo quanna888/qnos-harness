@@ -22,7 +22,7 @@ def _moi_truong_sach(monkeypatch):
     """Bộ đề phải cho cùng kết quả dù chạy trong phiên có người, phiên tự động hay
     cửa sổ lệnh thường: gỡ mọi biến môi trường mà hook đọc."""
     for name in ("CLAUDE_CODE_SESSION_ATTENDED", R.CHILD_ENV, R.MODE_ENV,
-                 "QNOS_DISABLED_HOOKS", "QNOS_HOOK_PROFILE"):
+                 "QNOS_DISABLED_HOOKS", "QNOS_HOOK_PROFILE", R.VOTES_ENV):
         monkeypatch.delenv(name, raising=False)
 LONG = "Câu trả lời đủ dài để hook phải đọc lại. " * 20
 
@@ -148,7 +148,7 @@ def test_da_qua_mot_vong_viet_lai_thi_khong_chan_nua(tmp_path):
 
 def test_model_khong_tra_loi_thi_cho_qua(tmp_path):
     code, _, calls = _run(tmp_path, llm_out=None)
-    assert code == 0 and len(calls) == 1
+    assert code == 0 and len(calls) == R.VOTES
 
 
 def test_phien_con_cua_chinh_hook_thi_khong_chay(tmp_path, monkeypatch):
@@ -166,7 +166,7 @@ def test_tat_duoc_bang_bien_moi_truong(tmp_path, monkeypatch):
 def test_che_do_dem_khong_chan(tmp_path, monkeypatch):
     monkeypatch.setenv("QNOS_CHECK_REPLY_MODE", "count")
     code, _, calls = _run(tmp_path, llm_out=_flags(("NANG", "x")))
-    assert code == 0 and len(calls) == 1
+    assert code == 0 and len(calls) == R.VOTES
     row = json.loads((tmp_path / "log.jsonl").read_text(encoding="utf-8").splitlines()[-1])
     assert row["n_heavy"] == 1 and row["blocked"] is False
 
@@ -225,3 +225,102 @@ def test_chu_thua_co_ngoac_nhon_sau_json_khong_lam_hong():
 def test_so_chi_chu_may_doc_duoc(tmp_path):
     _run(tmp_path, llm_out=_flags(("NHE", "x")))
     assert (tmp_path / "log.jsonl").stat().st_mode & 0o077 == 0
+
+
+# ----------- bản sửa 10/12/2026: model chấm biết câu lệnh và từ Giám đốc đã quen
+# Đo trên 40 đoạn đã chấm tay: sáu đoạn bị nêu nhầm vì dùng từ Giám đốc đã quen
+# hoặc vault đã đăng ký ("đọc lạnh", "Đứng đâu", "khuôn mới"...).
+
+def test_lay_cau_lenh_that_gan_nhat_cua_nguoi_dung(tmp_path):
+    note = _user("<task-notification>\n<task-id>x</task-id>\n</task-notification>")
+    tp = _transcript(tmp_path, _user("hỏi cũ"), _assistant(_text("đáp cũ")),
+                     _user("thử khuôn mới trên dữ liệu tháng 11"), _assistant(_text("đáp")), note)
+    assert R.last_prompt(str(tp)) == "thử khuôn mới trên dữ liệu tháng 11"
+    assert R.last_prompt(str(tmp_path / "khong-co.jsonl")) == ""
+
+
+def test_loi_dan_mang_cau_lenh_cua_nguoi_doc():
+    p = R.build_prompt("Đây là câu trả lời.", frozenset({"vsaf"}), "thử khuôn mới")
+    assert "thử khuôn mới" in p
+    assert "Đây là câu trả lời." in p
+    assert R.build_prompt("x", frozenset(), "") .count("<<<") == 1   # không có câu lệnh thì bỏ khối đó
+
+
+def test_tu_da_quen_doc_them_tu_file_rieng(tmp_path, monkeypatch):
+    f = tmp_path / "known-terms.txt"
+    f.write_text("# ghi chú\nđọc lạnh\n\nĐứng đâu\n", encoding="utf-8")
+    monkeypatch.setattr(R, "KNOWN_TERMS_FILE", f)
+    words = R.known_words()
+    assert "đọc lạnh" in words and "Đứng đâu" in words and "# ghi chú" not in words
+    monkeypatch.setattr(R, "KNOWN_TERMS_FILE", tmp_path / "khong-co.txt")
+    assert "đọc lạnh" not in R.known_words()
+
+
+def test_hook_dua_cau_lenh_vao_loi_dan(tmp_path):
+    tp = _transcript(tmp_path, _user("thử khuôn mới trên dữ liệu tháng 11"), _assistant(_text(LONG)))
+    calls = []
+    R.run({"transcript_path": str(tp), "session_id": "s1"},
+          call_llm=lambda p: calls.append(p), log_path=tmp_path / "log.jsonl")
+    assert "thử khuôn mới trên dữ liệu tháng 11" in calls[0]
+
+
+# ----------- 11/12/2026: chỉ chặn khi hai lượt đọc cùng nêu nặng một đoạn
+# Đo ngày 10/12/2026: cùng một lời dặn, chạy hai lần thì 19 trên 40 câu trả lời đổi
+# giữa chặn và không chặn. Hook nay cho model đọc hai lượt cùng lúc và chỉ chặn đoạn
+# mà cả hai lượt cùng xếp vào mức nặng.
+
+def _run_votes(tmp_path, outs, **data):
+    tp = _transcript(tmp_path, _user("hỏi"), _assistant(_text(LONG)))
+    it = iter(outs)
+    lock_free = []
+
+    def fake(prompt):
+        lock_free.append(prompt)
+        return next(it)
+
+    code, msg = R.run({"transcript_path": str(tp), "session_id": "s1", **data},
+                      call_llm=fake, log_path=tmp_path / "log.jsonl", parallel=False)
+    row = json.loads((tmp_path / "log.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    return code, msg, row
+
+
+def test_hai_luot_cung_neu_nang_mot_doan_thi_chan(tmp_path):
+    a = _flags(("NANG", "node khối lượng thuê ngoài giữ cả hai thuộc tính"))
+    b = _flags(("NANG", "khối lượng thuê ngoài giữ cả hai thuộc tính, công việc và hệ"))
+    code, msg, row = _run_votes(tmp_path, [a, b])
+    assert code == 2 and "giữ cả hai thuộc tính" in msg
+    assert row["n_heavy"] == 1 and row["n_heavy_one_vote"] == 0 and row["blocked"] is True
+
+
+def test_chi_mot_luot_neu_nang_thi_khong_chan(tmp_path):
+    a = _flags(("NANG", "vòng đọc lạnh đầu tìm ra sáu lỗi nặng"))
+    b = _flags(("NHE", "vòng đọc lạnh đầu tìm ra sáu lỗi nặng"))
+    code, _, row = _run_votes(tmp_path, [a, b])
+    assert code == 0
+    assert row["n_heavy"] == 0 and row["n_heavy_one_vote"] == 1 and row["blocked"] is False
+
+
+def test_hai_luot_neu_nang_hai_doan_khac_nhau_thi_khong_chan(tmp_path):
+    a = _flags(("NANG", "sổ nỗ lực ở sheet năm chưa có cột mã việc"))
+    b = _flags(("NANG", "bốn điểm chờ Giám đốc quyết là sáu, mười một"))
+    code, _, row = _run_votes(tmp_path, [a, b])
+    assert code == 0 and row["n_heavy"] == 0 and row["n_heavy_one_vote"] == 2
+
+
+def test_mot_luot_khong_tra_loi_thi_khong_chan(tmp_path):
+    code, _, row = _run_votes(tmp_path, [_flags(("NANG", "đoạn khó hiểu thứ nhất của bài")), None])
+    assert code == 0 and row["answered"] == 1 and row["blocked"] is False
+
+
+def test_dat_mot_luot_thi_ve_cach_cu(tmp_path, monkeypatch):
+    monkeypatch.setenv("QNOS_CHECK_REPLY_VOTES", "1")
+    code, _, row = _run_votes(tmp_path, [_flags(("NANG", "đoạn khó hiểu thứ nhất của bài"))])
+    assert code == 2 and row["n_heavy"] == 1
+
+
+def test_gop_hai_luot_la_ham_thuan():
+    a = [{"severity": "NANG", "quote": "token một run", "kind": "a", "reason": "x"}]
+    b = [{"severity": "NANG", "quote": "runtime tách rời, token một run", "kind": "c", "reason": "y"}]
+    assert [f["quote"] for f in R.confirmed_heavy([a, b])] == ["token một run"]
+    assert R.confirmed_heavy([a, []]) == []
+    assert R.confirmed_heavy([a]) == a

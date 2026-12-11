@@ -374,6 +374,7 @@ def test_co_do_ca_dem_cho_bai_bi_loai_va_do_phu():
     assert any("gây làm sai" in f and " c " in f for f in flags)
     c = learning_loop.coverage(store)
     assert c == {"alive": 4, "with_cue": 1, "session_start_pool": 1, "session_start": 1,
+                 "with_fix_target": 0,
                  "verdicts": {"helped": 0, "hurt": 1, "no_effect": 1, "confounded": 2}}
     assert any("no_effect 1" in line for line in learning_loop.coverage_lines(store))
 
@@ -475,3 +476,48 @@ def test_khong_co_ma_phien_thi_khong_ghi_so(tmp_path):
     picked = learning_loop.pick_for_session([_bai("a")], "", "startup", ledger,
                                             now="2026-11-13T01:00:00+00:00")
     assert [i["id"] for i in picked] == ["a"] and not ledger.exists()
+
+
+# ------------------- nhóm công việc và cấu phần phải sửa (thêm ngày 10/12/2026)
+# Vòng học dựng lại theo sáu bước: mỗi bài học phải chỉ ra nó thuộc nhóm công việc
+# nào và phải sửa vào cấu phần nào của harness.
+
+_MUC_CO_NOI_SUA = """# Sổ
+
+## 2026-12-09 — Dùng cụm nén làm tên cột
+- **Chuyện xảy ra:** tôi dùng cụm "số thay đổi nghiệm thu" làm tên cột.
+- **Suy ra:** trước khi gửi bảng số, viết lại mọi tên cột thành lời đời thường.
+- **Nhóm công việc:** trả lời và giải thích trong chat
+- **Cấu phần phải sửa:** Quan sát — hook `check_reply.py`
+"""
+
+
+def test_chung_boc_nhom_cong_viec_va_cau_phan_phai_sua():
+    (bai,) = learning_loop.distill_from_lessons(_MUC_CO_NOI_SUA)
+    assert bai["work_group"] == "trả lời và giải thích trong chat"
+    assert bai["fix_target"] == "Quan sát — hook `check_reply.py`"
+
+
+def test_muc_cu_khong_co_hai_dong_thi_de_rong():
+    (bai,) = learning_loop.distill_from_lessons(
+        "## 2026-08-01 — x\n- **Lỗi:** a\n- **Suy ra:** làm b trước khi gửi bảng.\n")
+    assert bai["work_group"] == "" and bai["fix_target"] == ""
+    cu = {"id": "a", "content": "x", "source": "manual", "confidence": 0.9, "status": "alive", "trace": "t"}
+    moi = learning_loop.normalize_instinct(cu)
+    assert moi["work_group"] == "" and moi["fix_target"] == ""
+
+
+def test_so_ghi_noi_sua_thi_kho_cap_nhat_theo():
+    (uv,) = learning_loop.distill_from_lessons(_MUC_CO_NOI_SUA)
+    cu = {**uv, "work_group": "", "fix_target": ""}
+    kho, _, _ = learning_loop.add_to_store([cu], [uv])
+    assert kho[0]["work_group"] == "trả lời và giải thích trong chat"
+    assert kho[0]["fix_target"].startswith("Quan sát")
+
+
+def test_do_phu_dem_bai_da_ghi_cau_phan_phai_sua():
+    (co,) = learning_loop.distill_from_lessons(_MUC_CO_NOI_SUA)
+    chua = {**co, "id": "khac", "work_group": "", "fix_target": ""}
+    c = learning_loop.coverage([co, chua])
+    assert c["with_fix_target"] == 1
+    assert any("cấu phần phải sửa" in line for line in learning_loop.coverage_lines([co, chua]))
