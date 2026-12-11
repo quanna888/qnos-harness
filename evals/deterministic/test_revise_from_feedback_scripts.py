@@ -130,6 +130,35 @@ def test_cli_file_khong_ton_tai_exit_2(tmp_path):
 # ------------------------------------------------------------- lessons_ledger
 
 
+DO_THI_MAU = """---
+name: do-thi-mau
+---
+
+```yaml
+purpose: >
+  Mẫu.
+steps:
+  - name: restate-feedback
+    description: x
+    outputs:
+      - name: feedback_items
+        type: string
+  - name: apply-fix
+    description: y
+modes:
+  - name: fix
+    body: z
+```
+"""
+
+
+def _skills(tmp_path):
+    d = tmp_path / "skills" / "do-thi-mau"
+    d.mkdir(parents=True)
+    (d / "SKILL.md").write_text(DO_THI_MAU, encoding="utf-8")
+    return tmp_path / "skills"
+
+
 SO = """# Sổ bài học
 
 Phần mở đầu không phải mục.
@@ -141,12 +170,18 @@ Phần mở đầu không phải mục.
 - **Từ khóa kích hoạt:** bảng · khối mã
 - **Nhóm công việc:** trả lời và giải thích trong chat
 - **Cấu phần phải sửa:** Hành động — thêm phép kiểm độ rộng vào `lint_prose.py`
+- **Hoạt động:** chung
+- **Sản phẩm:** Tin tóm tắt và câu trả lời
+- **Lĩnh vực:** điều hành chung
 
 ## 2026-12-05 — Đổi giọng câu mà giữ nguyên nội dung bị chê
 - **Lỗi:** bốn ô mục tiêu quý đổi động từ đầu câu nhưng vẫn là danh sách tên năng lực.
 - **Root cause:** sửa câu chữ thay vì sửa nội dung.
 - **Luật rút ra:** vừa sửa theo góp ý thì DỪNG, hỏi nội dung bị chê đã đổi chưa.
 - **Từ khóa kích hoạt:** góp ý · mục tiêu quý
+- **Hoạt động:** Sửa theo góp ý — do-thi-mau/apply-fix · Tạo mới
+- **Sản phẩm:** Văn bản gửi người đọc — chương trình hành động
+- **Lĩnh vực:** kế hoạch năm
 - **TÁI PHẠM 2026-12-08:** lặp lại ở ô thứ năm.
 
 ## 2026-12-09 — Mục thiếu nhãn
@@ -180,21 +215,86 @@ def test_tra_khong_trung_tra_rong():
     assert ll.find(ll.parse(SO), ["tuyển dụng"]) == []
 
 
-def test_soat_muc_du_nhan_thi_khong_loi():
-    assert ll.check(ll.parse(SO)[0]) == []
+def test_soat_muc_du_nhan_thi_khong_loi(tmp_path):
+    assert ll.check(ll.parse(SO)[0], _skills(tmp_path)) == []
 
 
-def test_soat_muc_thieu_nhan_liet_ke_tung_nhan():
-    loi = ll.check(ll.parse(SO)[2])
+def test_doc_ba_dong_dia_chi():
+    m = ll.parse(SO)[1]
+    assert m["activity"] == [
+        {"activity": "Sửa theo góp ý", "graph": "do-thi-mau", "node": "apply-fix"},
+        {"activity": "Tạo mới", "graph": "", "node": ""},
+    ]
+    assert m["product"].startswith("Văn bản gửi người đọc")
+    assert m["domain"] == "kế hoạch năm"
+
+
+def test_dia_chi_tro_toi_do_thi_va_nut_dang_ton_tai(tmp_path):
+    skills = _skills(tmp_path)
+    assert ll.check_address(ll.parse(SO)[1], skills) == []
+    sai_nut = ll.parse(SO.replace("do-thi-mau/apply-fix", "do-thi-mau/khong-co-nut"))[1]
+    assert any("khong-co-nut" in x for x in ll.check_address(sai_nut, skills))
+    sai_do_thi = ll.parse(SO.replace("do-thi-mau/apply-fix", "khong-co-do-thi/apply-fix"))[1]
+    assert any("khong-co-do-thi" in x for x in ll.check_address(sai_do_thi, skills))
+
+
+def test_ten_nut_cua_dau_ra_khong_tinh_la_nut(tmp_path):
+    sai = ll.parse(SO.replace("do-thi-mau/apply-fix", "do-thi-mau/feedback_items"))[1]
+    assert ll.check_address(sai, _skills(tmp_path)) != []
+
+
+def test_hoat_dong_va_san_pham_phai_thuoc_danh_sach(tmp_path):
+    so = SO.replace("Sửa theo góp ý — do-thi-mau", "Sửa chữa — do-thi-mau").replace(
+        "Sản phẩm:** Văn bản gửi người đọc", "Sản phẩm:** Tài liệu")
+    loi = ll.check_address(ll.parse(so)[1], _skills(tmp_path))
+    assert any("Sửa chữa" in x for x in loi)
+    assert any("Sản phẩm" in x for x in loi)
+
+
+def test_muc_moi_thieu_dia_chi_bi_bat(tmp_path):
+    loi = ll.check(ll.parse(SO)[2], _skills(tmp_path))
+    assert any("Hoạt động" in x for x in loi)
+    assert any("Lĩnh vực" in x for x in loi)
+
+
+def test_tra_theo_dia_chi_do_thi_tra_moi_nut_va_xep_truoc_tu_khoa():
+    muc = ll.parse(SO)
+    kq = ll.find(muc, ["bảng"], addresses=["do-thi-mau"])
+    assert [k["title"] for k in kq] == [
+        "Đổi giọng câu mà giữ nguyên nội dung bị chê",
+        "Bảng khối mã quá rộng bị gãy dòng",
+    ]
+    assert kq[0]["address_hits"] == ["do-thi-mau/apply-fix"]
+
+
+def test_tra_theo_dia_chi_nut_khac_khong_trung():
+    assert ll.find(ll.parse(SO), [], addresses=["do-thi-mau/restate-feedback"]) == []
+    assert len(ll.find(ll.parse(SO), [], addresses=["do-thi-mau/apply-fix"])) == 1
+
+
+def test_cli_audit_bao_dia_chi_sai(tmp_path, capsys):
+    skills = _skills(tmp_path)
+    f = _ghi(tmp_path, "lessons.md", SO)
+    assert ll.main(["audit", "--ledger", str(f), "--skills-dir", str(skills)]) == 0
+    f.write_text(SO.replace("do-thi-mau/apply-fix", "do-thi-mau/nut-ma"), encoding="utf-8")
+    capsys.readouterr()
+    assert ll.main(["audit", "--ledger", str(f), "--skills-dir", str(skills)]) == 1
+    out = json.loads(capsys.readouterr().out)
+    assert out["invalid"][0]["title"] == "Đổi giọng câu mà giữ nguyên nội dung bị chê"
+    assert out["addressed"] == 2
+
+
+def test_soat_muc_thieu_nhan_liet_ke_tung_nhan(tmp_path):
+    loi = ll.check(ll.parse(SO)[2], _skills(tmp_path))
     assert any("Root cause" in x for x in loi)
     assert any("Suy ra" in x for x in loi)
     assert any("Nhóm công việc" in x for x in loi)
     assert any("Cấu phần phải sửa" in x for x in loi)
 
 
-def test_soat_cau_phan_phai_mo_bang_mot_trong_bon_chieu():
+def test_soat_cau_phan_phai_mo_bang_mot_trong_bon_chieu(tmp_path):
     so = SO.replace("Hành động — thêm", "Sửa skill — thêm")
-    loi = ll.check(ll.parse(so)[0])
+    loi = ll.check(ll.parse(so)[0], _skills(tmp_path))
     assert any("bốn chiều" in x for x in loi)
 
 
@@ -223,10 +323,11 @@ def test_cli_check_repeat_khong_doi_nhan_cu(tmp_path):
 
 def test_cli_check_muc_cuoi_exit_1_khi_thieu(tmp_path, capsys):
     f = _ghi(tmp_path, "lessons.md", SO)
-    assert ll.main(["check", "--ledger", str(f)]) == 1
+    skills = _skills(tmp_path)
+    assert ll.main(["check", "--ledger", str(f), "--skills-dir", str(skills)]) == 1
     out = json.loads(capsys.readouterr().out)
     assert out["title"] == "Mục thiếu nhãn"
-    assert ll.main(["check", "--ledger", str(f), "--title", "Bảng khối mã"]) == 0
+    assert ll.main(["check", "--ledger", str(f), "--skills-dir", str(skills), "--title", "Bảng khối mã"]) == 0
 
 
 def test_cli_find_in_json(tmp_path, capsys):

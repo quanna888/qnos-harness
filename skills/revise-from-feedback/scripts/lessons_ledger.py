@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
-"""Tra sổ bài học theo từ khóa, và soát một mục sổ có đủ nhãn bắt buộc.
+"""Tra sổ bài học theo địa chỉ và từ khóa, soát một mục sổ có đủ nhãn, kiểm địa chỉ.
 
 Dùng ở nút find-past-lessons và check-lesson-entry của skill revise-from-feedback.
 Sổ là `QN OS/tasks/lessons.md`; mỗi mục mở bằng `## YYYY-MM-DD — Tên bài` và mang các
 nhãn in đậm. Cách bóc nhãn khớp máy chưng `llmops/learning_loop.py` của harness; bản
 này tự chứa vì nó còn chạy từ bản vật hóa trong vault, nơi không import được llmops.
 
-Hai lệnh, Python thuần, in JSON ra stdout:
-  find  [--ledger <sổ>] --keywords <từ> [<từ> ...] [--limit N]
-  check [--ledger <sổ>] [--title <một phần tên bài>] [--repeat]
-        mặc định soát đủ nhãn của mục cuối sổ; --repeat chỉ soát dòng TÁI PHẠM
-`check` exit 1 khi mục thiếu nhãn; exit 2 khi không đọc được sổ.
+Địa chỉ của một bài học là ba nhãn theo ba mặt tổ chức mọi việc của harness:
+  **Hoạt động:** chung | <hoạt động> | <hoạt động> — <đồ thị>/<nút>   (nhiều giá trị nối bằng " · ")
+  **Sản phẩm:**  <một trong năm sản phẩm> [— <loại>]
+  **Lĩnh vực:**  <dự án hoặc mảng nghiệp vụ>
+"chung" là bài về cách viết hay cách trả lời, không gắn với việc nào; bài đó vẫn sống ở
+luật viết chung. Hoạt động chưa có đồ thị thì ghi tên hoạt động trơn; có đồ thị thì ghi
+thêm đồ thị và nút, và địa chỉ đó phải trỏ tới đồ thị và nút đang tồn tại.
+
+Bốn lệnh, Python thuần, in JSON ra stdout:
+  find  [--ledger <sổ>] [--address <đồ thị>[/<nút>] ...] [--keywords <từ> ...] [--limit N]
+        mục trúng địa chỉ xếp trước, mục chỉ trúng từ khóa sau
+  check [--ledger <sổ>] [--skills-dir <thư mục>] [--title <một phần tên bài>] [--repeat]
+        mặc định soát đủ nhãn và địa chỉ của mục cuối sổ; --repeat chỉ soát dòng TÁI PHẠM
+  audit [--ledger <sổ>] [--skills-dir <thư mục>]
+        kiểm địa chỉ của mọi mục đã có địa chỉ
+`check` và `audit` exit 1 khi có lỗi; exit 2 khi không đọc được sổ.
 """
 from __future__ import annotations
 
@@ -31,6 +42,19 @@ WORK_GROUP_LABEL = "Nhóm công việc"
 FIX_TARGET_LABEL = "Cấu phần phải sửa"
 # Bốn chiều harness, bản đồ ở `QN OS/tasks/vong-hoc-sau-buoc/assets/nhom-cong-viec.md`.
 DIMENSIONS = ("Ngữ cảnh", "Điều khiển", "Hành động", "Quan sát")
+ACTIVITY_LABEL = "Hoạt động"
+PRODUCT_LABEL = "Sản phẩm"
+DOMAIN_LABEL = "Lĩnh vực"
+# Ba mặt tổ chức mọi việc: QN OS/tasks/to-chuc-harness-sau-tang/assets/thiet-ke-sau-tang.md,
+# mục "Ba mặt tổ chức mọi việc". Đổi danh sách ở đó thì sửa hai bộ dưới đây.
+ACTIVITIES = ("Tạo mới", "Sửa theo góp ý", "Soát và kiểm", "Nghiên cứu", "Theo dõi định kỳ",
+              "Hỗ trợ quyết định", "Đồng bộ dữ liệu", "Cải tiến bộ công cụ")
+PRODUCTS = ("Văn bản gửi người đọc", "Mô hình kiến trúc và ontology", "Dữ liệu vận hành",
+            "Tin tóm tắt và câu trả lời", "Công cụ cho Claude")
+GENERAL = "chung"
+# Thư mục skill: cha của thư mục skill này, ở harness là skills/, ở vault là .claude/skills/.
+DEFAULT_SKILLS_DIR = Path(__file__).resolve().parents[2]
+_STEP_NAME = re.compile(r"^  - name:\s*(\S+)\s*$", re.MULTILINE)
 _HEAD = re.compile(r"^(\d{4}-\d{2}-\d{2})\s+—\s+(.+)$")
 _REPEAT = re.compile(r"\*\*TÁI PHẠM", re.IGNORECASE)
 # Khuôn dòng tái phạm theo phần mở đầu sổ: in đậm, có ngày; dấu hai chấm trong hay
@@ -62,6 +86,20 @@ def _cue(raw: str) -> list[str]:
     return seen
 
 
+def _activity(raw: str) -> list[dict]:
+    """«Sửa theo góp ý — đồ-thị/nút · chung» → danh sách {activity, graph, node}."""
+    out = []
+    for tok in (raw or "").split("·"):
+        tok = tok.strip().strip("`")
+        if not tok:
+            continue
+        name, _, where = tok.partition("—")
+        where = where.strip().strip("`")
+        graph, _, node = where.partition("/")
+        out.append({"activity": name.strip(), "graph": graph.strip(), "node": node.strip()})
+    return out
+
+
 def parse(text: str) -> list[dict]:
     """Hàm thuần: mỗi mục `## ` của sổ thành một bản ghi."""
     entries = []
@@ -79,6 +117,9 @@ def parse(text: str) -> list[dict]:
             "fix_target": _field(part, (FIX_TARGET_LABEL,)),
             "has_repeat_marker": bool(_REPEAT.search(part)),
             "repeat_lines": [ln for ln in part.splitlines() if "TÁI PHẠM" in ln.upper()],
+            "activity": _activity(_field(part, (ACTIVITY_LABEL,))),
+            "product": _field(part, (PRODUCT_LABEL,)),
+            "domain": _field(part, (DOMAIN_LABEL,)),
         })
     return entries
 
@@ -94,15 +135,78 @@ def _hits(entry: dict, keywords: list[str]) -> list[str]:
     return found
 
 
-def find(entries: list[dict], keywords: list[str], limit: int = DEFAULT_LIMIT) -> list[dict]:
-    """Mục có ít nhất một từ trúng, xếp theo số từ trúng rồi mục mới trước."""
-    scored = [dict(e, hits=_hits(e, keywords)) for e in entries]
-    scored = [e for e in scored if e["hits"]]
-    scored.sort(key=lambda e: (len(e["hits"]), e["date"]), reverse=True)
-    return scored[:limit]
+def _address_hits(entry: dict, addresses: list[str]) -> list[str]:
+    """Địa chỉ nào của mục khớp địa chỉ tra; tra theo đồ thị thì khớp mọi nút của nó."""
+    found = []
+    for a in entry["activity"]:
+        if not a["graph"]:
+            continue
+        for q in addresses:
+            graph, _, node = q.partition("/")
+            if a["graph"] == graph and (not node or a["node"] == node):
+                found.append(f"{a['graph']}/{a['node']}" if a["node"] else a["graph"])
+                break
+    return found
 
 
-def check(entry: dict) -> list[str]:
+def find(entries: list[dict], keywords: list[str], limit: int = DEFAULT_LIMIT,
+         addresses: list[str] | None = None) -> list[dict]:
+    """Mục trúng địa chỉ trước (mới trước, không cắt), rồi mục chỉ trúng từ khóa
+    (xếp theo số từ trúng, cắt ở limit)."""
+    addresses = addresses or []
+    by_address, by_keyword = [], []
+    for e in entries:
+        rec = dict(e, address_hits=_address_hits(e, addresses), hits=_hits(e, keywords))
+        if rec["address_hits"]:
+            by_address.append(rec)
+        elif rec["hits"]:
+            by_keyword.append(rec)
+    by_address.sort(key=lambda e: e["date"], reverse=True)
+    by_keyword.sort(key=lambda e: (len(e["hits"]), e["date"]), reverse=True)
+    return by_address + by_keyword[:limit]
+
+
+def graph_nodes(skills_dir: Path, graph: str) -> list[str] | None:
+    """Tên các bước của một đồ thị AIP; None khi không có đồ thị đó."""
+    f = Path(skills_dir) / graph / "SKILL.md"
+    if not f.is_file():
+        return None
+    text = f.read_text(encoding="utf-8")
+    body = text.split("```yaml", 1)[1] if "```yaml" in text else ""
+    steps = body.split("\nsteps:", 1)[1] if "\nsteps:" in body else ""
+    steps = re.split(r"\n(?:modes|integrations|scenarios|anti_patterns):", steps)[0]
+    return _STEP_NAME.findall(steps)
+
+
+def check_address(entry: dict, skills_dir: Path = DEFAULT_SKILLS_DIR) -> list[str]:
+    """Lỗi của ba nhãn địa chỉ; rỗng là đạt."""
+    problems = []
+    if not entry["activity"]:
+        problems.append("thiếu nhãn Hoạt động")
+    for a in entry["activity"]:
+        if a["activity"] == GENERAL and not a["graph"]:
+            continue
+        if a["activity"] not in ACTIVITIES:
+            problems.append(f"Hoạt động `{a['activity']}` không thuộc danh sách: " + ", ".join(ACTIVITIES))
+        if not a["graph"]:
+            continue
+        nodes = graph_nodes(skills_dir, a["graph"])
+        if nodes is None:
+            problems.append(f"đồ thị `{a['graph']}` không tồn tại")
+        elif not a["node"]:
+            problems.append(f"địa chỉ `{a['graph']}` thiếu tên nút")
+        elif a["node"] not in nodes:
+            problems.append(f"nút `{a['node']}` không có trong đồ thị `{a['graph']}`")
+    if not entry["product"]:
+        problems.append("thiếu nhãn Sản phẩm")
+    elif not entry["product"].startswith(PRODUCTS):
+        problems.append("Sản phẩm phải mở bằng một trong: " + ", ".join(PRODUCTS))
+    if not entry["domain"]:
+        problems.append("thiếu nhãn Lĩnh vực")
+    return problems
+
+
+def check(entry: dict, skills_dir: Path = DEFAULT_SKILLS_DIR) -> list[str]:
     """Danh sách nhãn thiếu hoặc sai khuôn; rỗng là đạt."""
     problems = []
     if not entry["date"]:
@@ -119,7 +223,7 @@ def check(entry: dict) -> list[str]:
         problems.append("thiếu nhãn Cấu phần phải sửa")
     elif not entry["fix_target"].startswith(DIMENSIONS):
         problems.append("Cấu phần phải sửa phải mở bằng một trong bốn chiều: " + ", ".join(DIMENSIONS))
-    return problems
+    return problems + check_address(entry, skills_dir)
 
 
 def check_repeat(entry: dict) -> list[str]:
@@ -136,8 +240,18 @@ def _read(path: str | None) -> list[dict]:
 
 
 def _cmd_find(args: argparse.Namespace) -> int:
-    print(json.dumps(find(_read(args.ledger), args.keywords, args.limit), ensure_ascii=False, indent=1))
+    print(json.dumps(find(_read(args.ledger), args.keywords or [], args.limit, args.address or []),
+                     ensure_ascii=False, indent=1))
     return 0
+
+
+def _cmd_audit(args: argparse.Namespace) -> int:
+    skills = Path(args.skills_dir) if args.skills_dir else DEFAULT_SKILLS_DIR
+    addressed = [e for e in _read(args.ledger) if e["activity"] or e["product"] or e["domain"]]
+    invalid = [{"title": e["title"], "problems": p} for e in addressed
+               if (p := check_address(e, skills))]
+    print(json.dumps({"addressed": len(addressed), "invalid": invalid}, ensure_ascii=False, indent=1))
+    return 1 if invalid else 0
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
@@ -153,7 +267,8 @@ def _cmd_check(args: argparse.Namespace) -> int:
     else:
         print(json.dumps({"title": "", "problems": ["sổ chưa có mục nào"]}, ensure_ascii=False))
         return 1
-    problems = check_repeat(entry) if args.repeat else check(entry)
+    skills = Path(args.skills_dir) if args.skills_dir else DEFAULT_SKILLS_DIR
+    problems = check_repeat(entry) if args.repeat else check(entry, skills)
     print(json.dumps({"title": entry["title"], "problems": problems}, ensure_ascii=False, indent=1))
     return 1 if problems else 0
 
@@ -163,15 +278,21 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("find")
     f.add_argument("--ledger")
-    f.add_argument("--keywords", nargs="+", required=True)
+    f.add_argument("--keywords", nargs="*")
+    f.add_argument("--address", action="append", help="đồ thị hoặc đồ thị/nút; lặp được")
     f.add_argument("--limit", type=int, default=DEFAULT_LIMIT)
     f.set_defaults(fn=_cmd_find)
     c = sub.add_parser("check")
     c.add_argument("--ledger")
     c.add_argument("--title")
+    c.add_argument("--skills-dir")
     c.add_argument("--repeat", action="store_true",
                    help="chỉ soát dòng TÁI PHẠM của mục cũ, không đòi các nhãn khác")
     c.set_defaults(fn=_cmd_check)
+    a = sub.add_parser("audit")
+    a.add_argument("--ledger")
+    a.add_argument("--skills-dir")
+    a.set_defaults(fn=_cmd_audit)
     return p
 
 

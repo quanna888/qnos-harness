@@ -1,6 +1,6 @@
 ---
 name: revise-from-feedback
-description: Sửa một sản phẩm đã ghi thành file theo góp ý của Giám đốc, biên dịch theo AIP thành đồ thị mười ba nút. Nhắc lại góp ý bằng đoạn trích và vị trí, xếp loại góp ý để chọn mức chạy, chụp số và đề mục trước khi sửa, tìm nguyên nhân gốc, tìm chỗ cùng lỗi trong file, tra sổ bài học xem lỗi đã từng gặp chưa, sửa đúng phạm vi, so số trước và sau bằng script, kiểm lại đúng chỗ đã lỗi, soát bằng máy, ghi bài học và soát mục sổ bằng script, rồi báo theo khuôn sáu phần. Dùng cho mọi loại sản phẩm (văn bản (C), artifact EA, ontology, nguồn slide, skill) khi user nói "sửa theo góp ý", "chỗ này sai", "viết lại cho dễ hiểu", "chưa đúng ý", "sửa lại đoạn này", "Giám đốc góp ý", hoặc trả lại một file kèm nhận xét.
+description: Sửa một sản phẩm đã ghi thành file theo góp ý của Giám đốc, biên dịch theo AIP thành đồ thị mười ba nút. Nhắc lại góp ý bằng đoạn trích và vị trí, xếp loại góp ý để chọn mức chạy, chụp số và đề mục trước khi sửa, tìm nguyên nhân gốc, tìm chỗ cùng lỗi trong file, tra sổ bài học theo địa chỉ và từ khóa, sửa đúng phạm vi, so số trước và sau bằng script, kiểm lại đúng chỗ đã lỗi, soát bằng máy, ghi bài học và soát mục sổ bằng script, rồi báo theo khuôn sáu phần. Dùng cho mọi loại sản phẩm (văn bản (C), artifact EA, ontology, nguồn slide, skill) khi user nói "sửa theo góp ý", "chỗ này sai", "viết lại cho dễ hiểu", "chưa đúng ý", "sửa lại đoạn này", "Giám đốc góp ý", hoặc trả lại một file kèm nhận xét.
 vong_nghien_cuu: khong
 nap_bat_buoc:
   - "QN OS/tasks/lessons.md, phần mở đầu giải nghĩa các nhãn, trước nút record-lesson"
@@ -63,7 +63,11 @@ steps:
       generated_by hoặc nhắc tên skill trong file; rồi theo nơi đặt file (tờ trình thì
       write-approval-memo, "07 EA Artifacts/" thì edit-ea-artifact, báo cáo số liệu thì
       write-ops-report, bài nghiên cứu thì write-tech-research); không xác định được thì ghi
-      "không có skill tạo" và chỉ dùng lint_document. Điểm dừng có điều kiện: CHỈ khi một ý góp
+      "không có skill tạo" và chỉ dùng lint_document. Tra bài học theo địa chỉ ngay khi biết
+      nguồn gốc: "python3 scripts/lessons_ledger.py find --address revise-from-feedback
+      --address <skill tạo sản phẩm>" (bỏ địa chỉ thứ hai khi không có skill tạo). Mỗi bài trả
+      về mang address_hits dạng <đồ thị>/<nút>; áp bài đó đúng ở nút ấy khi tới, kể cả nút của
+      skill tạo sản phẩm được nạp ở apply-fix. Điểm dừng có điều kiện: CHỈ khi một ý góp
       ý có hai cách hiểu dẫn tới hai bản sửa khác nhau thì hỏi Giám đốc muốn cách hiểu nào; còn
       lại làm tiếp, không xin xác nhận.
       Căn cứ áp ở nút này: khóa `pstack-bug-fix-playbook`.
@@ -77,6 +81,9 @@ steps:
       - name: origin
         type: object
         description: Skill đã tạo sản phẩm, khuôn của nó, máy kiểm riêng của nó; hoặc "không có skill tạo".
+      - name: addressed_lessons
+        type: list[object]
+        description: Bài học có địa chỉ trỏ vào đồ thị này hoặc đồ thị tạo sản phẩm, kèm nút áp.
 
   - name: classify-feedback
     description: >
@@ -152,9 +159,10 @@ steps:
 
   - name: find-past-lessons
     description: >
-      Chạy "python3 scripts/lessons_ledger.py find --keywords <ba đến năm từ khóa của nguyên
-      nhân>". Từ khóa lấy theo chữ Giám đốc dùng và tên loại lỗi, không lấy tên file. Mục trúng
-      chỉ là ứng viên. Một mục là CÙNG LỖI khi đủ hai điều: cùng loại nguyên nhân với root_causes,
+      Chạy "python3 scripts/lessons_ledger.py find --address revise-from-feedback --address
+      <skill tạo sản phẩm> --keywords <ba đến năm từ khóa của nguyên nhân>". Mục trúng địa chỉ
+      xếp trước; mục chỉ trúng từ khóa là các bài cũ chưa có địa chỉ. Từ khóa lấy theo chữ
+      Giám đốc dùng và tên loại lỗi, không lấy tên file. Mục trúng chỉ là ứng viên. Một mục là CÙNG LỖI khi đủ hai điều: cùng loại nguyên nhân với root_causes,
       và lời dặn ở nhãn Suy ra (hoặc Luật rút ra) của mục đó, nếu đã được làm theo, sẽ chặn được
       lỗi lần này. Trường has_repeat_marker chỉ cho biết mục cũ đã từng bị ghi tái phạm, không
       phải lỗi lần này có lặp. Có mục cùng lỗi thì bản chữa lâu dài phải lên bậc cao hơn lời dặn:
@@ -260,7 +268,11 @@ steps:
       "## YYYY-MM-DD — Tên bài" và các nhãn Chuyện xảy ra, Root cause, Suy ra (mở bằng mốc
       kích hoạt "vừa X thì DỪNG"), Từ khóa kích hoạt khi bài thuộc một loại việc, Nhóm công
       việc, Cấu phần phải sửa (mở bằng một trong bốn chiều Ngữ cảnh, Điều khiển, Hành động,
-      Quan sát, kèm file phải sửa).
+      Quan sát, kèm file phải sửa), và ba nhãn địa chỉ: Hoạt động (một trong tám hoạt động,
+      thêm "— <đồ thị>/<nút>" khi lỗi thuộc một nút của đồ thị đang có, hoặc "chung" khi bài
+      chỉ về cách viết), Sản phẩm (một trong năm sản phẩm, có thể kèm loại), Lĩnh vực (dự
+      án hoặc mảng nghiệp vụ). Địa chỉ ghi nút mà, nếu bài được áp ở đó, lỗi đã không xảy ra;
+      thường là nút của skill tạo sản phẩm, không phải nút của đồ thị này.
       Căn cứ áp ở nút này: khóa `harness2-lesson-protocol`.
     depends_on: [lint-product]
     inputs:
@@ -275,7 +287,8 @@ steps:
 
   - name: check-lesson-entry
     description: >
-      Mục mới: chạy "python3 scripts/lessons_ledger.py check" (soát mục cuối sổ đủ nhãn). Dòng
+      Mục mới: chạy "python3 scripts/lessons_ledger.py check" (soát mục cuối sổ đủ nhãn và địa
+      chỉ trỏ tới đồ thị và nút đang tồn tại). Dòng
       tái phạm nối vào mục cũ: chạy "python3 scripts/lessons_ledger.py check --title <một phần
       tên bài> --repeat", chỉ soát dòng tái phạm; không bổ sung nhãn còn thiếu của mục cũ, vì
       mục cũ viết trước khi sổ có đủ nhãn. Exit 1 thì sửa đúng dòng vừa ghi rồi chạy lại. Nút
@@ -364,6 +377,7 @@ anti_patterns:
   - Sửa số từ trí nhớ thay vì kéo lại từ nguồn.
   - Ghi dòng tái phạm chỉ vì trúng từ khóa, khi lời dặn của mục cũ không chặn được lỗi lần này.
   - Tự viết thêm nhãn còn thiếu cho mục sổ cũ.
+  - Ghi địa chỉ là nút của đồ thị này chỉ vì lỗi được phát hiện lúc sửa, trong khi lỗi sinh ra ở nút của skill tạo sản phẩm.
   - Sửa bài kiểm tra hoặc nới tiêu chí để bản sửa được tính là đạt.
   - Hỏi Giám đốc xác nhận lại góp ý khi góp ý chỉ có một cách hiểu.
   - Hai lần sửa cùng một chỗ đều bị trả lại mà vẫn sửa lần ba theo cùng cách hiểu; phải quay lại restate-feedback.
