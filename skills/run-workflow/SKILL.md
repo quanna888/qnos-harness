@@ -32,7 +32,7 @@ steps:
 
 1. Xác định workflow: user gọi tên trực tiếp, hoặc lời nói khớp `triggers` của một workflow
    (trigger workflow THẮNG trigger skill lẻ — vd "signal brief" chạy `signal-daily`,
-   không chạy mình skill signal-brief).
+   không chạy mình skill track-signals).
 2. Chạy `steps` **tuần tự**. Mỗi step: đọc SKILL.md của skill đó và thực thi trọn vẹn —
    engine không rút gọn, không gộp bước của các skill vào nhau.
 3. Step lỗi → theo `on_error`. Dù dừng hay tiếp: lỗi phải xuất hiện trong tổng kết,
@@ -49,4 +49,4 @@ steps:
 
 | Workflow | Trigger | Chuỗi |
 |---|---|---|
-| `signal-daily` | "signal brief" · "quét signal" · "brief hôm nay" | signal-brief → sync-action-items |
+| `signal-daily` | "signal brief" · "quét signal" · "brief hôm nay" | track-signals → sync-action-items |

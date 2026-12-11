@@ -33,7 +33,7 @@ Nạp `GOALS.md` + Chess Moves Index để neo thông điệp vào chiến lư�
 Giao agent `strategy-talk-writer` (mang hợp đồng 7 mục) digest + khung đã chốt. Luận điểm nào không có nguồn trong digest → bỏ hoặc đánh dấu "cần kiểm nguồn". File để `status: nháp`.
 
 ## Bước 3 — SOÁT
-Hàng rào lint tự chạy sau mỗi lần ghi. Văn cho người phải qua skill humanizer trước khi trình Giám đốc chốt; cần đọc lạnh sâu → skill `review-document`. Giám khảo đọc lạnh chấm ba mục (vai trò · xử lý thiếu dữ liệu · căn cứ có phép thử) trên dashboard LLMops sau lượt.
+Hàng rào lint tự chạy sau mỗi lần ghi. Văn cho người phải qua skill humanizer trước khi trình Giám đốc chốt; cần đọc lạnh sâu → skill `review-c-file`. Giám khảo đọc lạnh chấm ba mục (vai trò · xử lý thiếu dữ liệu · căn cứ có phép thử) trên dashboard LLMops sau lượt.
 
 ## Xong khi
 Digest có nguồn tồn tại · khung đã được Giám đốc chốt · mọi luận điểm truy được nguồn · lint máy sạch · bản humanize xong ở trạng thái nháp chờ Giám đốc.

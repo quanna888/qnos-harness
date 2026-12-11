@@ -21,7 +21,7 @@ Hồ sơ sống ở `QN OS/tasks/review-state.json` (trong vault, không trong r
 khoá của nó là mã commit của chính vault, và đoạn trích nó lưu là nguyên văn nội
 dung nội bộ — repo harness có remote công khai nên không được giữ.
 
-Hàm thuần cho bộ đề kiểm; phần CLI mỏng cho skill review-document gọi.
+Hàm thuần cho bộ đề kiểm; phần CLI mỏng cho skill review-c-file gọi.
 
 Chạy: python3 -m llmops.review_scope "<file.md>" --scope
       python3 -m llmops.review_scope "<file.md>" --split < findings.txt
@@ -140,7 +140,7 @@ def _rule_key(s: str) -> str:
 def finding_key(line: str) -> dict | None:
     """Tách một dòng finding thành khoá đối chiếu; None nếu không theo khuôn.
 
-    Khuôn (khai trong skill review-document):
+    Khuôn (khai trong skill review-c-file):
     `[luật N / trục M] | file | vị trí + trích ngắn | vì sao | đề xuất sửa`
 
     Nhận cả dạng agent thật sự viết: trục gọi bằng tên thay vì số, nhiều luật

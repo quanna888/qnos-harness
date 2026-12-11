@@ -34,12 +34,41 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 
 | Tầng | Vai | Dạng tên | Ví dụ trong repo |
 |---|---|---|---|
-| `skills/` | Giám đốc gõ `/…`, tức đang ra lệnh | động từ + đối tượng; cho phép dạng `<nguồn>-to-<đích>` khi việc là phép chuyển đổi, và dạng cụm danh từ khi tên đã thành nếp gọi (`signal-brief`) | `review-document` · `write-ops-report` · `image-to-slides` |
+| `skills/` | Giám đốc gõ `/…`, tức đang ra lệnh | động từ + đối tượng, thêm `from-<nguồn>` khi cần nói đầu vào; động từ và đối tượng theo mục "Chọn động từ và đối tượng cho tên skill" ngay dưới bảng | `review-c-file` · `write-ops-report` · `build-deck-from-images` |
 | `agents/` | Một người thợ được giao việc, đứng làm chủ ngữ | đối tượng + đuôi chỉ người làm (`-er`) | `report-writer` · `researcher` |
 | `hooks/` (có trong `manifests/hooks.json`) | Máy tự thi hành khi có sự kiện, để chặn · nhắc · nạp · chấm | **động từ trước, bắt buộc** | `block_generated_file_edit` · `guard_agent_write_zone` · `warn_no_read_zone` · `check_session_end` · `catch_up_night_shift` · `load_instincts` |
 | `gates/` | Chạy một phát để chấm một file | **động từ trước, bắt buộc** | `lint_document` · `lint_ea_artifact` |
 | `llmops/` | Nơi chứa một khái niệm hoặc sinh ra một sổ; được truy cập chứ không được ra lệnh | danh từ khái niệm | `contract` · `standard_ledger` · `blind_spots` · `wikilink_adjacency` · `rule_matcher` |
 | `rules/` | Được nạp theo phạm vi; người đọc cần biết nó nói về cái gì | tiền tố phạm vi + chủ đề dạng danh từ | `vault-c-file-standard` · `area-07-ea-artifacts` |
+
+**Chọn động từ và đối tượng cho tên skill.** Căn cứ: phân loại theo mặt (khóa `faceted-classification` trong `06 Ontology/foundations.md` của vault) áp lên ba mặt tổ chức mọi việc của harness (Hoạt động chọn đồ thị, Sản phẩm chọn khuôn, Lĩnh vực chọn ngữ cảnh; định nghĩa ở `QN OS/tasks/to-chuc-harness-sau-tang/assets/thiet-ke-sau-tang.md`, mục "Ba mặt tổ chức mọi việc"). Tên skill tự viết không có ngoại lệ; skill nhập từ ngoài giữ tên gốc theo điều 6 và máy nhận ra chúng qua trường `source:` hoặc `upstream:`.
+
+1. Động từ nói hoạt động. Mỗi hoạt động có một bộ động từ đóng, một động từ chỉ thuộc một hoạt động. Thêm động từ thì thêm vào bảng dưới và vào `DONG_TU_SKILL` của phép kiểm, không đặt tên ngoài bảng.
+2. Đối tượng đặt đúng tầng mà đồ thị phục vụ. Đồ thị chạy mọi loại của một sản phẩm thì đối tượng gọi theo sản phẩm; đồ thị chỉ chạy một loại thì gọi theo loại. Khi một loại được nhập vào đồ thị chung thành khuôn, skill riêng của loại đó bị bỏ, không giữ song song.
+3. Mỗi chữ đối tượng chỉ đúng một thứ. Nghĩa của từng chữ ghi ở bảng đối tượng dưới đây; dùng chữ mới thì thêm dòng trước.
+
+| Hoạt động | Động từ | Skill đang dùng |
+|---|---|---|
+| Tạo mới | `write` (văn bản), `build` (slide và bộ slide) | `write-document` · `write-ea-artifact` · `write-approval-memo` · `build-deck-from-images` |
+| Sửa theo góp ý | `revise` | `revise-from-feedback` |
+| Soát và kiểm | `review` | `review-c-file` |
+| Nghiên cứu | `research` | `research-technology` |
+| Theo dõi định kỳ | `track` | `track-work-progress` · `track-signals` |
+| Hỗ trợ quyết định | `grill`, `explain` | chưa có skill tự viết |
+| Đồng bộ dữ liệu | `sync` | `sync-action-items` · `sync-meeting-notes` |
+| Cải tiến bộ công cụ | `improve` | chưa có |
+| Điều phối (hạ tầng nối các đồ thị, không phải một hoạt động) | `run`, `route` | `run-workflow` |
+
+| Chữ đối tượng | Chỉ thứ gì |
+|---|---|
+| `document` | Văn bản gửi người đọc, một sản phẩm gồm nhiều loại (tờ trình, báo cáo…) |
+| `c-file` | File mang tiền tố `(C)` của vault, chịu chuẩn ở `vault-c-file-standard` |
+| `ea-artifact` | Một artifact kiến trúc doanh nghiệp trong `07 EA Artifacts/` |
+| `deck`, `slide` | Bộ slide nhiều trang; một trang slide |
+| `work-progress` | Tiến độ nhiệm vụ và công việc của Trung tâm |
+| `signals` | Tín hiệu từ email, chat, meeting note cần Giám đốc biết |
+| `technology` | Một sản phẩm hoặc một công nghệ được nghiên cứu |
+| Tên một loại văn bản (`approval-memo`, `ops-report`, `sales-deck`, `strategy-talk`, `talk-script`, `job-post`, `repo-docs`, `agent-rules`) | Đúng loại đó, khi skill chỉ chạy một loại |
 
 Luật này áp cả **bên trong mã**: tên hàm, biến, hằng số, cờ dòng lệnh, khóa dữ liệu trong vết và trong sổ, và giá trị enum mà máy đọc (`pass` · `violations` · `not_applicable` · `pending_judge` · `alive` · `off` · `manual` · `trace` · `transcript`) đều bằng tiếng Anh. Bốn thứ CỐ Ý giữ tiếng Việt: **nhãn hiển thị cho người** trong báo cáo và dashboard (`'ĐẠT'`, `'VI PHẠM'`) · **văn xuôi** trong docstring, ghi chú, tài liệu · **field frontmatter của vault** (`loai:`, `objective:`) vì chuẩn văn bản định nghĩa và hàng trăm file `(C)` đang mang · **tên hàm test** (`test_nhap_kho_boi_tin_cay…`) vì tên đó chính là câu mô tả ca kiểm, và các ca hồi quy trong `evals/dataset/` trỏ tới đúng tên đó qua field `checks:`. Một ngoại lệ về dạng: **đích Makefile** theo quy ước GNU (`all` · `install` · `clean` · `check` trộn danh từ với động từ) nên `make night`, `make adjacency`, `make standard` là hợp lệ.
 

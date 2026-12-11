@@ -4,7 +4,7 @@ description: Sửa một sản phẩm đã ghi thành file theo góp ý của Gi
 vong_nghien_cuu: khong
 nap_bat_buoc:
   - "QN OS/tasks/lessons.md, phần mở đầu giải nghĩa các nhãn, trước nút record-lesson"
-  - "SKILL.md của skill đã tạo ra sản phẩm (ví dụ write-approval-memo, edit-ea-artifact) khi sản phẩm có khuôn hoặc máy kiểm riêng"
+  - "SKILL.md của skill đã tạo ra sản phẩm (ví dụ write-approval-memo, write-ea-artifact) khi sản phẩm có khuôn hoặc máy kiểm riêng"
 gates: [lint_document]
 techniques: [pstack-bug-fix-playbook, five-whys, poka-yoke, harness2-lesson-protocol, take-vs-fact, plain-language, aip-skill-graph]
 inputs:
@@ -61,8 +61,8 @@ steps:
       dòng hoặc ô bảng), nói lại bằng một câu vì sao người đọc vướng ở đó, và khoanh vùng được
       góp ý (mục hoặc đoạn Giám đốc chỉ ra). Xác định nguồn gốc sản phẩm theo thứ tự: trường
       generated_by hoặc nhắc tên skill trong file; rồi theo nơi đặt file (tờ trình thì
-      write-approval-memo, "07 EA Artifacts/" thì edit-ea-artifact, báo cáo số liệu thì
-      write-ops-report, bài nghiên cứu thì write-tech-research); không xác định được thì ghi
+      write-approval-memo, "07 EA Artifacts/" thì write-ea-artifact, báo cáo số liệu thì
+      write-ops-report, bài nghiên cứu thì research-technology); không xác định được thì ghi
       "không có skill tạo" và chỉ dùng lint_document. Tra bài học theo địa chỉ ngay khi biết
       nguồn gốc: "python3 scripts/lessons_ledger.py find --address revise-from-feedback
       --address <skill tạo sản phẩm>" (bỏ địa chỉ thứ hai khi không có skill tạo). Mỗi bài trả
@@ -346,7 +346,7 @@ modes:
 integrations:
   - partner: write-approval-memo
     body: Tờ trình bị góp ý thì nạp khuôn của skill này ở apply-fix và chạy check_memo.py ở lint-product; số tiền sửa trong budget.json rồi tính lại, không sửa tay.
-  - partner: edit-ea-artifact
+  - partner: write-ea-artifact
     body: Artifact EA bị góp ý thì nạp nguồn bắt buộc của skill này trước apply-fix và chạy lint_ea_artifact ở lint-product.
   - partner: write-ops-report
     body: Báo cáo số liệu bị góp ý thì số mới kéo bằng script của skill này, giữ dòng nguồn của bảng.

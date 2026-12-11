@@ -4,7 +4,7 @@
 
 ## Skill nhà (hợp đồng trong frontmatter)
 
-### edit-ea-artifact
+### write-ea-artifact
 
 | Ô | Nội dung |
 |---|---|
@@ -14,7 +14,7 @@
 | Kỹ thuật (khóa kho căn cứ) | `togaf` Khung kiến trúc TOGAF (The Open Group Architecture Framework) |
 | Tiêu chuẩn xong | Lint máy sạch · khung đã được Giám đốc chốt (nếu đổi cấu trúc) · không còn tên/mã viết từ trí nhớ. |
 
-### image-to-slides
+### build-deck-from-images
 
 | Ô | Nội dung |
 |---|---|
@@ -24,7 +24,7 @@
 | Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
 | Tiêu chuẩn xong | — |
 
-### review-document
+### review-c-file
 
 | Ô | Nội dung |
 |---|---|
@@ -34,7 +34,7 @@
 | Kỹ thuật (khóa kho căn cứ) | `cold-read-review` Soát bằng phiên đọc lạnh tách ngữ cảnh (cold read review) |
 | Tiêu chuẩn xong | — |
 
-### review-work-progress
+### track-work-progress
 
 | Ô | Nội dung |
 |---|---|
@@ -50,7 +50,7 @@
 |---|---|
 | Việc | Sửa một sản phẩm đã ghi thành file theo góp ý của Giám đốc, biên dịch theo AIP thành đồ thị mười ba nút. Nhắc lại góp ý bằng đoạn trích và vị trí, xếp loại góp ý để chọn mức chạy, chụp số và đề mục trước khi sửa, tìm nguyên nhân gốc, tìm chỗ cùng lỗi trong file, tra sổ bài học xem lỗi đã từng gặp chưa, sửa đúng phạm vi, so số trước và sau bằng script, kiểm lại đúng chỗ đã lỗi, soát bằng máy, ghi bài học và soát mục sổ bằng script, rồi báo theo khuôn sáu phần. Dùng cho mọi loại sản phẩm (văn bản (C), artifact EA, ontology, nguồn slide, skill) khi user nói "sửa theo góp ý", "chỗ này sai", "viết lại cho dễ hiểu", "chưa đúng ý", "sửa lại đoạn này", "Giám đốc góp ý", hoặc trả lại một file kèm nhận xét. |
 | Đầu vào (sản phẩm tiêu thụ) | góp ý của Giám đốc, nguyên văn · đường dẫn file sản phẩm bị góp ý · nguồn gốc của sản phẩm: dòng nguồn của bảng số, skill đã tạo ra nó, khuôn đã dùng |
-| Nguồn tra cứu & công cụ | tra cứu: QN OS/tasks/lessons.md, phần mở đầu giải nghĩa các nhãn, trước nút record-lesson · tra cứu: SKILL.md của skill đã tạo ra sản phẩm (ví dụ write-approval-memo, edit-ea-artifact) khi sản phẩm có khuôn hoặc máy kiểm riêng · gate `lint_document` |
+| Nguồn tra cứu & công cụ | tra cứu: QN OS/tasks/lessons.md, phần mở đầu giải nghĩa các nhãn, trước nút record-lesson · tra cứu: SKILL.md của skill đã tạo ra sản phẩm (ví dụ write-approval-memo, write-ea-artifact) khi sản phẩm có khuôn hoặc máy kiểm riêng · gate `lint_document` |
 | Kỹ thuật (khóa kho căn cứ) | `pstack-bug-fix-playbook` Quy trình sửa lỗi theo bằng chứng của pstack: tái hiện lỗi trên đúng bề mặt, khoanh nguyên nhân bằng loại trừ giả thuyết, sửa nhỏ nhất mà bằng chứng biện minh, kiểm lại trên đúng chỗ đã lỗi, báo kết quả theo khuôn · `five-whys` Truy nguyên nhân gốc bằng chuỗi hỏi tại sao (5 Whys) · `poka-yoke` Chống sai tại nguồn (poka-yoke, mistake-proofing) · `harness2-lesson-protocol` Giao thức ghi bài học có tình huống kích hoạt, nhãn hiệu quả và bằng chứng (Harness² experience record) · `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `plain-language` Ngôn ngữ dễ hiểu (Plain Language) · `aip-skill-graph` Skill của agent biểu diễn thành đồ thị thực thi có kiểm lược đồ: nút là bước chạy script hoặc bước phán đoán, cạnh là đầu vào đầu ra có kiểu (Agent Instruction Protocol, AIP) |
 | Tiêu chuẩn xong | — |
 
@@ -64,7 +64,7 @@
 | Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
 | Tiêu chuẩn xong | — |
 
-### signal-brief
+### track-signals
 
 | Ô | Nội dung |
 |---|---|
@@ -78,8 +78,8 @@
 
 | Ô | Nội dung |
 |---|---|
-| Việc | Sync 2 chiều giữa state của signal-brief (.state.json open_items) và block ⚡ trong "03 Projects/Quản lý TTCN/Action Items — All.md". Chiều xuống - render open_items thành checkbox Tasks; chiều lên - user tick ✅ thì đánh resolved trong state |
-| Đầu vào (sản phẩm tiêu thụ) | open_items trong .state.json của signal-brief — đầu ra step 1 workflow signal-daily · 03 Projects/Quản lý TTCN/Action Items — All.md (block đích hai chiều) |
+| Việc | Sync 2 chiều giữa state của track-signals (.state.json open_items) và block ⚡ trong "03 Projects/Quản lý TTCN/Action Items — All.md". Chiều xuống - render open_items thành checkbox Tasks; chiều lên - user tick ✅ thì đánh resolved trong state |
+| Đầu vào (sản phẩm tiêu thụ) | open_items trong .state.json của track-signals — đầu ra step 1 workflow signal-daily · 03 Projects/Quản lý TTCN/Action Items — All.md (block đích hai chiều) |
 | Nguồn tra cứu & công cụ | — |
 | Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
 | Tiêu chuẩn xong | — |
@@ -174,13 +174,13 @@
 | Kỹ thuật (khóa kho căn cứ) | `conclusion-first` Kết luận trước (Minto Pyramid; BLUF) · `plain-language` Ngôn ngữ dễ hiểu (Plain Language) · `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `humanizer-signs-of-ai` Soát dấu hiệu văn máy (Signs of AI writing) · `vds-slide-blueprint` Khuôn báo cáo chiến lược VDS: mục lục N cột lặp làm trang ngăn phần, tiêu đề là câu kết luận, mỗi cột có câu chốt, tổng kết ba nhịp cơ hội, rủi ro, khuyến nghị, đề xuất đánh số (VDS report blueprint) |
 | Tiêu chuẩn xong | Danh sách slide trong script khớp một-một với deck · bảng câu chốt đã được Giám đốc duyệt · mọi con số truy được về slide hoặc nguồn chữ và số · thời lượng ước tính nằm trong mức Giám đốc chốt · lint máy sạch · lời nói đã qua humanizer · bản DOCX sinh từ file `(C)` ở trạng thái nháp chờ Giám đốc. |
 
-### write-tech-research
+### research-technology
 
 | Ô | Nội dung |
 |---|---|
 | Việc | Quy trình viết bài nghiên cứu về một sản phẩm hoặc một công nghệ — nghiên cứu hỗn hợp nguồn (tài liệu user đưa + máy tự tìm), dàn ý chốt với Giám đốc, bài văn xuôi tiếng Việt chuẩn (C) kèm hình vector vẽ bằng skill diagram-design, sinh kèm bản HTML tự chứa để gửi đi |
 | Đầu vào (sản phẩm tiêu thụ) | chủ đề nghiên cứu (một sản phẩm hoặc một công nghệ) · tài liệu user đưa sẵn nếu có (PDF, link, ghi chú) — thiếu thì máy tự tìm toàn bộ · digest có nguồn của agent researcher — đầu ra vòng nghiên cứu · dàn ý Giám đốc chốt (mục + hình dự kiến + độ dài) |
-| Nguồn tra cứu & công cụ | tra cứu: skills/write-tech-research/references/visual-language.md · tra cứu: skills/write-tech-research/templates/research-article/article.md · agent nghiên cứu `researcher` · agent thi công `research-article-writer` · gate `lint_document` · vòng nghiên cứu: có |
+| Nguồn tra cứu & công cụ | tra cứu: skills/research-technology/references/visual-language.md · tra cứu: skills/research-technology/templates/research-article/article.md · agent nghiên cứu `researcher` · agent thi công `research-article-writer` · gate `lint_document` · vòng nghiên cứu: có |
 | Kỹ thuật (khóa kho căn cứ) | `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `humanizer-signs-of-ai` Soát dấu hiệu văn máy (Signs of AI writing) |
 | Tiêu chuẩn xong | Dàn ý và bản nháp đã qua duyệt (hoặc chế độ chạy thẳng) · lint máy sạch · bài markdown `status: nháp` nằm ở `00 Notes/01 Working/` · file HTML tự chứa mở được khi không có mạng, hình hiển thị đủ (chỉ kiểu chữ được phép đổi) · mọi số liệu truy được về digest. |
 

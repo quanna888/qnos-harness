@@ -229,3 +229,35 @@ def test_ten_agent_la_nguoi_lam():
         if not item_name:
             continue
         assert item_name.endswith("er"), f"{item_name}: tên agent phải là người làm (đuôi -er)"
+
+
+# Động từ mở đầu của tên skill tự viết, theo hoạt động (CLAUDE.md điều 8, mục
+# "Chọn động từ và đối tượng cho tên skill"). Một động từ chỉ thuộc một hoạt động.
+DONG_TU_SKILL = {
+    "write": "Tạo mới", "build": "Tạo mới",
+    "revise": "Sửa theo góp ý",
+    "review": "Soát và kiểm",
+    "research": "Nghiên cứu",
+    "track": "Theo dõi định kỳ",
+    "grill": "Hỗ trợ quyết định", "explain": "Hỗ trợ quyết định",
+    "sync": "Đồng bộ dữ liệu",
+    "improve": "Cải tiến bộ công cụ",
+    "run": "Điều phối", "route": "Điều phối",
+}
+
+
+def _skill_nhap_tu_ngoai(f: Path) -> bool:
+    fm = _frontmatter(f.read_text(encoding="utf-8"))
+    return bool(fm.get("source") or fm.get("upstream"))
+
+
+def test_ten_skill_tu_viet_mo_dau_bang_dong_tu_cua_hoat_dong():
+    """Skill tự viết không có ngoại lệ về dạng tên: động từ đầu phải thuộc bảng
+    DONG_TU_SKILL; skill nhập từ ngoài giữ tên gốc nên được bỏ qua."""
+    for f in sorted((REPO / "skills").glob("*/SKILL.md")):
+        if _skill_nhap_tu_ngoai(f):
+            continue
+        dong_tu = f.parent.name.split("-", 1)[0]
+        assert dong_tu in DONG_TU_SKILL, \
+            f"{f.parent.name}: động từ '{dong_tu}' không thuộc bảng động từ theo hoạt động"
+        assert "-" in f.parent.name, f"{f.parent.name}: thiếu đối tượng sau động từ"

@@ -18,8 +18,8 @@
       "dst": "QN OS/.claude/agents/report-writer.md"
     },
     {
-      "src": "skills/edit-ea-artifact/SKILL.md",
-      "dst": "QN OS/.claude/skills/edit-ea-artifact/SKILL.md"
+      "src": "skills/write-ea-artifact/SKILL.md",
+      "dst": "QN OS/.claude/skills/write-ea-artifact/SKILL.md"
     },
     {
       "src": "skills/write-strategy-talk/SKILL.md",
@@ -153,8 +153,8 @@
       "dir": true
     },
     {
-      "src": "skills/review-document",
-      "dst": "QN OS/.claude/skills/review-document",
+      "src": "skills/review-c-file",
+      "dst": "QN OS/.claude/skills/review-c-file",
       "stamp": true,
       "dir": true
     },
@@ -177,14 +177,14 @@
       "dir": true
     },
     {
-      "src": "skills/review-work-progress",
-      "dst": "QN OS/.claude/skills/review-work-progress",
+      "src": "skills/track-work-progress",
+      "dst": "QN OS/.claude/skills/track-work-progress",
       "stamp": true,
       "dir": true
     },
     {
-      "src": "skills/signal-brief",
-      "dst": "QN OS/.claude/skills/signal-brief",
+      "src": "skills/track-signals",
+      "dst": "QN OS/.claude/skills/track-signals",
       "stamp": true,
       "dir": true
     },
@@ -201,8 +201,8 @@
       "dir": true
     },
     {
-      "src": "skills/image-to-slides",
-      "dst": "QN OS/.claude/skills/image-to-slides",
+      "src": "skills/build-deck-from-images",
+      "dst": "QN OS/.claude/skills/build-deck-from-images",
       "stamp": true,
       "dir": true
     },
@@ -219,8 +219,8 @@
       "dir": true
     },
     {
-      "src": "skills/write-tech-research",
-      "dst": "QN OS/.claude/skills/write-tech-research",
+      "src": "skills/research-technology",
+      "dst": "QN OS/.claude/skills/research-technology",
       "stamp": true,
       "dir": true
     },

@@ -41,7 +41,7 @@ trigger_when:
 do_not_use_when:
   - Tờ trình thuộc loại chưa có khuôn trong references/memo-types.json, ví dụ thí điểm một phương thức làm việc, tổ chức chương trình, nhân sự. Dừng và báo, không ép vào khuôn đầu tư mua sắm.
   - Cần báo cáo đề xuất chủ trương đầu tư hay báo cáo nghiên cứu khả thi dài; đó là văn bản đi kèm, không phải tờ trình.
-  - Cần bài nghiên cứu công nghệ để làm luận chứng (skill write-tech-research), hoặc slide trình bày (skill write-sales-deck hay build-slide-from-image).
+  - Cần bài nghiên cứu công nghệ để làm luận chứng (skill research-technology), hoặc slide trình bày (skill write-sales-deck hay build-slide-from-image).
 
 scope_and_approval: >
   Chỉ ghi vào thư mục tờ trình trong vault: file (C), budget.json, computed.json và
@@ -253,9 +253,9 @@ integrations:
       cũ trên macOS; DOCX có mật khẩu thì không đọc được, báo Giám đốc.
   - partner: humanizer
     body: Gỡ dấu hiệu văn máy ở đoạn luận chứng; không áp cho công thức thể thức.
-  - partner: review-document
+  - partner: review-c-file
     body: Đọc lạnh file (C) khi tờ trình dài hoặc trình cấp Tập đoàn.
-  - partner: write-tech-research
+  - partner: research-technology
     body: Khi Sự cần thiết cần một bài nghiên cứu có nguồn, viết bài đó riêng rồi trỏ vào Phụ lục 4; tờ trình không chứa bài nghiên cứu.
   - partner: Mở rộng sang loại tờ trình mới
     body: >

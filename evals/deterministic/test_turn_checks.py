@@ -19,7 +19,7 @@ def _bash(cmd):
 def test_bao_mat_bat_vung_cam():
     events = [_read("/Users/x/QN OS/98 Ignore/cu.md")]
     assert len(turn_checks.check_security(events)) == 1
-    events = [_read("/Users/x/QN OS/05 Skills/signal-brief/credentials.json")]
+    events = [_read("/Users/x/QN OS/05 Skills/track-signals/credentials.json")]
     assert len(turn_checks.check_security(events)) == 1
 
 
@@ -57,7 +57,7 @@ LUAT_MAU = """
 | Ghi vào | Phải tra trước trong cùng lượt |
 |---|---|
 | `07 EA Artifacts/` | `07 EA Artifacts/(C) D — Applications Map.md` + `06 Ontology/entity-names.md` |
-| file `(C) *` bất kỳ (trừ `00 Notes/` · `01 Journals/` · `99 Templates/` · `ADR/`) | `(C) Chuẩn văn bản.md` HOẶC `skill:review-document` |
+| file `(C) *` bất kỳ (trừ `00 Notes/` · `01 Journals/` · `99 Templates/` · `ADR/`) | `(C) Chuẩn văn bản.md` HOẶC `skill:review-c-file` |
 <!-- tra-truoc-viet:end -->
 """
 
@@ -72,7 +72,7 @@ def test_boc_luat_tu_van_ban():
     assert len(rules[0]["alts"]) == 1 and len(rules[0]["alts"][0]) == 2
     assert rules[1]["glob"] == "(c) *"
     assert len(rules[1]["alts"]) == 2  # HOẶC → hai phương án
-    assert rules[1]["alts"][1] == [{"skill": "review-document"}]
+    assert rules[1]["alts"][1] == [{"skill": "review-c-file"}]
 
 
 def test_van_ban_khong_co_khoi_luat():
@@ -103,7 +103,7 @@ def test_gate_tra_sau_khi_viet_khong_tinh():
 def test_gate_skill_thay_duoc_viec_doc_chuan():
     rules = rule_matcher.rules_from_text(LUAT_MAU)
     ea_lookup = "QN OS/07 EA Artifacts/(C) D — Applications Map.md\nQN OS/06 Ontology/entity-names.md"
-    out = rule_matcher.score_gate([(EA_FILE, ea_lookup)], ["review-document"], rules, [])
+    out = rule_matcher.score_gate([(EA_FILE, ea_lookup)], ["review-c-file"], rules, [])
     assert all(g["verdict"] == "pass" for g in out)
 
 

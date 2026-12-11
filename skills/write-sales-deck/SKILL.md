@@ -21,7 +21,7 @@ Bản MÁY-SINH từ qnos-harness (`skills/write-sales-deck/SKILL.md`). Sửa �
 
 ## Khi nào dùng
 
-User cần bộ tài liệu chào hàng cho một khách cụ thể (deck + kịch bản trình bày). Nếu chỉ cần bài trình bày định hướng không gắn khách → skill `write-strategy-talk`. Nếu chỉ cần tái tạo một slide từ ảnh → skill `image-to-slides` trực tiếp.
+User cần bộ tài liệu chào hàng cho một khách cụ thể (deck + kịch bản trình bày). Nếu chỉ cần bài trình bày định hướng không gắn khách → skill `write-strategy-talk`. Nếu chỉ cần tái tạo một slide từ ảnh → skill `build-deck-from-images` trực tiếp.
 
 ## Bước 1 — MỞ EFFORT
 
@@ -41,7 +41,7 @@ Chốt mạch trình bày (các phần lớn) với Giám đốc TRƯỚC, viế
 
 ## Bước 5 — DỰNG DECK EDITABLE
 
-PowerPoint native bằng bộ đồ nghề `pptx_kit.py` (thư mục skill `image-to-slides`): chữ là text box, khung/pill là shape, hình minh họa cắt rời đặt đúng tọa độ. Có ảnh mẫu (từ Canva, từ tham khảo) thì chạy đúng quy trình 6 bước của skill `image-to-slides`. Nghiệm thu bằng máy + mắt: QA chồng chữ (`text_overlaps`) và render QuickLook từ CHÍNH template deck so với bản mẫu. Ghi file đích: kiểm file khóa PowerPoint (`lockfile_of`) trước khi báo xong.
+PowerPoint native bằng bộ đồ nghề `pptx_kit.py` (thư mục skill `build-deck-from-images`): chữ là text box, khung/pill là shape, hình minh họa cắt rời đặt đúng tọa độ. Có ảnh mẫu (từ Canva, từ tham khảo) thì chạy đúng quy trình 6 bước của skill `build-deck-from-images`. Nghiệm thu bằng máy + mắt: QA chồng chữ (`text_overlaps`) và render QuickLook từ CHÍNH template deck so với bản mẫu. Ghi file đích: kiểm file khóa PowerPoint (`lockfile_of`) trước khi báo xong.
 
 ## Bước 6 — KỊCH BẢN NÓI VÀ ĐÓNG EFFORT
 

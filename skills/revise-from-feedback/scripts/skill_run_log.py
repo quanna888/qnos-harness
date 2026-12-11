@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ghi vết một lần chạy skill dạng đồ thị theo từng nút (đợt A của thiết kế ba đồ thị; bản chép từ skill signal-brief).
+"""Ghi vết một lần chạy skill dạng đồ thị theo từng nút (đợt A của thiết kế ba đồ thị; bản chép từ skill track-signals).
 
 Mỗi sự kiện một dòng JSON, gom theo `run_id`; bộ nạp đồ thị ngữ cảnh đọc lại
 và dựng MemoryRun / MemoryStep. File đích: `$QNOS_SKILL_RUNS` nếu đặt, mặc định

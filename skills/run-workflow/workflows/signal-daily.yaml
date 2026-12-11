@@ -3,7 +3,7 @@ name: signal-daily
 description: Quét Email/Telegram/Meeting → sinh Signal Brief → sync open_items vào Action Items — All.md
 triggers: ["signal brief", "quét signal", "brief hôm nay"]
 steps:
-  - skill: signal-brief
+  - skill: track-signals
     on_error: stop        # brief hỏng thì đừng sync — state chưa cập nhật, sync sẽ render dữ liệu cũ
   - skill: sync-action-items
     on_error: continue    # sync lỗi vẫn giữ brief; báo lỗi ở tổng kết để user biết block ⚡ đang cũ
