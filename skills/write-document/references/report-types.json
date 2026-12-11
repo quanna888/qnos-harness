@@ -1,0 +1,63 @@
+{
+  "_doc": "Bảng đăng ký loại văn bản của skill write-document. Mỗi loại là một gói khuôn: năm câu trả lời của khung năm câu hỏi thiết kế workflow, khuôn, khối bắt buộc, script tính và soát, đường xuất. scripts/load_type_package.py đọc file này. Đường dẫn tính từ thư mục skill write-document. Trường status thuộc bộ từ đóng ready | incomplete; loại incomplete phải khai missing_parts. Thêm loại mới: kéo ba bản thật cùng loại, rút khuôn, thêm một khóa dưới types. Hai loại có cùng năm câu trả lời thì dùng chung một gói.",
+  "learned_root": "03 Projects/Harness vận hành vault/write-document",
+  "_learned_root_doc": "Thư mục trong vault QN OS giữ nửa học được của gói khuôn (file mẫu giọng, file bài học của loại, bảng nguồn, kết quả nghiên cứu cách kể). Nửa này chứa câu văn và số liệu thật nên không nằm trong repo công khai. Vị trí là đề xuất, chờ Giám đốc quyết.",
+  "types": {
+    "investment-procurement": {
+      "label": "Tờ trình đầu tư mua sắm",
+      "status": "ready",
+      "five_questions": {
+        "source": "Báo giá và ước lượng nỗ lực của đối tác, ngân sách năm do Phòng Tài chính Kế toán giữ, kế hoạch năm và Chess Move trong vault.",
+        "director_position": "Trong vòng: chọn mạch kể ở chặng 1, xem bảng xếp ý vào khuôn ở chặng 3, duyệt bản nội dung ở chặng 5.",
+        "output_form": "File (C) trong vault kèm bản DOCX trình ký.",
+        "machine_checks": "Số khớp chữ, khối bắt buộc, đánh số mục, ngày, văn bản pháp luật đã bị thay, số có trong bài mà file tính không có.",
+        "cadence": "Một lần cho mỗi khoản chi."
+      },
+      "reference": "../write-approval-memo/references/investment-procurement.md",
+      "template": "../write-approval-memo/templates/investment-procurement/memo.md",
+      "blocks_from": "../write-approval-memo/references/memo-types.json#investment-procurement",
+      "scripts": {
+        "compute": "../write-approval-memo/scripts/compute_budget.py",
+        "check": "../write-approval-memo/scripts/check_memo.py",
+        "export": "../write-approval-memo/scripts/export_docx.py"
+      },
+      "export_format": "docx",
+      "review_mapping_before_draft": true
+    },
+    "ops-report": {
+      "label": "Báo cáo vận hành",
+      "status": "incomplete",
+      "missing_parts": [
+        "Danh sách khối bắt buộc rút từ ba báo cáo thật đã gửi; hiện chỉ soát hai khối của template chung.",
+        "Thể thức và công thức câu của báo cáo gửi cấp trên.",
+        "File bài học của loại: lỗi từng gặp và câu người duyệt từng hỏi lại.",
+        "Định dạng gửi đi: đang tạm khai docx, chờ Giám đốc quyết."
+      ],
+      "five_questions": {
+        "source": "Số đang sống trên GSheet và dashboard của project, kéo bằng script có sẵn của project.",
+        "director_position": "Chọn mạch kể ở kỳ đầu; các kỳ sau dùng lại bảng mục tiêu và chỉ duyệt bản nội dung.",
+        "output_form": "File (C) trong vault kèm bản gửi đi.",
+        "machine_checks": "Số có trong bài mà file dữ liệu không có, khối bắt buộc, chuẩn văn bản của vault.",
+        "cadence": "Định kỳ theo tuần hoặc tháng."
+      },
+      "vault_template": "99 Templates/(C) Template — Báo cáo.md",
+      "blocks": [
+        {
+          "id": "conclusion-first",
+          "label": "Mục Kết luận trước",
+          "pattern": "^#{1,3}\\s*Kết luận trước",
+          "level": "error"
+        },
+        {
+          "id": "glossary",
+          "label": "Bảng thuật ngữ",
+          "pattern": "^#{1,3}\\s*Bảng thuật ngữ",
+          "level": "warning"
+        }
+      ],
+      "scripts": {},
+      "export_format": "docx",
+      "review_mapping_before_draft": false
+    }
+  }
+}
