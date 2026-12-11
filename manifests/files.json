@@ -243,6 +243,12 @@
       "dir": true
     },
     {
+      "src": "skills/write-document",
+      "dst": "QN OS/.claude/skills/write-document",
+      "stamp": true,
+      "dir": true
+    },
+    {
       "src": "agents/research-article-writer.md",
       "dst": "QN OS/.claude/agents/research-article-writer.md",
       "stamp": true
