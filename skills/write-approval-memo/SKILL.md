@@ -31,6 +31,7 @@ purpose: >
   dung bắt buộc theo nhánh nguồn vốn, sáu trục người thẩm định soi, và các bẫy đã làm
   hỏng mẫu thật. Phần số và phần soát là script, chạy ra cùng kết quả mỗi lần; phần
   luận chứng và phân loại là phán đoán của agent.
+  Skill viết theo dạng đồ thị thực thi có kiểm lược đồ (khóa `aip-skill-graph`).
 
 trigger_when:
   - User nói "viết tờ trình", "soạn TTr", "tờ trình xin đầu tư", "tờ trình mua sắm", "xin chủ trương đầu tư", "xin kinh phí", "tờ trình thuê ngoài".
@@ -94,6 +95,7 @@ steps:
       chính Kế toán, Phòng Đầu tư - Hành chính, văn thư, đơn vị chủ nghiệp vụ), để Giám đốc
       xin số một lần cho mỗi phòng. Ô nào Giám đốc trả lời được thì hỏi từng câu; chưa có thì
       ghi ⟨chờ chốt⟩. Chế độ chạy thẳng: bỏ điểm dừng này, ghi bảng thông số vào mục Kết luận trước.
+      Căn cứ áp ở nút này: khóa `build-buy-borrow`.
     depends_on: [load-sources]
     inputs:
       - name: source_list
@@ -129,6 +131,7 @@ steps:
       Chạy "python3 scripts/compute_budget.py <budget.json> -o <thư mục tờ trình>/computed.json".
       Exit 1 thì đọc trường errors, sửa budget.json, chạy lại. Trường markdown là các bảng
       dán thẳng vào tờ trình.
+      Căn cứ áp ở nút này: khóa `discounted-cash-flow`.
     script: scripts/compute_budget.py
     depends_on: [build-budget]
     inputs:
@@ -148,6 +151,7 @@ steps:
       gõ tay số tiền. Mọi số liệu ở Sự cần thiết và Hiệu quả có nguồn ở Phụ lục 4; mệnh đề
       không có nguồn thì bỏ hoặc gắn nhãn take kèm người giữ. Nhánh capital thay mục
       ngân sách năm bằng khối thông tin chung dự án.
+      Căn cứ áp ở nút này: khóa `take-vs-fact`, khóa `decree-30-2020-document-format`.
     depends_on: [compute-budget]
     inputs:
       - name: parameters
@@ -195,6 +199,7 @@ steps:
       Qua skill humanizer cho đoạn luận chứng ở Sự cần thiết và Hiệu quả, giữ nguyên công
       thức thể thức. Chạy "python3 ~/Projects/qnos-harness/gates/lint_document.py <memo_path>"
       cho phần vỏ (C); lỗi máy về 0. Chạy lại check_memo.py sau khi sửa.
+      Căn cứ áp ở nút này: khóa `plain-language`, khóa `humanizer-signs-of-ai`.
     depends_on: [check-memo]
     inputs:
       - name: memo_path

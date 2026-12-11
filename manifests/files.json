@@ -237,6 +237,12 @@
       "dir": true
     },
     {
+      "src": "skills/revise-from-feedback",
+      "dst": "QN OS/.claude/skills/revise-from-feedback",
+      "stamp": true,
+      "dir": true
+    },
+    {
       "src": "agents/research-article-writer.md",
       "dst": "QN OS/.claude/agents/research-article-writer.md",
       "stamp": true

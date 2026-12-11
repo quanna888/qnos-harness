@@ -97,3 +97,59 @@ def test_moi_khoa_khai_deu_ton_tai_trong_kho():
     missing = {s: [k for k in keys if k not in kho] for s, keys in declared.items()}
     missing = {s: ks for s, ks in missing.items() if ks}
     assert not missing, f"khóa chưa đăng ký trong kho căn cứ: {missing}"
+
+
+# Luật gọi tên tại nút (thiết kế tổ chức harness theo pstack): skill dạng đồ thị AIP
+# khai khóa nào ở `techniques:` thì phải gọi tên khóa đó trong `description` của ít
+# nhất một nút áp nó, như playbook của pstack gọi tên nguyên tắc ngay trong bước.
+# Riêng khóa chỉ hình dạng của cả skill được gọi tên ở `purpose`.
+SKILL_LEVEL_KEYS = {"aip-skill-graph"}
+AIP_MARK = re.compile(r"^\s+aip:\s*$", re.MULTILINE)
+
+
+def _aip_sections(text: str) -> tuple[str, str]:
+    """(purpose, steps) của thân YAML; skill không phải AIP thì hai chuỗi rỗng."""
+    body = text.split("```yaml", 1)[1] if "```yaml" in text else ""
+    purpose = body.split("\ntrigger_when:", 1)[0]
+    steps = body.split("\nsteps:", 1)[1] if "\nsteps:" in body else ""
+    steps = re.split(r"\n(?:modes|integrations|scenarios|anti_patterns):", steps)[0]
+    return purpose, steps
+
+
+def _named(key: str, text: str) -> bool:
+    return re.search(rf"(?<![\w-]){re.escape(key)}(?![\w-])", text) is not None
+
+
+def khoa_chua_goi_ten_tai_nut(text: str, keys: list[str]) -> list[str]:
+    purpose, steps = _aip_sections(text)
+    return [k for k in keys
+            if not _named(k, steps) and not (k in SKILL_LEVEL_KEYS and _named(k, purpose))]
+
+
+def test_luat_goi_ten_tai_nut_bat_khoa_chi_khai_o_dau():
+    text = ("---\ntechniques: [five-whys, aip-skill-graph]\n---\n```yaml\npurpose: >\n  Đồ thị.\n"
+            "trigger_when:\n  - x\nsteps:\n  - name: a\n    description: Làm.\nanti_patterns:\n  - five-whys\n```")
+    assert khoa_chua_goi_ten_tai_nut(text, ["five-whys", "aip-skill-graph"]) == ["five-whys", "aip-skill-graph"]
+    sua = text.replace("Làm.", "Làm (khóa `five-whys`).").replace("Đồ thị.", "Đồ thị (khóa `aip-skill-graph`).")
+    assert khoa_chua_goi_ten_tai_nut(sua, ["five-whys", "aip-skill-graph"]) == []
+
+
+def test_khoa_cap_skill_khong_duoc_mien_neu_khong_thuoc_danh_sach():
+    text = ("```yaml\npurpose: >\n  Áp khóa `take-vs-fact`.\ntrigger_when:\n  - x\nsteps:\n"
+            "  - name: a\n    description: Làm.\n```")
+    assert khoa_chua_goi_ten_tai_nut(text, ["take-vs-fact"]) == ["take-vs-fact"]
+
+
+def test_skill_aip_goi_ten_moi_khoa_can_cu_tai_nut():
+    loi = {}
+    for f in sorted((REPO / "skills").glob("*/SKILL.md")):
+        text = f.read_text(encoding="utf-8")
+        fm = _frontmatter(text)
+        m = TECHNIQUES_LINE.search(fm)
+        if not (AIP_MARK.search(fm) and m):
+            continue
+        keys = [k.strip() for k in m.group(1).split(",") if k.strip()]
+        thieu = khoa_chua_goi_ten_tai_nut(text, keys)
+        if thieu:
+            loi[f.parent.name] = thieu
+    assert not loi, f"khóa căn cứ chưa được gọi tên ở nút nào: {loi}"

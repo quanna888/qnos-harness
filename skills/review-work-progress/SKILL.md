@@ -27,6 +27,7 @@ purpose: >
   so với kết quả, đối chiếu Signal Brief, viết bản tổng lược) có đầu ra đúng khuôn JSON hoặc markdown
   để nút script sau kiểm và dừng khi lệch. Chạy lệnh bằng runner trong config.yaml; mọi script nhận
   --period <work_dir>/period.json và --run <run_id>, tự ghi vết nút của mình.
+  Skill viết theo dạng đồ thị thực thi có kiểm lược đồ (khóa `aip-skill-graph`).
 
 trigger_when:
   - Giám đốc nói "rà soát công việc", "rà soát tiến độ tháng", "review tiến độ các phòng".
@@ -84,7 +85,7 @@ steps:
         description: layout.json, gồm pass, blocking, warnings.
 
   - name: check-plan-data
-    description: "Bước 1, dữ liệu kế hoạch đúng và đủ: hợp đồng nội dung, cỡ hạt tên việc, dòng chưa Done biến mất theo phòng; ghi step1.json."
+    description: "Bước 1, dữ liệu kế hoạch đúng và đủ: hợp đồng nội dung, cỡ hạt tên việc, dòng chưa Done biến mất theo phòng; ghi step1.json. Căn cứ áp ở nút này: khóa `iso-25012-data-quality`."
     script: scripts/check_plan_data.py
     depends_on: [check-sheet-layout]
     inputs:

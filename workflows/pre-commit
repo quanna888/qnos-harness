@@ -1,8 +1,9 @@
 #!/bin/sh
 # pre-commit của qnos-harness — commit đỏ bị chặn (workflows/ = automation máy chạy, khuôn ECC)
 cd "$(git rev-parse --show-toplevel)" || exit 1
+# PY chọn interpreter như Makefile (make eval PY=...); mặc định python3.
 echo "[qnos-harness] pre-commit: chạy bộ đề máy…"
-python3 -m pytest evals/deterministic -q || {
+"${PY:-python3}" -m pytest evals/deterministic -q || {
   echo "[qnos-harness] BỘ ĐỀ ĐỎ — commit bị chặn. Sửa xanh rồi commit lại." >&2
   exit 1
 }

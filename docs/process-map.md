@@ -44,6 +44,16 @@
 | Kỹ thuật (khóa kho căn cứ) | `aip-skill-graph` Skill của agent biểu diễn thành đồ thị thực thi có kiểm lược đồ: nút là bước chạy script hoặc bước phán đoán, cạnh là đầu vào đầu ra có kiểu (Agent Instruction Protocol, AIP) · `iso-25012-data-quality` Mô hình chất lượng dữ liệu: dữ liệu tốt khi chính xác, đầy đủ, nhất quán, tin được và kịp thời (ISO/IEC 25012 Data Quality Model) |
 | Tiêu chuẩn xong | — |
 
+### revise-from-feedback
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Sửa một sản phẩm đã ghi thành file theo góp ý của Giám đốc, biên dịch theo AIP thành đồ thị mười ba nút. Nhắc lại góp ý bằng đoạn trích và vị trí, xếp loại góp ý để chọn mức chạy, chụp số và đề mục trước khi sửa, tìm nguyên nhân gốc, tìm chỗ cùng lỗi trong file, tra sổ bài học xem lỗi đã từng gặp chưa, sửa đúng phạm vi, so số trước và sau bằng script, kiểm lại đúng chỗ đã lỗi, soát bằng máy, ghi bài học và soát mục sổ bằng script, rồi báo theo khuôn sáu phần. Dùng cho mọi loại sản phẩm (văn bản (C), artifact EA, ontology, nguồn slide, skill) khi user nói "sửa theo góp ý", "chỗ này sai", "viết lại cho dễ hiểu", "chưa đúng ý", "sửa lại đoạn này", "Giám đốc góp ý", hoặc trả lại một file kèm nhận xét. |
+| Đầu vào (sản phẩm tiêu thụ) | góp ý của Giám đốc, nguyên văn · đường dẫn file sản phẩm bị góp ý · nguồn gốc của sản phẩm: dòng nguồn của bảng số, skill đã tạo ra nó, khuôn đã dùng |
+| Nguồn tra cứu & công cụ | tra cứu: QN OS/tasks/lessons.md, phần mở đầu giải nghĩa các nhãn, trước nút record-lesson · tra cứu: SKILL.md của skill đã tạo ra sản phẩm (ví dụ write-approval-memo, edit-ea-artifact) khi sản phẩm có khuôn hoặc máy kiểm riêng · gate `lint_document` |
+| Kỹ thuật (khóa kho căn cứ) | `pstack-bug-fix-playbook` Quy trình sửa lỗi theo bằng chứng của pstack: tái hiện lỗi trên đúng bề mặt, khoanh nguyên nhân bằng loại trừ giả thuyết, sửa nhỏ nhất mà bằng chứng biện minh, kiểm lại trên đúng chỗ đã lỗi, báo kết quả theo khuôn · `five-whys` Truy nguyên nhân gốc bằng chuỗi hỏi tại sao (5 Whys) · `poka-yoke` Chống sai tại nguồn (poka-yoke, mistake-proofing) · `harness2-lesson-protocol` Giao thức ghi bài học có tình huống kích hoạt, nhãn hiệu quả và bằng chứng (Harness² experience record) · `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `plain-language` Ngôn ngữ dễ hiểu (Plain Language) · `aip-skill-graph` Skill của agent biểu diễn thành đồ thị thực thi có kiểm lược đồ: nút là bước chạy script hoặc bước phán đoán, cạnh là đầu vào đầu ra có kiểu (Agent Instruction Protocol, AIP) |
+| Tiêu chuẩn xong | — |
+
 ### run-workflow
 
 | Ô | Nội dung |
