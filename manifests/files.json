@@ -30,11 +30,6 @@
       "dst": "QN OS/.claude/skills/write-ops-report/SKILL.md"
     },
     {
-      "src": "rules/ai-brain/CLAUDE.md",
-      "dst": "CLAUDE.md",
-      "stamp": true
-    },
-    {
       "src": "rules/vault/c-file-standard.md",
       "dst": "QN OS/.claude/rules/vault-c-file-standard.md",
       "stamp": true
@@ -62,6 +57,16 @@
     {
       "src": "rules/vault/foundations.md",
       "dst": "QN OS/.claude/rules/vault-foundations.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vault/decision-request.md",
+      "dst": "QN OS/.claude/rules/vault-decision-request.md",
+      "stamp": true
+    },
+    {
+      "src": "rules/vault/skill-conventions.md",
+      "dst": "QN OS/.claude/rules/vault-skill-conventions.md",
       "stamp": true
     },
     {

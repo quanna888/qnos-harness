@@ -1,38 +1,24 @@
-# AI Brain — luật cấp project (mọi session)
+---
+paths:
+  - "**/*"
+objective: "Quy ước của vault cho bộ skill plugin mattpocock-skills: nơi để ticket, ngôn ngữ chung, quyết định kiến trúc, cách nói lại cho dễ hiểu và cách chất vấn"
+---
 
-> File này nạp cho MỌI phiên Claude trong repo AI Brain. Luật chung vault + luật vùng: `QN OS/.claude/rules/` (máy-sinh từ qnos-harness, sửa qua make release); bối cảnh vault: `QN OS/CLAUDE.md`; luật riêng từng project: CLAUDE.md của project đó.
+# Quy ước dùng skill của plugin trong vault
 
-## Trình vấn đề cho Giám đốc quyết định (BẮT BUỘC)
+Quy ước của vault cho bộ skill của plugin `mattpocock-skills` (gọi theo dạng `mattpocock-skills:<tên>`).
 
-Khi đưa ra vấn đề cần Giám đốc quyết, message phải trình bày ĐỦ 3 phần — thiếu phần nào là chưa được hỏi:
-
-1. **Vấn đề** — hiện tượng cụ thể, chỉ rõ nằm ở FILE nào + mục nào (tên file đầy đủ kèm đường dẫn — chữ cái artifact như B/C/D/H/I gọi tắt chỉ được dùng SAU khi đã nêu tên file đầy đủ trong cùng message).
-2. **Nguyên nhân gốc** — vì sao vấn đề tồn tại; truy đến gốc (quyết định nào, thiếu cơ chế nào), không dừng ở triệu chứng.
-3. **Các giải pháp đề xuất** — mỗi giải pháp đủ 4 ý:
-   - **Nguyên lý áp dụng** — dựa trên nguyên tắc / chuẩn / khung nào (nêu tên nguồn).
-   - **Vì sao chọn** — lý do nguyên lý đó khớp ca này.
-   - **Hoạt động ra sao** — cơ chế sau khi áp: cái gì đổi, ai/file nào bị ảnh hưởng, vận hành thế nào.
-   - **Trade-off** — được gì, mất gì; không có giải pháp nào miễn phí.
-
-   Giải pháp khuyến nghị đặt ĐẦU, ghi rõ "(khuyến nghị)". Mô tả dài / nhiều tầng quan hệ → **visualize** (diagram/widget) thay vì text dài.
-
-Cách hỏi giữ theo giao thức chung: MỘT vấn đề mỗi lần · option đánh số · luôn kèm dòng mời Giám đốc tự gõ nếu không option nào hợp.
-
-## Agent skills
-
-Quy ước của repo này cho bộ skill của plugin `mattpocock-skills` (gọi theo dạng `mattpocock-skills:<tên>`).
-
-### Issue tracker
+## Issue tracker
 
 Ticket là file markdown trong `QN OS/tasks/<effort-slug>/`, không có GitHub Issues vì repo không có remote. Toàn văn quy ước, gồm mục "Wayfinding operations" mà skill `wayfinder` đi tìm: `QN OS/.claude/rules/agents-issue-tracker.md`. Đường dẫn tính từ gốc repo AI Brain, KHÔNG phải đường tương đối từ thư mục làm việc — phiên thường chạy với thư mục làm việc là `QN OS`.
 
-### Domain docs
+## Domain docs
 
 Ngôn ngữ chung của vault nằm ở `QN OS/06 Ontology/` (`_registry.md` là Index, `entity-names.md` giữ tên chuẩn, `domain-glossary.md` giữ nghĩa term nghiệp vụ). Quyết định kiến trúc nằm ở `QN OS/07 EA Artifacts/ADR/`. CẤM tạo `CONTEXT.md` hay `docs/adr/` ở gốc repo dù skill nào bảo tạo, vì dựng nhà thứ hai cho cùng một loại nội dung là trái luật một sự thật một nơi (`QN OS/.claude/rules/vault-source-of-truth-roles.md`, bảng "Cấp Vault — mỗi loại nội dung một repo chủ").
 
 Ghi khái niệm mới thì vào `06 Ontology/` và đăng ký vào `_registry.md`; ghi quyết định kiến trúc mới thì vào `07 EA Artifacts/ADR/` theo khuôn `ADR-000 — Template & tiêu chí.md`.
 
-### Nói lại cho dễ hiểu (wait-what)
+## Nói lại cho dễ hiểu (wait-what)
 
 Skill `mattpocock-skills:wait-what` chỉ gồm một câu, và câu đó đòi "the ubiquitous language from `CONTEXT.md`" cùng lối văn ASD-STE100 Simplified Technical English (chuẩn Anh ngữ kỹ thuật giản lược). Repo này áp hai điều chỉnh, cả hai chỉ là trỏ về luật đã có:
 
@@ -48,7 +34,7 @@ Term nào rơi vào nhóm "giữ tiếng Anh" mà quay lại nhiều lần thì 
 
 Phần kỷ luật văn của ASD-STE100 mà vault giữ lại: câu ngắn một ý, một khái niệm một tên gọi nhất quán. Hai luật đó đã có ở Tầng 2 của `communication-style.md`. Vault KHÔNG mượn danh sách từ được duyệt của chuẩn gốc, vì danh sách đó chỉ có tiếng Anh.
 
-### Chất vấn (grilling) — bắt buộc đi qua bản của vault
+## Chất vấn (grilling) — bắt buộc đi qua bản của vault
 
 Trong repo AI Brain, mọi phiên chất vấn plan / design / quyết định đi qua skill `grill-with-ontology`. CẤM gọi trực tiếp `mattpocock-skills:grilling`, và cấm để nó tự bật.
 

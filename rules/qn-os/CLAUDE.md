@@ -70,6 +70,8 @@ việc cụ thể, ví dụ:>
 | `vault-special-areas.md` | Mọi phiên có chạm file | Quy ước 98 Ignore (không tự đọc) · 99 Templates (không sửa gốc) |
 | `vault-goals.md` | Mọi phiên có chạm file | Bàn chiến lược / tiến độ → đọc GOALS.md trước |
 | `vault-take-vs-fact.md` | Mọi phiên có chạm file | Hai nhãn fact/take · bậc nguồn fact · nghĩa vụ phản biện · luật attribution |
+| `vault-decision-request.md` | Mọi phiên có chạm file | Khuôn trình vấn đề cho Giám đốc quyết: vấn đề, nguyên nhân gốc, giải pháp đủ bốn ý |
+| `vault-skill-conventions.md` | Mọi phiên có chạm file | Quy ước dùng skill plugin mattpocock-skills: ticket, ngôn ngữ chung, wait-what, chất vấn qua grill-with-ontology |
 | `area-00-notes.md` … `area-99-templates.md` | Khi chạm file trong vùng tương ứng | Luật delta từng repo cấp một (chủ quyền · Index · luật riêng) |
 
 ## My Strengths & Weaknesses

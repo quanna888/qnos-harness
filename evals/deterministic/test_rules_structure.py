@@ -23,7 +23,7 @@ def _frontmatter_block(text: str) -> str:
 def test_moi_file_rules_vault_area_deu_co_paths():
     files = sorted((REPO / "rules" / "vault").glob("*.md")) + \
             sorted((REPO / "rules" / "area").glob("*.md"))
-    assert len(files) == 14, "phải đúng 14 file luật (6 vault + 8 vùng — 05 Skills đã giải thể)"
+    assert len(files) == 16, "phải đúng 16 file luật (8 vault + 8 vùng — 05 Skills đã giải thể, luật cấp repo AI Brain đã vào vault)"
     for f in files:
         fm = _frontmatter_block(f.read_text(encoding="utf-8"))
         assert "paths:" in fm, f"{f.name}: rule cấp project không có paths sẽ KHÔNG nạp"
@@ -56,7 +56,7 @@ def test_manifest_phu_du_rules_va_dong_dau():
             continue
         assert src in by_src, f"manifest thiếu {src}"
         assert by_src[src].get("stamp"), f"{src}: rules vật hóa phải đóng dấu generated_from"
-    assert by_src["rules/ai-brain/CLAUDE.md"]["dst"] == "CLAUDE.md"
+    assert "rules/ai-brain/CLAUDE.md" not in by_src, "AI Brain chỉ chứa QN OS: luật cấp repo nằm trong luật vault"
 
 
 def test_ban_mau_hub_khong_mang_danh_tinh_that():
