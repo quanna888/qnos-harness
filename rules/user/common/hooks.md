@@ -1,30 +1,14 @@
-# Hooks System
+---
+paths:
+  - "**/hooks/**"
+  - "**/settings.json"
+  - "**/.claude/settings*.json"
+---
+# Hooks
 
-## Hook Types
+Loads only when a session touches a hook script or a settings file.
 
-- **PreToolUse**: Before tool execution (validation, parameter modification)
-- **PostToolUse**: After tool execution (auto-format, checks)
-- **Stop**: When session ends (final verification)
-
-## Auto-Accept Permissions
-
-Use with caution:
-- Enable for trusted, well-defined plans
-- Disable for exploratory work
-- Never use dangerously-skip-permissions flag
-- Configure `allowedTools` in `~/.claude.json` instead
-
-## TodoWrite Best Practices
-
-Use TodoWrite tool to:
-- Track progress on multi-step tasks
-- Verify understanding of instructions
-- Enable real-time steering
-- Show granular implementation steps
-
-Todo list reveals:
-- Out of order steps
-- Missing items
-- Extra unnecessary items
-- Wrong granularity
-- Misinterpreted requirements
+- Hook types: PreToolUse (before a tool runs: validate, block), PostToolUse (after: format, check), Stop (end of turn: final check), SessionStart (inject context).
+- In the AI Brain vault, hooks live in the qnos-harness repo (`hooks/`) and reach the vault through `make release`; never edit the released copy in `QN OS/.claude/`.
+- Never edit `settings.local.json`, never use the skip-permissions flag, never disable a hook to get past it.
+- A new hook needs a test in the harness test suite before release, and a switch to turn it off (`QNOS_DISABLED_HOOKS`).

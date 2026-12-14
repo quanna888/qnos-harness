@@ -1,15 +1,14 @@
 # Rules
 
-Cấu trúc hai lớp:
+Hai lớp:
 
-- `common/` — luật chung mọi ngôn ngữ, **luôn nạp** mọi phiên. Gồm cả `communication-style.md` (giao thức trả lời) và `behavior.md` (hành vi coding + workflow + task management).
-- `<ngôn ngữ>/` (typescript, python, golang, rust, java, kotlin, swift, dart, cpp, csharp, php, perl, web) — mở rộng luật common, **chỉ nạp khi phiên đụng file khớp** `paths:` khai trong frontmatter từng file.
+- `common/` — luật chung mọi việc. Năm file nạp mọi phiên: `communication-style.md` (giao thức trả lời), `behavior.md` (cách làm việc, agent, ghi việc, git), `coding-style.md` (viết mã và tự soát), `testing.md`, `security.md`. Riêng `hooks.md` chỉ nạp khi đụng file hook hoặc settings.
+- `<ngôn ngữ>/` (typescript, python, java, web) — mở rộng luật common, chỉ nạp khi phiên đụng file khớp `paths:` trong frontmatter.
 
 Quy ước:
 
 - File ngôn ngữ mở đầu bằng dòng `> This file extends [common/xxx.md](../common/xxx.md) ...` và PHẢI có frontmatter `paths:`.
-- Khi luật ngôn ngữ lệch luật common: luật ngôn ngữ thắng (specific overrides general).
-- Rules = chuẩn/checklist áp rộng; Skills (`~/.claude/skills/`) = hướng dẫn sâu theo việc. Rules nói *what*, skills nói *how*.
-- Thêm ngôn ngữ mới: tạo thư mục, mỗi file đủ 2 quy ước trên.
+- Luật ngôn ngữ lệch luật common thì luật ngôn ngữ thắng.
+- Rules nói *what*, skills (`~/.claude/skills/`) nói *how*.
 
-Nguồn gốc bộ rules: everything-claude-code (github.com/affaan-m/ECC), đã tinh chỉnh cá nhân. Bản đồ tổng: `~/.claude/CLAUDE.md`.
+Nhà gốc: `qnos-harness/rules/user/`, phát hành ra `~/.claude/rules` bằng `make release`. Sửa ở nhà gốc, không sửa bản phát hành. Bảng điểm từng file luật chạy mỗi đêm trong báo cáo sáng của ca đêm.

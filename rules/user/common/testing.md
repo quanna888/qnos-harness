@@ -1,29 +1,15 @@
-# Testing Requirements
+# Testing
 
-## Minimum Test Coverage: 80%
+## What must have tests
 
-Test Types (ALL required):
-1. **Unit Tests** - Individual functions, utilities, components
-2. **Integration Tests** - API endpoints, database operations
-3. **E2E Tests** - Critical user flows (framework chosen per language)
+- **Logic:** code that computes numbers, parses or maps data, decides a verdict, or rewrites files. Write the test first (RED), run it and see it fail, write the minimum code (GREEN), then clean up.
+- **Bug fixes:** first a test that reproduces the bug, then the fix.
+- **Code that reads or writes a real source** (Google Sheets, Grist, Neo4j, the vault): run it once on a copy or a sample before running it on the real source, and report what changed.
 
-## Test-Driven Development
+No fixed coverage percentage and no end-to-end suite are required: most scripts here are one-person tools without a user interface. Add an end-to-end check only for a flow a person clicks through.
 
-MANDATORY workflow:
-1. Write test first (RED)
-2. Run test - it should FAIL
-3. Write minimal implementation (GREEN)
-4. Run test - it should PASS
-5. Refactor (IMPROVE)
-6. Verify coverage (80%+)
+## When a test fails
 
-## Troubleshooting Test Failures
-
-1. Use **tdd-guide** agent
-2. Check test isolation
-3. Verify mocks are correct
-4. Fix implementation, not tests (unless tests are wrong)
-
-## Agent Support
-
-- **tdd-guide** - Use PROACTIVELY for new features, enforces write-tests-first
+1. Fix the implementation, not the test, unless the test itself is wrong; say which.
+2. Check test isolation and mocks.
+3. Use the `tdd-guide` agent for a stubborn case.

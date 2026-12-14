@@ -43,10 +43,7 @@ BASE = {"README.md", "common/communication-style.md", "common/behavior.md"}
 # Tín hiệu cho biết một lượt rơi vào loại việc mà file luật nói tới.
 APPLIES_ON = {
     "common/coding-style.md": "code", "common/testing.md": "code",
-    "common/code-review.md": "code", "common/development-workflow.md": "code",
-    "common/patterns.md": "code", "common/security.md": "code",
-    "common/git-workflow.md": "git", "common/agents.md": "agent",
-    "common/performance.md": "agent", "common/hooks.md": "hooks",
+    "common/security.md": "code", "common/hooks.md": "hooks",
 }
 
 CODE_EXT = {".py", ".js", ".mjs", ".ts", ".tsx", ".jsx", ".sh", ".java", ".css", ".html", ".vue"}
@@ -108,6 +105,8 @@ def _loaded_files(turn: dict) -> list[str]:
 
 
 def _applies(rel: str, paths: list[str] | None, signals: set[str]) -> bool:
+    if rel in APPLIES_ON:
+        return APPLIES_ON[rel] in signals
     if paths:
         return any("ext:" + "." + p.rsplit(".", 1)[-1] in signals for p in paths if "." in p)
     return APPLIES_ON.get(rel, "") in signals
@@ -160,8 +159,8 @@ def propose(usage: dict, rules: dict, named: dict, span_days: int,
 
 def render(proposals: list[dict], usage: dict, span_days: int) -> list[str]:
     lines = [f"Vết lượt phủ {span_days} ngày. Cột nạp là số lượt file luật có trong ngữ cảnh; "
-             "cột áp là số lượt có loại việc mà file luật nói tới (viết mã, commit, gọi agent, "
-             "sửa hook). Ba luật nền (README, communication-style, behavior) không chấm.", "",
+             "cột áp là số lượt có loại việc mà file luật nói tới (viết mã, sửa hook, "
+             "và các loại khác). Ba luật nền (README, communication-style, behavior) không chấm.", "",
              "| File luật | Nạp | Áp | Tỷ lệ áp |", "|---|---|---|---|"]
     for rel, u in sorted(usage.items(), key=lambda kv: -kv[1]["loaded"]):
         if not u["loaded"]:

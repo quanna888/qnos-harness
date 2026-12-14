@@ -1,29 +1,20 @@
-# Security Guidelines
+# Security
 
-## Mandatory Security Checks
+## Secrets
 
-Before ANY commit:
-- [ ] No hardcoded secrets (API keys, passwords, tokens)
-- [ ] All user inputs validated
-- [ ] SQL injection prevention (parameterized queries)
-- [ ] XSS prevention (sanitized HTML)
-- [ ] CSRF protection enabled
-- [ ] Authentication/authorization verified
-- [ ] Rate limiting on all endpoints
-- [ ] Error messages don't leak sensitive data
+- Never put a secret (API key, password, token, refresh token) in code, in a committed file, in a URL or in a chat reply. Read it from an environment variable or a file outside the repo (for example `~/.config/qnos/`, a `.env` that git ignores).
+- Before every commit, check the staged diff for secrets. A public repo (qnos-harness) must also carry no real names, figures or sentences from the vault.
+- A secret that may have leaked is rotated, not just deleted from the file.
 
-## Secret Management
+## Inputs and queries
 
-- NEVER hardcode secrets in source code
-- ALWAYS use environment variables or a secret manager
-- Validate that required secrets are present at startup
-- Rotate any secrets that may have been exposed
+- Validate data at system boundaries: user input, API responses, file content, cells read from a sheet. Fail fast with a clear message.
+- Database queries (Postgres, Neo4j Cypher) use parameters, never string concatenation.
 
-## Security Response Protocol
+## Safety switches
 
-If security issue found:
-1. STOP immediately
-2. Use **security-reviewer** agent
-3. Fix CRITICAL issues before continuing
-4. Rotate any exposed secrets
-5. Review entire codebase for similar issues
+- Never bypass a safety check: no `--no-verify`, no skipping permissions, no turning off a hook to get past it. Fix what it reports.
+
+## When a security issue is found
+
+Stop, use the `security-reviewer` agent, fix CRITICAL issues before continuing, rotate any exposed secret, then look for the same issue elsewhere.

@@ -38,13 +38,13 @@ def test_doc_ma_khong_tinh_la_viet_ma():
 
 
 def test_dem_nap_va_ap():
-    rules = {"common/testing.md": None, "common/git-workflow.md": None,
+    rules = {"common/testing.md": None, "common/hooks.md": ["**/hooks/**"],
              "python/testing.md": ["**/*.py"]}
     turns = [turn(wrote=["/x/a.py"], loaded=["~/.claude/rules/python/testing.md"]),
-             turn(bash=[COMMIT]), turn()]
+             turn(wrote=["/x/hooks/b.sh"], loaded=["~/.claude/rules/common/hooks.md"]), turn()]
     s = rs.count_usage(turns, rules)
-    assert s["common/testing.md"] == {"loaded": 3, "applied": 1}
-    assert s["common/git-workflow.md"] == {"loaded": 3, "applied": 1}
+    assert s["common/testing.md"] == {"loaded": 3, "applied": 2}
+    assert s["common/hooks.md"] == {"loaded": 1, "applied": 1}
     assert s["python/testing.md"] == {"loaded": 1, "applied": 1}
 
 
