@@ -7,6 +7,17 @@ description: Dựng slide PPTX giống một ảnh mẫu do Giám đốc gửi, 
 
 Quy trình chuẩn khi Giám đốc gửi một ảnh slide và yêu cầu dựng lại giống hệt rồi thêm vào deck. Nguyên tắc gốc: **slide phải sửa được** (chữ là text box, không phải ảnh chụp chữ), và **sửa nội dung là sửa script build rồi build lại**, không sửa tay file pptx.
 
+## Hệ đỏ Viettel cho deck báo cáo TGĐ
+
+Mọi deck trình Tổng Giám đốc dùng chung hệ style này. CLAUDE.md của từng project báo cáo chỉ trỏ về mục này và ghi thêm phần riêng của deck mình.
+
+- Chữ Arial, nền trắng phẳng, đỏ EE0033 là điểm nhấn duy nhất.
+- Tiêu đề slide là câu kết luận chữ đen có gạch chân đỏ. Nhãn mục màu xám 777777. Bìa chữ đen nhấn đỏ. Trang ngăn phần và trang kết nền đỏ.
+- Bảng màu đầy đủ: EE0033 nhấn · 9E1F1F đỏ đậm phụ · FDE6EC hồng nền nhấn · F5A3B0 và FFD7DC đỏ nhạt trên nền đỏ · 1A1A1A nền tối · xám F4F4F4 và E7E7E7 trung tính.
+- Icon vector dùng biến thể `-red`.
+- Màu lạ từ nguồn ngoài quy về bảng màu trên: màu bão hòa về đỏ, màu tối về than, nền nhạt về hồng hoặc xám.
+- Không đề xuất hệ màu khác.
+
 ## Bước 1 — Xác định deck đích và script build
 
 - Không có deck mặc định. Giám đốc chưa nêu deck đích thì hỏi trước khi làm. Có deck đích rồi thì tìm script build trong thư mục `pptx-src/` cạnh file đó; deck không có script build thì hỏi lại trước khi làm.
@@ -40,7 +51,7 @@ Dùng Pillow qua venv vault `"/Users/nguyenquan/Projects/AI Brain/QN OS/.venv/bi
 
 ## Bước 5 — Dựng layout trong script build
 
-- Khổ 13.33 × 7.5 inch, font Arial. Áp hệ màu đỏ Viettel của deck (đỏ EE0033 nhấn, hồng FDE6EC, xám trung tính, nền tối 1A1A1A; bảng màu khai ở đầu build-deck.js): màu bão hòa trong ảnh quy về đỏ, màu tối về than, nền nhạt về hồng/xám. Chỉ giữ màu gốc của ảnh khi Giám đốc đòi giống hệt cả màu.
+- Khổ 13.33 × 7.5 inch, font Arial. Áp mục "Hệ đỏ Viettel cho deck báo cáo TGĐ" ở đầu skill này cho màu trong ảnh. Chỉ giữ màu gốc của ảnh khi Giám đốc đòi giống hệt cả màu.
 - **Khổ deck đích quyết định bố cục, không phóng tỉ lệ từ khổ khác.** Mỗi deck một hệ tọa độ (13,33 × 7,5 hoặc 20 × 11,25 inch): dựng slide theo tọa độ gốc của khổ đích. Nhân toàn bộ tọa độ và cỡ chữ của một slide khổ nhỏ bằng một hệ số cho ra chữ nhỏ và ô thừa trắng, vì khuôn tiêu đề của deck đích đã chiếm phần trên.
 - **Cỡ chữ lấy từ ảnh mẫu, không chốt số pt trong luật.** Đo trên ảnh: chiều cao chữ thân, chữ ô, tiêu đề so với chiều cao slide trong ảnh; nhân với chiều cao khổ đích để ra cỡ chữ cho từng tầng, giữ đúng tỷ lệ giữa các tầng như ảnh. Cỡ đúng là cỡ làm bố cục vừa khít như ảnh.
 - **Lấp đầy ô như ảnh.** Mỗi ô chỉ cao bằng nội dung bên trong cộng lề như trong ảnh; vùng trống còn lại chia cho ô có nhiều chữ nhất hoặc cho cỡ chữ, không để trống dưới đáy ô.
