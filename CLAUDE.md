@@ -49,7 +49,7 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 
 | Hoạt động | Động từ | Skill đang dùng |
 |---|---|---|
-| Tạo mới | `write` (văn bản), `build` (slide và bộ slide) | `write-document` · `write-ea-artifact` · `write-approval-memo` · `build-deck-from-images` |
+| Tạo mới | `write` (văn bản), `build` (slide và bộ slide) | `write-document` · `write-ea-artifact` · `write-approval-memo` · `build-deck-from-images` · `build-slide-from-image` |
 | Sửa theo góp ý | `revise` | `revise-from-feedback` |
 | Soát và kiểm | `review` | `review-c-file` |
 | Nghiên cứu | `research` | `research-technology` |
