@@ -45,9 +45,15 @@ EXCLUDE_DIR_COPY = {".venv", "__pycache__"}
 EXCLUDE_FILE_COPY = {".state.json", "token.json", "credentials.json"}
 
 
+def resolve_dst(dst: str) -> Path:
+    """Đích mở bằng "~/" là thư mục nhà của người dùng (luật cấp người dùng ~/.claude/rules);
+    mọi đích khác tính từ gốc vault."""
+    return Path(dst).expanduser() if dst.startswith("~/") else VAULT_ROOT / dst
+
+
 def _load_files_manifest() -> list[tuple[Path, Path, bool, bool]]:
     data = json.loads((MANIFESTS / "files.json").read_text(encoding="utf-8"))
-    return [(REPO / f["src"], VAULT_ROOT / f["dst"], bool(f.get("stamp")),
+    return [(REPO / f["src"], resolve_dst(f["dst"]), bool(f.get("stamp")),
              bool(f.get("dir"))) for f in data["files"]]
 
 

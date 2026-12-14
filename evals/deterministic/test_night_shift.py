@@ -204,3 +204,12 @@ def test_bao_cao_sang_co_muc_bang_diem_tung_skill():
                         ["- Nâng cấp skill: `write-document`"])
     assert "## Bảng điểm từng skill" in body and "`write-document`" in body
     assert "## Bảng điểm từng skill" not in write_report(datetime(2026, 12, 14, 3, 0), {}, [], {})
+
+
+def test_bao_cao_sang_co_muc_bang_diem_tung_file_luat():
+    from datetime import datetime
+    from llmops.night_shift import write_report
+    body = write_report(datetime(2026, 12, 14, 3, 0), {"x": "ok"}, [], {}, [], None, None, None,
+                        rule_lines=["- Chuyển sang nạp theo điều kiện: `common/testing.md`"])
+    assert "## Bảng điểm từng file luật" in body and "`common/testing.md`" in body
+    assert "## Bảng điểm từng file luật" not in write_report(datetime(2026, 12, 14, 3, 0), {}, [], {})

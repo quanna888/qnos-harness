@@ -74,7 +74,8 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
                  stats: dict, blind_spots: list[str] | None = None,
                  maturity_lines: list[str] | None = None,
                  prose_lines: list[str] | None = None,
-                 scorecard_lines: list[str] | None = None) -> str:
+                 scorecard_lines: list[str] | None = None,
+                 rule_lines: list[str] | None = None) -> str:
     """Thân báo cáo sáng — file máy-sinh, hook block-generated-file-edit bảo vệ."""
     step_lines = "\n".join(f"| {item_name} | {kq} |" for item_name, kq in steps.items())
     maturity_block = ("\n## Thang đo trưởng thành harness — kỳ này cạnh kỳ trước\n\n"
@@ -87,6 +88,11 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
                        "sáu tầng; Giám đốc duyệt trước khi sửa skill. Số liệu đầy đủ ở "
                        "`traces/skill-scorecard.json` của repo qnos-harness.\n\n"
                        + "\n".join(scorecard_lines) + "\n") if scorecard_lines else ""
+    rule_block = ("\n## Bảng điểm từng file luật — luật chung nạp nhiều mà ít khi áp\n\n"
+                  "Luật chung có nhà ở `rules/user` của repo qnos-harness, phát hành ra "
+                  "`~/.claude/rules` bằng `make release`. Máy chỉ đề xuất; Giám đốc duyệt trước "
+                  "khi sửa. Số liệu đầy đủ ở `traces/rule-scorecard.json`.\n\n"
+                  + "\n".join(rule_lines) + "\n") if rule_lines else ""
     if red_flags:
         flag_lines = "\n".join(f"- {c}" for c in red_flags[:RED_FLAG_CAP])
         if len(red_flags) > RED_FLAG_CAP:
@@ -123,7 +129,7 @@ Ca chạy lúc {now:%H:%M}. Muốn đổi nội dung báo cáo: sửa `qnos-harn
 {step_lines}
 
 Thống kê: {tk}
-{maturity_block}{scorecard_block}{prose_block}
+{maturity_block}{scorecard_block}{rule_block}{prose_block}
 ## Cờ đỏ cần Giám đốc
 
 {flag_lines}
@@ -343,6 +349,14 @@ def main() -> None:
     except Exception as e:
         steps["bảng điểm từng skill"] = f"lỗi: {e}"
 
+    from llmops import rule_scorecard
+    rule_lines: list[str] = []
+    try:
+        rule_lines, rule_props = rule_scorecard.run(now)
+        steps["bảng điểm từng file luật"] = f"{len(rule_props)} đề xuất"
+    except Exception as e:
+        steps["bảng điểm từng file luật"] = f"lỗi: {e}"
+
     in_window = turns_in_window(now)
     prose_lines = prose_counting(in_window)
     steps["soát văn (chế độ đếm, không chặn)"] = (
@@ -357,7 +371,7 @@ def main() -> None:
     report = report_path(now)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(write_report(now, steps, red_flags, stats, blind_spots, maturity_lines,
-                                   prose_lines, scorecard_lines),
+                                   prose_lines, scorecard_lines, rule_lines),
                       encoding="utf-8")
 
     MARKER_FILE.write_text(json.dumps(

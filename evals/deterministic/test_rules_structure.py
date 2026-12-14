@@ -49,6 +49,8 @@ def test_manifest_phu_du_rules_va_dong_dau():
     by_src = {e["src"]: e for e in data["files"]}
     for f in list((REPO / "rules").rglob("*.md")):
         src = str(f.relative_to(REPO))
+        if src.startswith("rules/user/"):
+            continue  # cả thư mục vật hóa bằng một mục dir; test_rules_user.py kiểm mục đó
         if src in KHONG_VAT_HOA:
             assert src not in by_src, f"{src}: bản mẫu, cấm đưa vào manifest kẻo đè bản thật"
             continue

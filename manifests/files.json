@@ -257,6 +257,12 @@
       "src": "docs/process-map.md",
       "dst": "QN OS/03 Projects/Harness vận hành vault/(C) Bản đồ quy trình làm việc.md",
       "stamp": true
+    },
+    {
+      "src": "rules/user",
+      "dst": "~/.claude/rules",
+      "dir": true,
+      "stamp": true
     }
   ]
 }
