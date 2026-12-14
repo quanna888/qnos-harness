@@ -253,6 +253,38 @@ def turns_in_window(now: datetime) -> list[dict]:
     return turns
 
 
+TRACE_LAG_HOURS = 30  # nhật ký lượt mới nhất cũ hơn mức này là bước gom vết đã không chạy đúng
+
+
+def _newest_trace_ts() -> str | None:
+    if not TRACE_FILE.exists():
+        return None
+    newest = None
+    for line in TRACE_FILE.read_text(encoding="utf-8").splitlines():
+        try:
+            ts = json.loads(line).get("ts")
+        except json.JSONDecodeError:
+            continue
+        if ts and (newest is None or ts > newest):
+            newest = ts
+    return newest
+
+
+def trace_lag_flags(newest_ts: str | None, now: datetime) -> list[str]:
+    """Cờ đỏ khi nhật ký lượt không theo kịp: máy dò chuỗi toàn trình và mọi bảng điểm
+    đều đọc nhật ký này, nên nhật ký cũ làm mọi số trong báo cáo sáng sai mà không ai biết.
+    Ca 14/12/2026: hai đêm liền nhật ký dừng ở 11/12/2026, báo cáo vẫn in 1792 lượt."""
+    if not newest_ts:
+        return ["Nhật ký lượt traces/turn-traces.jsonl trống hoặc không có — bảng điểm đêm nay không có dữ liệu"]
+    newest = datetime.fromisoformat(newest_ts.replace("Z", "+00:00"))
+    ref = now if now.tzinfo else now.astimezone()
+    hours = (ref - newest).total_seconds() / 3600
+    if hours <= TRACE_LAG_HOURS:
+        return []
+    return [f"Nhật ký lượt traces/turn-traces.jsonl dừng ở {newest_ts[:16]}, cũ {round(hours)} giờ — "
+            "bước gom vết đã không lấy được phiên mới, mọi bảng điểm đêm nay tính trên dữ liệu cũ"]
+
+
 def _red_flags_from_trace(now: datetime, in_window: list[dict] | None = None) -> list[str]:
     ra: list[str] = []
     in_window = turns_in_window(now) if in_window is None else in_window
@@ -364,7 +396,8 @@ def main() -> None:
     # Bài học mang nhãn no_effect / hurt đã rời cửa nạp — việc của người, nên lên cờ đỏ.
     from llmops import learning_loop as _learning_loop
     lesson_flags = _learning_loop.red_flags(_learning_loop.read_store())
-    red_flags = _red_flags_from_trace(now, in_window) + lint_errors + dead_rule_noms + lesson_flags
+    red_flags = (trace_lag_flags(_newest_trace_ts(), now) + _red_flags_from_trace(now, in_window)
+                 + lint_errors + dead_rule_noms + lesson_flags)
     stats = {"lint_failed_files": len(lint_errors), "red_flag_turns_24h": len(red_flags) - len(lint_errors),
                 "blind_spots": len(blind_spots)}
 

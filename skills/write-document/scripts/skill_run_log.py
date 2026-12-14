@@ -49,7 +49,8 @@ def append(record: dict, path: Path | None = None) -> None:
 def cmd_start(args: argparse.Namespace) -> int:
     run_id = f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}"
     append({"ts": _now(), "event": "start", "run_id": run_id, "skill": args.skill,
-            "session": args.session, "turn": args.turn})
+            "session": args.session or os.environ.get("CLAUDE_CODE_SESSION_ID"),
+            "turn": args.turn})
     print(run_id)
     return 0
 

@@ -438,3 +438,33 @@ def test_xuat_khi_thieu_ban_nhap_hoac_thieu_script_thi_bao_ro(tmp_path):
         export_format.command(pkg, draft, tmp_path / "a.docx")
     with pytest.raises(export_format.ExportError):
         export_format.command(ltp.load("investment-procurement", SKILL), tmp_path / "thieu.md", tmp_path / "a.docx")
+
+
+# ---------- ghi loại văn bản đã chọn vào sổ chạy (mắt xích khuôn sản phẩm) ----------
+
+def _so_chay(path):
+    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines()]
+
+
+def test_nap_goi_ghi_loai_da_chon_vao_so_chay(tmp_path, monkeypatch):
+    so = tmp_path / "runs.jsonl"
+    monkeypatch.setenv("QNOS_SKILL_RUNS", str(so))
+    assert ltp.main(["investment-procurement", "--run", "R1"]) == 0
+    rec = _so_chay(so)[-1]
+    assert (rec["event"], rec["run_id"], rec["node"], rec["branch"], rec["status"]) == \
+        ("step", "R1", "load-type-package", "investment-procurement", "ok")
+
+
+def test_nap_goi_loai_chua_dang_ky_van_ghi_so_chay(tmp_path, monkeypatch):
+    so = tmp_path / "runs.jsonl"
+    monkeypatch.setenv("QNOS_SKILL_RUNS", str(so))
+    assert ltp.main(["thi-diem-phuong-thuc", "--run", "R2"]) == 2
+    rec = _so_chay(so)[-1]
+    assert (rec["branch"], rec["status"]) == ("thi-diem-phuong-thuc", "fail")
+
+
+def test_nap_goi_khong_co_run_thi_khong_ghi(tmp_path, monkeypatch):
+    so = tmp_path / "runs.jsonl"
+    monkeypatch.setenv("QNOS_SKILL_RUNS", str(so))
+    ltp.main(["investment-procurement"])
+    assert not so.exists()

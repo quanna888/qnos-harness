@@ -75,6 +75,17 @@ def load(type_key: str, skill_dir: Path = SKILL_DIR) -> dict:
     }
 
 
+def _log_choice(run_id: str | None, type_key: str, status: str) -> None:
+    """Ghi loại văn bản đã chọn vào sổ chạy skill, để máy dò chuỗi toàn trình biết
+    lượt có lỗi đã dùng gói khuôn nào (mắt xích "khuôn sản phẩm")."""
+    if not run_id:
+        return
+    import skill_run_log
+    skill_run_log.append({"ts": skill_run_log._now(), "event": "step", "run_id": run_id,
+                          "node": "load-type-package", "status": status,
+                          "branch": type_key, "note": None})
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("type_key")
@@ -83,8 +94,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         pkg = load(args.type_key)
     except UnknownType as exc:
+        _log_choice(args.run, args.type_key, "fail")
         print(f"DỪNG: {exc}", file=sys.stderr)
         return 2
+    _log_choice(args.run, args.type_key, "ok" if not pkg["missing_files"] else "fail")
     print(json.dumps(pkg, ensure_ascii=False, indent=2))
     if pkg["missing_files"]:
         print(f"DỪNG: gói khuôn trỏ file không tồn tại: {pkg['missing_files']}", file=sys.stderr)
