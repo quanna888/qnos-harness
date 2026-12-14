@@ -126,6 +126,8 @@ def test_co_nang_thi_chan_va_neu_doan_trich(tmp_path):
     assert code == 2
     assert "node giữ cả hai thuộc tính" in msg
     assert "khớp mềm" not in msg          # cờ nhẹ chỉ ghi sổ, không bắt viết lại
+    # Câu trả lời cũ đã hiện trên màn hình: chỉ gửi đoạn viết lại, không gửi lại cả bài.
+    assert "CHỈ gửi các đoạn đã viết lại" in msg and "không gửi lại cả câu trả lời" in msg
 
 
 def test_chi_co_co_nhe_thi_cho_qua_va_ghi_so(tmp_path):

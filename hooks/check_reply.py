@@ -325,8 +325,10 @@ def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE,
     lines = [f"- «{f['quote']}» — {f['reason']}" for f in heavy]
     return 2, ("Người đọc lại không hiểu được các đoạn sau trong câu trả lời vừa gửi. "
                "Viết lại ĐÚNG các đoạn đó thành câu đủ chủ ngữ và động từ, nói rõ ai làm "
-               "gì với cái gì, giải nghĩa từ riêng ngay tại chỗ; giữ nguyên phần còn lại, "
-               "không xin lỗi, không kể lại việc sửa:\n" + "\n".join(lines))
+               "gì với cái gì, giải nghĩa từ riêng ngay tại chỗ. Câu trả lời cũ vẫn đang "
+               "hiện trên màn hình, nên CHỈ gửi các đoạn đã viết lại, mỗi đoạn mở đầu bằng "
+               "dòng \"Viết lại đoạn:\" kèm vài chữ đầu của đoạn cũ; không gửi lại cả câu trả "
+               "lời, không xin lỗi, không kể lại việc sửa:\n" + "\n".join(lines))
 
 
 def main() -> None:
