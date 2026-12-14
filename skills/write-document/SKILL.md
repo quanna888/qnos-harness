@@ -389,8 +389,13 @@ steps:
 
   - name: director-review
     description: >
-      Điểm dừng thứ ba. Trình Giám đốc một bảng tóm tắt: đường dẫn file, câu chốt, kết quả năm lớp
-      chấm, ô ⟨chờ chốt⟩ gom theo người giữ, điểm yếu chưa giải quyết của lớp phản biện. File giữ
+      Điểm dừng thứ ba. Trình Giám đốc một bảng tóm tắt đủ chín mục: (1) chế độ chạy đã dùng
+      (default, recurring hoặc check-only); (2) đường dẫn file và trạng thái nháp; (3) câu chốt;
+      (4) khuôn đã dùng và nguồn của khuôn (gói khuôn của loại trong references/report-types.json);
+      (5) bảng nguồn số lấy từ evidence.json: chỉ tiêu, nguồn, thời điểm kéo, đã khớp hay chưa;
+      (6) kết quả năm lớp chấm, mỗi lớp ghi một trong ba trạng thái đã kiểm, chưa kiểm, không kết
+      luận được; (7) nút ghi vết skip và lý do; (8) căn cứ đã áp và quyết định đổi vì căn cứ đó;
+      (9) ô ⟨chờ chốt⟩ gom theo người giữ cùng điểm yếu chưa giải quyết của lớp phản biện. File giữ
       status nháp; Giám đốc sửa thẳng trên file (C) và tự đổi trạng thái.
     depends_on: [freeze-agent-draft]
     inputs:
