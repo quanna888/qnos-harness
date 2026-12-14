@@ -138,7 +138,7 @@ def test_skill_nhap_tu_ngoai_khai_nguon():
 
 # `source`: thư mục bắt buộc của skill biên dịch theo AIP (Agent Instruction Protocol v0.3a3):
 # giữ lược đồ JSON và bản văn xuôi gốc mà thân YAML được biên dịch từ đó.
-THU_MUC_CON_HOP_LE = {"scripts", "references", "templates", "workflows", "source"}
+THU_MUC_CON_HOP_LE = {"scripts", "references", "templates", "workflows", "source", "samples", "learned"}
 DUOI_SCRIPT = {".py", ".js", ".sh"}
 NGOAI_LE_SCRIPT_O_GOC: set[str] = set()   # không còn skill nào để script lạc ở gốc
 
@@ -261,3 +261,12 @@ def test_ten_skill_tu_viet_mo_dau_bang_dong_tu_cua_hoat_dong():
         assert dong_tu in DONG_TU_SKILL, \
             f"{f.parent.name}: động từ '{dong_tu}' không thuộc bảng động từ theo hoạt động"
         assert "-" in f.parent.name, f"{f.parent.name}: thiếu đối tượng sau động từ"
+
+
+def test_thu_muc_learned_cua_skill_khong_vao_git():
+    """`learned/` giữ mẫu thật học từ văn bản của Giám đốc (cặp câu, bài học của loại):
+    nằm trong harness cho đúng luồng phát hành nhưng không bao giờ lên GitHub."""
+    import subprocess
+    mau = "skills/write-document/learned/bao-cao-tgd/voice-pairs.jsonl"
+    r = subprocess.run(["git", "-C", str(REPO), "check-ignore", "-q", mau])
+    assert r.returncode == 0, "skills/*/learned/ phải nằm trong .gitignore"

@@ -7,6 +7,8 @@ dashboard/index.html
 skills/**/*.log
 skills/**/.state.json
 skills/**/.venv/
+# Mẫu thật học từ văn bản của Giám đốc: ở trong harness để đi theo luồng phát hành, không lên git.
+skills/**/learned/
 
 # Vết chạy và kết quả chấm = dữ liệu phiên thật của một người, không phải mã nguồn.
 # Chặn cả thư mục thay vì liệt kê từng tên: file mới sinh ra sau này không lọt vào git.
