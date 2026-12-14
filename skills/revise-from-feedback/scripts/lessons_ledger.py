@@ -40,6 +40,7 @@ ROOT_CAUSE_LABEL = "Root cause"
 CUE_LABEL = "Từ khóa kích hoạt"
 WORK_GROUP_LABEL = "Nhóm công việc"
 FIX_TARGET_LABEL = "Cấu phần phải sửa"
+LAYER_LABEL = "Tầng phải sửa"  # một trong sáu tầng của bản thiết kế sáu tầng, mục "Tầng tự cải tiến"
 # Bốn chiều harness, bản đồ ở `QN OS/tasks/vong-hoc-sau-buoc/assets/nhom-cong-viec.md`.
 DIMENSIONS = ("Ngữ cảnh", "Điều khiển", "Hành động", "Quan sát")
 ACTIVITY_LABEL = "Hoạt động"
@@ -115,6 +116,7 @@ def parse(text: str) -> list[dict]:
             "cue": _cue(_field(part, (CUE_LABEL,))),
             "work_group": _field(part, (WORK_GROUP_LABEL,)),
             "fix_target": _field(part, (FIX_TARGET_LABEL,)),
+            "layer": _field(part, (LAYER_LABEL,)),
             "has_repeat_marker": bool(_REPEAT.search(part)),
             "repeat_lines": [ln for ln in part.splitlines() if "TÁI PHẠM" in ln.upper()],
             "activity": _activity(_field(part, (ACTIVITY_LABEL,))),

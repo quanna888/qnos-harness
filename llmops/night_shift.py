@@ -7,6 +7,7 @@ Chuỗi sáu bước tất định:
   4. lint toàn vault     gates/lint_document.lint trên mọi file (C) ngoài vùng miễn
   5. gieo sổ dấu chuẩn   python -m llmops.standard_ledger --seed  (chỉ nhận file mới)
   6. báo cáo sáng        file máy-sinh vào 01 Journals + marker, kèm mục điểm mù
+     và bảng điểm từng skill (llmops/skill_scorecard.py)
 
 Bước 2 dựng ngay sau bước 1 để một bước sau hỏng cũng không làm trang đứng im:
 trước đây HTML chỉ sinh khi Giám đốc gõ tay `make dashboard`, nên trang mở bằng
@@ -72,7 +73,8 @@ def report_path(now: datetime) -> Path:
 def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
                  stats: dict, blind_spots: list[str] | None = None,
                  maturity_lines: list[str] | None = None,
-                 prose_lines: list[str] | None = None) -> str:
+                 prose_lines: list[str] | None = None,
+                 scorecard_lines: list[str] | None = None) -> str:
     """Thân báo cáo sáng — file máy-sinh, hook block-generated-file-edit bảo vệ."""
     step_lines = "\n".join(f"| {item_name} | {kq} |" for item_name, kq in steps.items())
     maturity_block = ("\n## Thang đo trưởng thành harness — kỳ này cạnh kỳ trước\n\n"
@@ -80,6 +82,11 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
                       "của repo qnos-harness (5 chiều mượn khung Better Harness của Qoder, "
                       "chấm bằng số đếm thay vì giám khảo).\n\n"
                       + "\n".join(maturity_lines) + "\n") if maturity_lines else ""
+    scorecard_block = ("\n## Bảng điểm từng skill — đề xuất nâng cấp, đổi quy trình, thay thế, xóa\n\n"
+                       "Máy chỉ đề xuất theo bốn luật ở mục \"Tầng tự cải tiến\" của bản thiết kế "
+                       "sáu tầng; Giám đốc duyệt trước khi sửa skill. Số liệu đầy đủ ở "
+                       "`traces/skill-scorecard.json` của repo qnos-harness.\n\n"
+                       + "\n".join(scorecard_lines) + "\n") if scorecard_lines else ""
     if red_flags:
         flag_lines = "\n".join(f"- {c}" for c in red_flags[:RED_FLAG_CAP])
         if len(red_flags) > RED_FLAG_CAP:
@@ -116,7 +123,7 @@ Ca chạy lúc {now:%H:%M}. Muốn đổi nội dung báo cáo: sửa `qnos-harn
 {step_lines}
 
 Thống kê: {tk}
-{maturity_block}{prose_block}
+{maturity_block}{scorecard_block}{prose_block}
 ## Cờ đỏ cần Giám đốc
 
 {flag_lines}
@@ -327,6 +334,15 @@ def main() -> None:
     except Exception as e:
         steps["thang đo trưởng thành"] = f"lỗi: {e}"
 
+    # Bảng điểm từng skill — máy hỏng không được làm sập cả ca.
+    from llmops import skill_scorecard
+    scorecard_lines: list[str] = []
+    try:
+        scorecard_lines, scorecard_props = skill_scorecard.run(now)
+        steps["bảng điểm từng skill"] = f"{len(scorecard_props)} đề xuất"
+    except Exception as e:
+        steps["bảng điểm từng skill"] = f"lỗi: {e}"
+
     in_window = turns_in_window(now)
     prose_lines = prose_counting(in_window)
     steps["soát văn (chế độ đếm, không chặn)"] = (
@@ -341,7 +357,7 @@ def main() -> None:
     report = report_path(now)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(write_report(now, steps, red_flags, stats, blind_spots, maturity_lines,
-                                   prose_lines),
+                                   prose_lines, scorecard_lines),
                       encoding="utf-8")
 
     MARKER_FILE.write_text(json.dumps(

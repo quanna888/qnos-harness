@@ -195,3 +195,12 @@ def test_dem_theo_luot_khong_dem_theo_file_ghi():
     ]
     ra = night_shift._repeated_rule_violations(two_turns)
     assert len(ra) == 1 and "2 lượt" in ra[0]
+
+
+def test_bao_cao_sang_co_muc_bang_diem_tung_skill():
+    from datetime import datetime
+    from llmops.night_shift import write_report
+    body = write_report(datetime(2026, 12, 14, 3, 0), {"x": "ok"}, [], {}, [], None, None,
+                        ["- Nâng cấp skill: `write-document`"])
+    assert "## Bảng điểm từng skill" in body and "`write-document`" in body
+    assert "## Bảng điểm từng skill" not in write_report(datetime(2026, 12, 14, 3, 0), {}, [], {})
