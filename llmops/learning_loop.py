@@ -216,9 +216,18 @@ def add_to_store(store: list[dict], candidates: list[dict]) -> tuple[list[dict],
     bài vừa bị tắt sẽ vào lại kho ở trạng thái sống. Chặn bằng cách kế thừa
     trạng thái tắt theo `trace`: cùng một mục trong sổ thì cùng một quyết định.
     Kế thừa mang theo cả lý do và thời điểm tắt — một dòng «off» không giải
-    thích được là một quyết định không truy lại được."""
+    thích được là một quyết định không truy lại được.
+
+    Chỉ kế thừa khi mục đó không còn bản nào sống: còn bản sống nghĩa là sau
+    lần tắt, sổ đã được sửa và bản mới là quyết định mới nhất.
+
+    Sửa sổ sinh bản mới thì mọi bản cũ cùng `trace` rời kho với trạng thái
+    «superseded» (máy đặt, không phải người tắt), để hai lời dặn của cùng một
+    mục không cùng sống và trạng thái này không bao giờ truyền sang bản sau."""
     by_id = {i["id"]: i for i in store}
-    da_tat = {i["trace"]: i for i in store if i.get("status") == "off" and i.get("trace")}
+    con_song = {i["trace"] for i in store if i.get("status") == "alive" and i.get("trace")}
+    da_tat = {i["trace"]: i for i in store if i.get("status") == "off" and i.get("trace")
+              and i["trace"] not in con_song}
     added = updated = 0
     for uv in candidates:
         cu = by_id.get(uv["id"])
@@ -238,7 +247,24 @@ def add_to_store(store: list[dict], candidates: list[dict]) -> tuple[list[dict],
                 merged["trace"] = uv["trace"]
                 updated += 1
             by_id[uv["id"]] = merged
+    _retire_superseded(by_id, candidates)
     return list(by_id.values()), added, updated
+
+
+def _retire_superseded(by_id: dict, candidates: list[dict]) -> None:
+    """Bản cũ cùng mục sổ (cùng `trace`, cùng nguồn) mà không còn trong lượt
+    chưng này thì chuyển sang «superseded», trỏ sang bản thay nó."""
+    moi_theo_vet: dict[tuple, list[str]] = {}
+    for uv in candidates:
+        if uv.get("trace"):
+            moi_theo_vet.setdefault((uv["trace"], uv.get("source")), []).append(uv["id"])
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    for iid, i in list(by_id.items()):
+        moi = moi_theo_vet.get((i.get("trace"), i.get("source")))
+        if not moi or iid in moi or i.get("status") not in ("alive", "off"):
+            continue
+        by_id[iid] = {**i, "status": "superseded", "superseded_at": now,
+                      "superseded_by": moi[0]}
 
 
 def disable(store: list[dict], instinct_id: str, reason: str,

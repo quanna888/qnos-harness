@@ -233,7 +233,7 @@ def test_luot_dau_gom_ca_hang_truoc_lenh(tmp_path):
 
 def test_kho_that_neu_co_thi_dong_nao_cung_du_truong():
     for i in learning_loop.read_store():
-        assert i["source"] in ("manual", "trace", "transcript") and i["status"] in ("alive", "off")
+        assert i["source"] in ("manual", "trace", "transcript") and i["status"] in ("alive", "off", "superseded")
         assert 0 <= i["confidence"] <= 1 and i["content"] and i["id"]
         # khuôn mới — bản ghi cũ phải được bù mặc định lúc đọc
         assert isinstance(i["cue"], list) and isinstance(i["evidence"], str)
@@ -521,3 +521,55 @@ def test_do_phu_dem_bai_da_ghi_cau_phan_phai_sua():
     c = learning_loop.coverage([co, chua])
     assert c["with_fix_target"] == 1
     assert any("cấu phần phải sửa" in line for line in learning_loop.coverage_lines([co, chua]))
+
+
+def test_sua_so_thi_ban_cu_cung_muc_roi_kho():
+    """Sửa câu Suy ra trong sổ sinh bản mới; bản cũ cùng mục phải rời cửa nạp.
+
+    Ca thật 14/12/2026: sửa hai mục về khuôn, máy thêm bản mới nhưng để bản cũ
+    sống, hai lời dặn ngược nhau cùng được nạp.
+    """
+    vet = "tasks/lessons.md — mục «2026-12-03 — Đề xuất mạch kể»"
+    store = [{"id": "cu00", "content": "dựng khuôn trước", "source": "manual",
+              "confidence": 0.9, "status": "alive", "trace": vet}]
+    kho2, added, _ = learning_loop.add_to_store(
+        store, [{"id": "moi0", "content": "đúc khuôn từ văn bản thật", "source": "manual",
+                 "confidence": 0.9, "status": "alive", "trace": vet}])
+    by_id = {i["id"]: i for i in kho2}
+    assert added == 1
+    assert by_id["moi0"]["status"] == "alive"
+    assert by_id["cu00"]["status"] == "superseded"
+    assert by_id["cu00"]["superseded_by"] == "moi0"
+
+
+def test_ban_bi_thay_the_khong_truyen_trang_thai_tat():
+    """Bản cũ rời kho vì sổ được sửa thì lần sửa sau không được tắt lây bản mới."""
+    vet = "tasks/lessons.md — mục «2026-12-03 — Đề xuất mạch kể»"
+    store = [{"id": "cu00", "content": "v1", "source": "manual", "confidence": 0.9,
+              "status": "alive", "trace": vet}]
+    store, _, _ = learning_loop.add_to_store(
+        store, [{"id": "moi1", "content": "v2", "source": "manual", "confidence": 0.9,
+                 "status": "alive", "trace": vet}])
+    store, _, _ = learning_loop.add_to_store(
+        store, [{"id": "moi2", "content": "v3", "source": "manual", "confidence": 0.9,
+                 "status": "alive", "trace": vet}])
+    by_id = {i["id"]: i for i in store}
+    assert by_id["moi2"]["status"] == "alive"
+    assert by_id["moi1"]["status"] == "superseded"
+
+
+def test_ban_tat_tay_cu_hon_ban_song_thi_khong_truyen():
+    """Kho đã có một bản tắt tay và một bản sống cùng mục: bản sống là quyết định
+    mới nhất, nên lần sửa sổ kế tiếp không kế thừa trạng thái tắt của bản cũ."""
+    vet = "tasks/lessons.md — mục «2026-11-25 — Xếp báo cáo slide»"
+    store = [{"id": "cu00", "content": "v1", "source": "manual", "confidence": 0.9,
+              "status": "off", "off_reason": "bản cũ", "trace": vet},
+             {"id": "moi1", "content": "v2", "source": "manual", "confidence": 0.9,
+              "status": "alive", "trace": vet}]
+    kho2, _, _ = learning_loop.add_to_store(
+        store, [{"id": "moi2", "content": "v3", "source": "manual", "confidence": 0.9,
+                 "status": "alive", "trace": vet}])
+    by_id = {i["id"]: i for i in kho2}
+    assert by_id["moi2"]["status"] == "alive"
+    assert by_id["moi1"]["status"] == "superseded"
+    assert by_id["cu00"]["status"] == "superseded"
