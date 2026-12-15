@@ -218,7 +218,8 @@ def _span_days(turns: list[dict], now: datetime) -> int:
     if not stamps:
         return 0
     first = datetime.fromisoformat(min(stamps).replace("Z", "+00:00"))
-    return (now - first).days
+    ref = now if now.tzinfo else now.astimezone()  # ca đêm truyền giờ máy không múi giờ
+    return (ref - first).days
 
 
 def run(now: datetime | None = None) -> tuple[list[str], list[dict]]:

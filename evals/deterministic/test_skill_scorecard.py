@@ -100,3 +100,11 @@ def test_luat_xoa_bo_qua_skill_moi_sinh_va_skill_chay_qua_workflow():
 def test_bao_cao_noi_ro_khi_chua_du_quy_du_lieu():
     lines = sc.render([], {}, {}, sc.lesson_signals([], SKILLS, SINH), SKILLS, span_days=52)
     assert any("52 ngày" in ln and "chưa xét luật xóa" in ln for ln in lines)
+
+
+def test_so_ngay_phu_nhan_thoi_diem_khong_mui_gio():
+    # Ca đêm truyền datetime.now() không múi giờ; vết lượt ghi giờ UTC có "Z".
+    # Đêm 15/12/2026 hai bảng điểm hỏng vì trừ hai loại giờ này.
+    from datetime import datetime
+    from llmops.skill_scorecard import _span_days
+    assert _span_days([{"ts": "2026-12-01T00:00:00Z"}], datetime(2026, 12, 15, 2, 17)) == 13
