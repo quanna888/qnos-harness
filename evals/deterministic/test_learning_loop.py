@@ -233,7 +233,7 @@ def test_luot_dau_gom_ca_hang_truoc_lenh(tmp_path):
 
 def test_kho_that_neu_co_thi_dong_nao_cung_du_truong():
     for i in learning_loop.read_store():
-        assert i["source"] in ("manual", "trace", "transcript") and i["status"] in ("alive", "off", "superseded")
+        assert i["source"] in ("manual", "trace", "transcript") and i["status"] in ("alive", "off", "superseded", "removed")
         assert 0 <= i["confidence"] <= 1 and i["content"] and i["id"]
         # khuôn mới — bản ghi cũ phải được bù mặc định lúc đọc
         assert isinstance(i["cue"], list) and isinstance(i["evidence"], str)
@@ -573,3 +573,33 @@ def test_ban_tat_tay_cu_hon_ban_song_thi_khong_truyen():
     assert by_id["moi2"]["status"] == "alive"
     assert by_id["moi1"]["status"] == "superseded"
     assert by_id["cu00"]["status"] == "superseded"
+
+
+def test_muc_bi_xoa_khoi_so_thi_bai_roi_kho():
+    """Giám đốc xóa hẳn một mục khỏi sổ: bài đã chưng từ mục đó không được nạp nữa.
+
+    Bài từ nguồn khác (vết phiên) và bài người đã tắt giữ nguyên.
+    """
+    con = "tasks/lessons.md — mục «2026-12-01 — Mục còn trong sổ»"
+    xoa = "tasks/lessons.md — mục «2026-11-01 — Mục đã xóa khỏi sổ»"
+    store = [{"id": "con0", "source": "manual", "status": "alive", "trace": con},
+             {"id": "xoa0", "source": "manual", "status": "alive", "trace": xoa},
+             {"id": "tat0", "source": "manual", "status": "off", "trace": xoa},
+             {"id": "vet0", "source": "transcript", "status": "alive", "trace": "phiên abc"}]
+    kho2, n = learning_loop.retire_removed(
+        store, [{"id": "con0", "source": "manual", "trace": con}])
+    by_id = {i["id"]: i for i in kho2}
+    assert n == 1
+    assert by_id["xoa0"]["status"] == "removed"
+    assert "removed_at" in by_id["xoa0"]
+    assert by_id["con0"]["status"] == "alive"
+    assert by_id["tat0"]["status"] == "off"
+    assert by_id["vet0"]["status"] == "alive"
+
+
+def test_so_rong_thi_khong_rut_bai_nao():
+    """Đọc sổ hỏng hoặc rỗng không được xóa sạch kho."""
+    store = [{"id": "a", "source": "manual", "status": "alive",
+              "trace": "tasks/lessons.md — mục «x»"}]
+    kho2, n = learning_loop.retire_removed(store, [])
+    assert n == 0 and kho2[0]["status"] == "alive"

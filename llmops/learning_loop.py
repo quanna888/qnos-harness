@@ -267,6 +267,30 @@ def _retire_superseded(by_id: dict, candidates: list[dict]) -> None:
                       "superseded_by": moi[0]}
 
 
+LESSONS_TRACE_PREFIX = "tasks/lessons.md — mục «"
+
+
+def retire_removed(store: list[dict], candidates: list[dict]) -> tuple[list[dict], int]:
+    """Bài đang sống chưng từ một mục sổ đã bị xóa thì chuyển sang «removed».
+
+    Chỉ xét bài nguồn sổ bài học (`trace` bắt đầu bằng tiền tố mục sổ); bài
+    từ vết phiên và bài người đã tắt giữ nguyên. Lượt chưng không có ứng viên
+    nào (sổ rỗng hoặc đọc hỏng) thì không rút bài nào, để không xóa sạch kho."""
+    if not candidates:
+        return store, 0
+    con = {c.get("trace") for c in candidates}
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    ra, n = [], 0
+    for i in store:
+        if (i.get("status") == "alive" and i.get("source") == "manual"
+                and str(i.get("trace", "")).startswith(LESSONS_TRACE_PREFIX)
+                and i["trace"] not in con):
+            i = {**i, "status": "removed", "removed_at": now}
+            n += 1
+        ra.append(i)
+    return ra, n
+
+
 def disable(store: list[dict], instinct_id: str, reason: str,
             now: datetime | None = None) -> tuple[list[dict], int]:
     """Tắt một instinct — trả về kho đã sửa và số dòng bị tắt.
@@ -530,7 +554,10 @@ def main() -> None:
         if LESSONS_FILE.exists():
             uv += distill_from_lessons(LESSONS_FILE.read_text(encoding="utf-8"))
         store, added, updated = add_to_store(store, uv)
+        store, removed = retire_removed(store, uv)
         write_store(store)
+        if removed:
+            print(f"✓ {removed} bài rời kho vì mục sổ của nó đã bị xóa")
         if added == 0:
             print(f"✓ không có bài học mới — kết quả hợp lệ (bài học không có ca thật đứng sau "
                   f"thì không ép ra) · {updated} bồi tin cậy · kho {len(store)} dòng")
