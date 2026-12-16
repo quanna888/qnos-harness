@@ -75,7 +75,8 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
                  maturity_lines: list[str] | None = None,
                  prose_lines: list[str] | None = None,
                  scorecard_lines: list[str] | None = None,
-                 rule_lines: list[str] | None = None) -> str:
+                 rule_lines: list[str] | None = None,
+                 reply_flag_lines: list[str] | None = None) -> str:
     """Thân báo cáo sáng — file máy-sinh, hook block-generated-file-edit bảo vệ."""
     step_lines = "\n".join(f"| {item_name} | {kq} |" for item_name, kq in steps.items())
     maturity_block = ("\n## Thang đo trưởng thành harness — kỳ này cạnh kỳ trước\n\n"
@@ -93,6 +94,22 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
                   "`~/.claude/rules` bằng `make release`. Máy chỉ đề xuất; Giám đốc duyệt trước "
                   "khi sửa. Số liệu đầy đủ ở `traces/rule-scorecard.json`.\n\n"
                   + "\n".join(rule_lines) + "\n") if rule_lines else ""
+    reply_flag_block = (
+        "\n## Đoạn khó hiểu trong câu trả lời — hook đọc lại, chỉ đo, không chặn\n\n"
+        "Sau mỗi câu trả lời, hook `check_reply.py` cho một model rẻ (Haiku) đọc lại hai lượt, "
+        "như một người không theo dõi cuộc trò chuyện. Mỗi lượt chấm một đoạn là **nặng** khi "
+        "người đọc không nắm được ý chính của cả đoạn đó, ví dụ câu thiếu chủ ngữ hoặc dùng tên "
+        "tự đặt chưa giải nghĩa; chấm **nhẹ** khi vẫn hiểu ý nhưng có chỗ vụng. Hook chỉ ghi "
+        "sổ, không bắt viết lại.\n\n"
+        "Độ tin của số: Giám đốc đã soát 40 đoạn model chấm nặng, 25 đoạn là lỗi thật và 15 "
+        "đoạn là chấm nhầm. Vì vậy chỉ đọc xu hướng giữa các tuần, không coi mỗi con số là số "
+        "lỗi thật. Một bản sửa luật hoặc skill viết có tác dụng khi tỉ lệ trên 100 câu trả lời "
+        "ở các tuần sau bản sửa thấp hơn các tuần trước. Hook đã đổi cách đọc hai lần: ngày "
+        "10/12/2026 bắt đầu gửi kèm câu lệnh của Giám đốc, ngày 11/12/2026 chuyển từ một lượt "
+        "đọc sang hai lượt. Số của các tuần trước 11/12/2026 vì thế không so được với số từ "
+        "ngày đó trở đi. Sổ đầy đủ ở "
+        "`~/.config/qnos/check-reply/log.jsonl`.\n\n"
+        + "\n".join(reply_flag_lines) + "\n") if reply_flag_lines else ""
     if red_flags:
         flag_lines = "\n".join(f"- {c}" for c in red_flags[:RED_FLAG_CAP])
         if len(red_flags) > RED_FLAG_CAP:
@@ -129,7 +146,7 @@ Ca chạy lúc {now:%H:%M}. Muốn đổi nội dung báo cáo: sửa `qnos-harn
 {step_lines}
 
 Thống kê: {tk}
-{maturity_block}{scorecard_block}{rule_block}{prose_block}
+{maturity_block}{scorecard_block}{rule_block}{prose_block}{reply_flag_block}
 ## Cờ đỏ cần Giám đốc
 
 {flag_lines}
@@ -393,6 +410,14 @@ def main() -> None:
     prose_lines = prose_counting(in_window)
     steps["soát văn (chế độ đếm, không chặn)"] = (
         prose_lines[0] if prose_lines else "0 phát hiện trong cửa sổ")
+    from llmops import reply_flags
+    try:
+        reply_flag_lines = reply_flags.run(now)
+        steps["đếm đoạn khó hiểu theo tuần (sổ hook check_reply)"] = (
+            f"{len(reply_flag_lines) - 2} tuần" if reply_flag_lines else "chưa có sổ")
+    except Exception as e:  # sổ hỏng không được làm sập cả ca
+        reply_flag_lines = []
+        steps["đếm đoạn khó hiểu theo tuần (sổ hook check_reply)"] = f"lỗi: {e}"
     # Bài học mang nhãn no_effect / hurt đã rời cửa nạp — việc của người, nên lên cờ đỏ.
     from llmops import learning_loop as _learning_loop
     lesson_flags = _learning_loop.red_flags(_learning_loop.read_store())
@@ -404,7 +429,8 @@ def main() -> None:
     report = report_path(now)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(write_report(now, steps, red_flags, stats, blind_spots, maturity_lines,
-                                   prose_lines, scorecard_lines, rule_lines),
+                                   prose_lines, scorecard_lines, rule_lines,
+                                   reply_flag_lines),
                       encoding="utf-8")
 
     MARKER_FILE.write_text(json.dumps(
