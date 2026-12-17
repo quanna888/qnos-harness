@@ -57,6 +57,9 @@ PROSE_TERM_CAP = 8        # trần số từ hay trúng nhất in ra ở mục s
 
 # ---------------------------------------------------------------- hàm thuần
 
+CHAIN_PER_NIGHT = 5  # số việc bị sửa máy dò chuỗi viết phiếu mỗi đêm; chưa đặt trần chi phí (chốt 14/12/2026)
+
+
 def should_run(now: datetime, marker: dict | None) -> bool:
     """Hôm nay đã chạy thì thôi — marker hỏng hay thiếu thì coi như chưa chạy."""
     if not isinstance(marker, dict):
@@ -77,9 +80,11 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
                  scorecard_lines: list[str] | None = None,
                  rule_lines: list[str] | None = None,
                  reply_flag_lines: list[str] | None = None,
-                 skill_correction_lines: list[str] | None = None) -> str:
+                 skill_correction_lines: list[str] | None = None,
+                 proposal_lines: list[str] | None = None) -> str:
     """Thân báo cáo sáng — file máy-sinh, hook block-generated-file-edit bảo vệ."""
     step_lines = "\n".join(f"| {item_name} | {kq} |" for item_name, kq in steps.items())
+    proposal_block = ("\n" + "\n".join(proposal_lines) + "\n") if proposal_lines else ""
     maturity_block = ("\n## Thang đo trưởng thành harness — kỳ này cạnh kỳ trước\n\n"
                       "Số đếm tất định trên vết, chuỗi điểm ở `traces/maturity-series.jsonl` "
                       "của repo qnos-harness (5 chiều mượn khung Better Harness của Qoder, "
@@ -148,7 +153,7 @@ objective: "Báo cáo ca đêm harness {now:%Y-%m-%d} — máy sinh: việc đã
 # Ca đêm harness — {now:%Y-%m-%d}
 
 Ca chạy lúc {now:%H:%M}. Muốn đổi nội dung báo cáo: sửa `qnos-harness/llmops/night_shift.py`, không sửa tay file này.
-
+{proposal_block}
 ## Việc đã làm
 
 | Bước | Kết quả |
@@ -435,6 +440,10 @@ def main() -> None:
     except Exception as e:  # transcript hỏng không được làm sập cả ca
         skill_correction_lines = []
         steps["đếm việc thật bị sửa theo skill"] = f"lỗi: {e}"
+    # Máy dò chuỗi chạy SAU máy đếm câu sửa: máy đếm dựng lại episodes.jsonl có Haiku chấm câu sửa.
+    from llmops import chain
+    steps["máy dò chuỗi viết phiếu đề xuất"] = _chay_module(["llmops.chain", "--latest", str(CHAIN_PER_NIGHT)])
+    proposal_lines = chain.pending_lines(chain.read_queue(TRACES_DIR / "proposals.jsonl"))
     # Bài học mang nhãn no_effect / hurt đã rời cửa nạp — việc của người, nên lên cờ đỏ.
     from llmops import learning_loop as _learning_loop
     lesson_flags = _learning_loop.red_flags(_learning_loop.read_store())
@@ -447,7 +456,7 @@ def main() -> None:
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(write_report(now, steps, red_flags, stats, blind_spots, maturity_lines,
                                    prose_lines, scorecard_lines, rule_lines,
-                                   reply_flag_lines, skill_correction_lines),
+                                   reply_flag_lines, skill_correction_lines, proposal_lines),
                       encoding="utf-8")
 
     MARKER_FILE.write_text(json.dumps(
