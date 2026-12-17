@@ -29,13 +29,15 @@ canh lệch của Qoder Repo Wiki rút về mức file:
 
 Máy dò thứ tám hiện thực nhịp BẢO TRÌ của luật kho căn cứ (vault-foundations):
 
-  8. KHO CĂN CỨ       — hai phép đếm trên `06 Ontology/foundations.md`:
+  8. KHO CĂN CỨ       — ba phép đếm trên `06 Ontology/foundations.md`:
                      (a) căn cứ tự chế: khối Căn cứ trong tài liệu nêu khóa
                      không có trong kho (lọt lint lúc viết, hoặc mục kho bị xóa
                      sau khi tài liệu đã trỏ); (b) căn cứ mồ côi: mục kho không
                      có tham chiếu nào sau FOUNDATION_QUARANTINE_DAYS ngày kể
                      từ commit đầu đưa khóa vào kho → đề xuất xóa (luật tinh
-                     gọn). Máy chỉ BÁO — quyền xóa/giữ là của Giám đốc.
+                     gọn); (c) nháp hết hạn: mục nháp chỉ một tài liệu trỏ sau
+                     cùng thời hạn → đề xuất xóa. Máy chỉ BÁO — quyền xóa/giữ
+                     là của Giám đốc.
 
 Hai luật cứng của mục điểm mù:
 
@@ -190,6 +192,23 @@ def foundation_key_rows(kho_keys: set[str], ref_counts: dict[str, int],
                 "can-cu-mo-coi", f"`{key}`",
                 f"{age} ngày trong kho mà không tài liệu nào trỏ tới — đề xuất xóa "
                 f"(luật tinh gọn); quyền xóa/giữ của Giám đốc"))
+    return rows
+
+
+def foundation_draft_expiry_rows(kho_status: dict[str, str], ref_counts: dict[str, int],
+                                 key_ages_days: dict[str, int | None],
+                                 quarantine: int = FOUNDATION_QUARANTINE_DAYS) -> list[str]:
+    """Mục NHÁP chỉ có đúng một tài liệu trỏ sau thời gian cách ly: đăng ký để dùng
+    một lần, chưa ai dùng lại → đề xuất xóa. Mục không ai trỏ đã có máy mồ côi lo."""
+    rows: list[str] = []
+    for key in sorted(kho_status):
+        age = key_ages_days.get(key)
+        if ("nháp" in kho_status[key] and ref_counts.get(key, 0) == 1
+                and age is not None and age > quarantine):
+            rows.append(blind_spot_rows(
+                "can-cu-nhap-het-han", f"`{key}`",
+                f"{age} ngày còn nháp mà chỉ một tài liệu trỏ tới — đề xuất xóa, "
+                f"hoặc Giám đốc duyệt nếu muốn giữ"))
     return rows
 
 
@@ -425,9 +444,10 @@ def scan(now: datetime | None = None) -> list[str]:
         kho_file = VAULT_QN_OS / "06 Ontology" / "foundations.md"
         if kho_file.exists():
             from gates.lint_document import KHO_KEY_ROW
-            kho_keys = {m.group(1)
-                        for ln in kho_file.read_text(encoding="utf-8").splitlines()
-                        if (m := KHO_KEY_ROW.match(ln))}
+            kho_status = {m.group(1): ln.strip().strip("|").split("|")[-1].strip("` ").lower()
+                          for ln in kho_file.read_text(encoding="utf-8").splitlines()
+                          if (m := KHO_KEY_ROW.match(ln))}
+            kho_keys = set(kho_status)
             ref_counts: dict[str, int] = {k: 0 for k in kho_keys}
             for item_name, text in doc_texts:
                 if item_name == kho_file.name:
@@ -448,6 +468,7 @@ def scan(now: datetime | None = None) -> list[str]:
                 ts = _key_added_ts(kho_file, k)
                 key_ages[k] = int((now.timestamp() - ts) / 86400) if ts else None
             can_cu_mo_coi = foundation_key_rows(kho_keys, ref_counts, key_ages)
+            can_cu_mo_coi += foundation_draft_expiry_rows(kho_status, ref_counts, key_ages)
     except Exception as e:
         can_cu_tu_che.append(blind_spot_rows("can-cu-tu-che", "llmops/blind_spots.py",
                                      f"máy dò kho căn cứ không chạy được: {e}"))

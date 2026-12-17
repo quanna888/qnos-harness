@@ -78,3 +78,19 @@ def test_skill_technique_keys_doc_ca_frontmatter_va_overlay(tmp_path):
     keys = B.skill_technique_keys(tmp_path)
     assert keys["write-x"] == ["five-whys", "togaf"]
     assert keys["overlay:humanizer"] == ["humanizer-signs-of-ai"]
+
+
+# ---- mục nháp có hạn sống và có lô chờ duyệt
+def test_draft_expiry_bao_muc_nhap_mot_tai_lieu_qua_han():
+    rows = B.foundation_draft_expiry_rows(
+        kho_status={"a": "nháp", "b": "nháp", "c": "đã chốt", "d": "nháp"},
+        ref_counts={"a": 1, "b": 2, "c": 1, "d": 1},
+        key_ages_days={"a": 120, "b": 120, "c": 120, "d": 10},
+    )
+    assert len(rows) == 1 and "`a`" in rows[0] and "đề xuất xóa" in rows[0]
+
+
+def test_draft_expiry_khoa_chua_commit_thi_tha():
+    rows = B.foundation_draft_expiry_rows({"a": "nháp"}, {"a": 1}, {"a": None})
+    assert rows == []
+

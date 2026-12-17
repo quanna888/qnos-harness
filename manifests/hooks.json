@@ -5,6 +5,7 @@
     {"id": "guard-agent-write-zone", "event": "PreToolUse", "matcher": "Write|Edit", "script": "guard_agent_write_zone.py", "timeout": 15},
     {"id": "warn-no-read-zone", "event": "PreToolUse", "matcher": "Read", "script": "warn_no_read_zone.py", "timeout": 15},
     {"id": "lint-on-write · lint-ea-artifact-on-write", "event": "PostToolUse", "matcher": "Write|Edit", "script": "lint_on_write.py", "timeout": 90},
+    {"id": "load-step-foundations", "event": "PostToolUse", "matcher": "Bash", "script": "load_step_foundations.py", "timeout": 15},
     {"id": "check-session-end", "event": "Stop", "matcher": "*", "script": "check_session_end.py", "timeout": 180},
     {"id": "check-reply", "event": "Stop", "matcher": "*", "script": "check_reply.py", "timeout": 90},
     {"id": "load-instincts", "event": "SessionStart", "matcher": "startup|resume|clear", "script": "load_instincts.py", "timeout": 20},

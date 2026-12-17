@@ -333,6 +333,9 @@ HOOK_PURPOSE = {
     "load_instincts_for_prompt.py":
         "Tiêm instinct có từ khóa kích hoạt khớp câu lệnh vừa gõ, mỗi bài một lần trong "
         "phiên. Không khớp thì im lặng.",
+    "load_step_foundations.py":
+        "Sau mỗi lần skill dạng đồ thị ghi vết một bước, tiêm phép thử của các căn cứ "
+        "được gọi tên ở bước kế tiếp. Bước kế không gọi tên căn cứ nào thì im lặng.",
     "catch_up_night_shift.py":
         "Chạy bù ca đêm lúc mở phiên, nếu hôm nay ca chưa chạy.",
 }

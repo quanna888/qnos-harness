@@ -119,3 +119,28 @@ def test_nap_tat_sinh_moi_chi_dung_cache(tmp_path, monkeypatch):
     call_count = []
     cold_read_judge.load_judgements([{"turns": [_rec()]}], call_fn=lambda p: call_count.append(p))
     assert not call_count
+
+
+def test_uu_tien_cham_luot_co_vien_can_cu(tmp_path, monkeypatch):
+    monkeypatch.setattr(cold_read_judge, "JUDGE_FILE", tmp_path / "gk.json")
+    monkeypatch.setattr(cold_read_judge, "TRACES_DIR", tmp_path)
+    monkeypatch.setenv("QNOS_JUDGE", "1")
+    monkeypatch.setenv("QNOS_JUDGE_MAX", "1")
+    prompts = []
+
+    def call_fn(prompt):
+        prompts.append(prompt)
+        return json.dumps({"role": {"verdict": "pass", "reason": "ok"},
+                           "missing_data": {"verdict": "not_applicable", "reason": "ok"}})
+
+    cu = _rec(seq=1, ts="2026-01-01T00:00:00Z",
+              o={"agent": [{"n": "trả lời", "c": "xong.\n\n## Căn cứ\n\n| `poka-yoke` | x | y |"}]})
+    moi = _rec(seq=2, ts="2026-01-02T00:00:00Z")
+    cold_read_judge.load_judgements([{"turns": [cu, moi]}], call_fn=call_fn)
+    assert "cold_read_judge" in cu and "cold_read_judge" not in moi
+
+
+def test_nhan_ra_luot_vien_can_cu():
+    assert cold_read_judge.cites_foundations(
+        _rec(o={"agent": [{"n": "trả lời", "c": "## Căn cứ\n| `five-whys` |"}]}))
+    assert not cold_read_judge.cites_foundations(_rec())

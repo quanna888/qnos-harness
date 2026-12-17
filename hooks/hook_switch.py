@@ -23,6 +23,7 @@ _MIN_PROFILE = {
     "check-reply": 1,             # model rẻ đọc lại câu trả lời cuối lượt, chặn cờ nặng
     "load-instincts": 1,           # tiêm bài học vòng học vào đầu phiên (bài không có từ khóa)
     "load-instincts-for-prompt": 1,  # tiêm bài học có từ khóa kích hoạt khớp câu lệnh vừa gõ
+    "load-step-foundations": 1,  # nạp phép thử căn cứ cho bước kế tiếp của skill dạng đồ thị
     "catch-up-night-shift": 1,         # lưới chạy bù ca đêm — kích tiến trình nền khi quá hạn
     "warn-no-read-zone": 2,      # chỉ nhắc — mức strict mới bật
 }

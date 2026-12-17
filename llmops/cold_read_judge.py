@@ -46,6 +46,16 @@ def needs_scoring(rec: dict) -> bool:
     return bool(rec.get("wrote"))
 
 
+CAN_CU_MARK = re.compile(r"Căn cứ[^\n]*\n(?:[^\n]*\n){0,3}?[^\n]*`[a-z0-9-]+`")
+
+
+def cites_foundations(rec: dict) -> bool:
+    """Lượt có khối Căn cứ trỏ khóa trong câu trả lời: đáng chấm trước, vì đó là chỗ
+    phép thử phải được áp thật (luật vault-foundations, nhịp ÁP)."""
+    text = json.dumps(rec.get("o") or {}, ensure_ascii=False).replace("\\n", "\n")
+    return bool(CAN_CU_MARK.search(text))
+
+
 def _agent_contract(kind: str) -> str:
     """Nội dung hợp đồng của thợ phụ (agents/<loai>.md) — rỗng nếu không có."""
     f = AGENTS_DIR / f"{kind}.md"
@@ -142,7 +152,7 @@ def _call_llm(model: str, prompt: str) -> str | None:
 
 def load_judgements(sessions: list[dict], call_fn=None) -> None:
     """Gắn điểm giám khảo cho các lượt đáng chấm của mọi phiên: lượt đã có trong
-    cache dùng lại; lượt mới chấm tối đa QNOS_JUDGE_MAX (ưu tiên mới nhất)."""
+    cache dùng lại; lượt mới chấm tối đa QNOS_JUDGE_MAX (ưu tiên lượt có khối Căn cứ, rồi mới nhất)."""
     model = os.environ.get("QNOS_JUDGE_MODEL", DEFAULT_MODEL)
     call_fn = call_fn or (lambda p: _call_llm(model, p))
     cache: dict[str, dict] = {}
@@ -165,7 +175,7 @@ def load_judgements(sessions: list[dict], call_fn=None) -> None:
     newly_generated = os.environ.get("QNOS_JUDGE", "1") != "0"
     judge_cap = int(os.environ.get("QNOS_JUDGE_MAX", "12"))
     if newly_generated and unscored:
-        unscored.sort(key=lambda l: l.get("ts") or "", reverse=True)
+        unscored.sort(key=lambda l: (cites_foundations(l), l.get("ts") or ""), reverse=True)
         picked, missed = unscored[:judge_cap], unscored[judge_cap:]
         print(f"  giám khảo: chấm {len(picked)} lượt (model {model})"
               + (f" — {len(missed)} lượt trượt trần QNOS_JUDGE_MAX={judge_cap}, "
