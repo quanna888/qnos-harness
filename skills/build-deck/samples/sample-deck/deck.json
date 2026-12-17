@@ -1,0 +1,19 @@
+{
+ "title": "Bộ mẫu",
+ "figures": "figures.js",
+ "slides": [
+  {"kind": "cover", "title": "Bộ mẫu dựng hình từ nội dung", "content": {"unit": "ĐƠN VỊ MẪU", "subtitle": "Số liệu giả định", "event": "Buổi họp mẫu"}},
+  {"kind": "contents", "title": "Nội dung", "content": {"rows": [{"title": "Chỗ làm chậm", "page": 3}, {"title": "Kết luận", "page": 4}]}},
+  {"id": "slow-step", "kind": "figure", "kicker": "BỘ MẪU", "title": "Một khâu đang làm chậm cả chuỗi",
+   "message": "Việc nằm chờ lâu nhất ở khâu kiểm tra, nên tăng tốc khâu khác không làm cả chuỗi nhanh hơn",
+   "sketch": {"object": "chuỗi bốn khâu từ nhận việc tới bàn giao, mỗi khâu có số ngày", "change": "khâu kiểm tra nổi lên vì giữ việc lâu nhất",
+              "relation": "mũi tên nối khâu trước sang khâu sau", "focus": "khâu kiểm tra với 9 ngày",
+              "question": "Khâu nào giữ việc lâu nhất?", "answer": "Khâu kiểm tra, 9 ngày",
+              "pattern": {"id": "one-step-share", "evidence": {"các khâu theo thứ tự": ["nhận việc", "thực hiện", "kiểm tra", "bàn giao"],
+                          "số đo của từng khâu": ["nhận việc 1 ngày", "thực hiện 2 ngày", "kiểm tra 9 ngày", "bàn giao 1 ngày"]}}},
+   "facts": [{"value": "1 ngày", "kind": "giả định", "quote": "nhận việc 1 ngày, bàn giao 1 ngày"}, {"value": "2 ngày", "kind": "giả định", "quote": "thực hiện 2 ngày"},
+             {"value": "9 ngày", "kind": "giả định", "quote": "kiểm tra 9 ngày"}],
+   "bar": "Tăng tốc khâu thực hiện không làm cả chuỗi nhanh hơn.", "source": "Nguồn: số liệu giả định của bộ mẫu"},
+  {"kind": "statement", "title": "Kết luận", "message": "Gỡ chỗ nghẽn trước", "content": {"text": "Gỡ chỗ nghẽn trước, rồi mới tăng tốc phần còn lại."}}
+ ]
+}

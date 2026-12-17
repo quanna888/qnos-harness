@@ -1,0 +1,29 @@
+{
+ "_doc": "Bộ nhận diện mặc định: màu, phông, cỡ chữ, khổ trang tính bằng inch. Đơn vị khác thì chép file này, sửa giá trị và truyền đường dẫn vào assemble_deck.js bằng --tokens.",
+ "font": "Arial",
+ "page": {
+  "w": 20,
+  "h": 11.25,
+  "margin": 0.8
+ },
+ "colors": {
+  "accent": "EE0033",
+  "accent_dark": "9E1F1F",
+  "tint": "FDE6EC",
+  "tint_dark": "F7C2CE",
+  "ink": "1A1A1A",
+  "text": "333333",
+  "muted": "6B6B6B",
+  "box": "F2F2F2",
+  "line": "BDBDBD",
+  "white": "FFFFFF"
+ },
+ "sizes": {
+  "kicker": 18,
+  "title": 36,
+  "body": 20,
+  "lead": 22,
+  "small": 18,
+  "note": 14
+ }
+}

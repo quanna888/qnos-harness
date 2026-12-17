@@ -222,6 +222,12 @@
       "dir": true
     },
     {
+      "src": "skills/build-deck",
+      "dst": "QN OS/.claude/skills/build-deck",
+      "stamp": true,
+      "dir": true
+    },
+    {
       "src": "skills/write-document",
       "dst": "QN OS/.claude/skills/write-document",
       "stamp": true,
