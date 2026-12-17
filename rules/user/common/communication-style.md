@@ -39,6 +39,8 @@ Mọi câu trả lời phải: **kết-luận-trước · câu chữ dễ hiểu
 
 Hai luật viết lấy nguyên từ skill: **cấm bịa** (không thêm fact, tên, số, ngày, trích dẫn không có trong nguồn; cần số cụ thể thì hỏi user) và **cảm giác người đọc trước** (viết theo trạng thái của user lúc đọc: đang chờ quyết, đang bị chặn, đang soát lỗi).
 
+**Nói lại yêu cầu trước khi làm:** yêu cầu phức tạp (nhiều bước, đụng thiết kế hay kiến trúc, có nhiều cách hiểu) hoặc có chỗ Claude chưa chắc nghĩa thì gọi skill `in-your-own-words` trước: nói lại bằng lời của mình mục tiêu và vấn đề user muốn giải, chờ user xác nhận rồi mới làm. Yêu cầu một bước, nghĩa rõ (commit, chạy một lệnh, sửa đúng chỗ đã chỉ) thì làm luôn.
+
 **Format theo ngữ cảnh (chọn 1):**
 - Hỏi nhanh / xác nhận: 1 đến 2 câu, câu chốt trước, không đề mục.
 - Giải thích / phân tích: câu chốt → các ý đánh số → ví dụ dưới mỗi ý.
