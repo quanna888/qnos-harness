@@ -42,16 +42,32 @@ def _blocks(skill_dir: Path, spec: dict) -> list[dict]:
     return data["types"][key]["blocks"]
 
 
+def _merge_layers(reg: dict, spec: dict) -> dict:
+    """Loại khai hai lớp (format = thể thức theo loại văn bản, purpose = nội dung theo
+    mục đích) thì gộp: khối bắt buộc của hai lớp nối nhau, script và đường xuất lấy
+    từ lớp thể thức, khai trực tiếp trong loại thì đè lên lớp."""
+    fmt = reg.get("formats", {}).get(spec.get("format"), {}) if "format" in spec else {}
+    pur = reg.get("purposes", {}).get(spec.get("purpose"), {}) if "purpose" in spec else {}
+    merged = {**fmt, **{k: v for k, v in spec.items() if k not in ("format", "purpose")}}
+    if "blocks" not in spec and (fmt or pur):
+        merged["blocks"] = fmt.get("blocks", []) + pur.get("blocks", [])
+    merged["purpose_reference"] = pur.get("reference")
+    return merged
+
+
 def load(type_key: str, skill_dir: Path = SKILL_DIR) -> dict:
     reg = registry(skill_dir)
     types = reg["types"]
     if type_key not in types:
         raise UnknownType(
             f"Loại '{type_key}' chưa có gói khuôn. Các loại đã đăng ký: {sorted(types)}. "
-            "Mở gói mới cần ba bản thật cùng loại.")
-    spec = types[type_key]
+            "Đúc gói mới từ chính văn bản thật đang viết: khai lớp thể thức ở formats, "
+            "lớp nội dung ở purposes, rồi thêm một khóa dưới types.")
+    raw = types[type_key]
+    spec = _merge_layers(reg, raw)
     scripts = {name: _resolve(skill_dir, rel) for name, rel in spec.get("scripts", {}).items()}
-    files = {name: _resolve(skill_dir, spec.get(name)) for name in ("reference", "template")}
+    files = {name: _resolve(skill_dir, spec.get(name))
+             for name in ("reference", "template", "purpose_reference")}
     blocks_src = spec.get("blocks_from", "").partition("#")[0]
     to_check = [p for p in list(scripts.values()) + list(files.values()) if p]
     if blocks_src:
@@ -65,6 +81,8 @@ def load(type_key: str, skill_dir: Path = SKILL_DIR) -> dict:
         "five_questions": spec["five_questions"],
         "reference": files["reference"],
         "template": files["template"],
+        "purpose_reference": files["purpose_reference"],
+        "layers": {k: raw[k] for k in ("format", "purpose") if k in raw},
         "vault_template": spec.get("vault_template"),
         "blocks": [] if missing_files else _blocks(skill_dir, spec),
         "scripts": scripts,

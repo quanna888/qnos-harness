@@ -1,5 +1,5 @@
 {
-  "_doc": "Danh mục loại tờ trình mà skill write-approval-memo có khuôn. scripts/check_memo.py đọc file này. Mỗi khối có pattern (regex, không phân biệt hoa thường, so trên từng đoạn văn đã bỏ ký hiệu markdown và nối các dòng bị ngắt), heading (true = chỉ tính khi đoạn đó ngắn như một tiêu đề, để câu nhắc trong thân bài không được tính), level (error = thiếu là hỏng; warning = nên có) và ordered (true = khối nằm trong chuỗi thứ tự bắt buộc). Thêm loại mới: thêm một khóa dưới types, kèm file khuôn ở references/ và bộ xương ở templates/.",
+  "_doc": "Danh mục loại tờ trình mà gói khuôn tờ trình của skill write-document có khuôn. scripts/check_memo.py đọc file này. Mỗi khối có pattern (regex, không phân biệt hoa thường, so trên từng đoạn văn đã bỏ ký hiệu markdown và nối các dòng bị ngắt), heading (true = chỉ tính khi đoạn đó ngắn như một tiêu đề, để câu nhắc trong thân bài không được tính), level (error = thiếu là hỏng; warning = nên có) và ordered (true = khối nằm trong chuỗi thứ tự bắt buộc). Thêm loại mới: thêm một khóa dưới types, kèm file khuôn ở references/ và bộ xương ở templates/.",
   "types": {
     "investment-procurement": {
       "label": "Tờ trình đầu tư mua sắm",

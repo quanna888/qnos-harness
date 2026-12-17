@@ -1,0 +1,19 @@
+# Workflow: bài trình bày có slide (tham luận, deck chào khách), từ mục tiêu tới bản gửi đi.
+# Loại văn bản (talk-strategy, sales-deck) do write-document chốt ở nút state-purpose; gói khuôn
+# của loại quyết khối bắt buộc, nguồn và đường xuất. Chuỗi giống nhau cho mọi loại có slide.
+name: talk-with-slides
+description: Viết nội dung và lời nói theo slide, dựng slide, duyệt bằng comment trên trang artifact, rồi xuất DOCX và PPTX
+triggers: ["viết tham luận", "chuẩn bị bài trình bày", "bài cho hội nghị", "tham luận có slide", "làm slide bán hàng", "deck chào khách", "proposal trình khách hàng"]
+steps:
+  - skill: write-document
+    mode: draft-for-chain   # chặng 1 tới hết chặng 4; bước duyệt của chuỗi thay director-review
+    on_error: stop
+  - skill: build-deck
+    mode: locked-content    # câu chốt lấy từ tiêu đề slide của bản nội dung; không dừng riêng
+    on_error: stop
+  - skill: revise-from-feedback
+    mode: artifact-review   # duyệt bằng comment trên trang; Giám đốc chưa duyệt thì không xuất
+    on_error: stop
+  - skill: write-document
+    mode: export-only       # soát số lại trên bản đã duyệt rồi xuất
+    on_error: stop

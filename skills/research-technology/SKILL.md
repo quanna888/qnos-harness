@@ -23,7 +23,7 @@ Skill này đóng khuôn loại việc viết bài nghiên cứu sản phẩm/c�
 Bản MÁY-SINH từ qnos-harness (`skills/research-technology/SKILL.md`). Sửa ở đó rồi `make release`. SoT thiết kế: ticket `(C) Ticket — Skill research-technology` trong project Harness vận hành vault.
 
 ## Khi nào dùng
-User cần bài nghiên cứu có chiều sâu về một sản phẩm hoặc công nghệ. Nếu là báo cáo vận hành từ số liệu sống → skill `write-ops-report`. Nếu là tham luận chiến lược của Giám đốc → skill `write-strategy-talk`.
+User cần bài nghiên cứu có chiều sâu về một sản phẩm hoặc công nghệ. Nếu là báo cáo vận hành từ số liệu sống → skill `write-document`, loại báo cáo vận hành. Nếu là tham luận chiến lược của Giám đốc → workflow `talk-with-slides` của skill `run-workflow`.
 
 ## File kèm
 

@@ -9,10 +9,10 @@ loai: "bao-cao"
 
 **Dùng khi nào:** Giám đốc duyệt nội dung trước khi xuất DOCX; các ô ⟨chờ chốt⟩ do Giám đốc điền trước khi phát hành.
 
-**Đứng đâu:** <nguồn nội dung, mỗi wikilink kèm nửa câu giải thích file đó là gì>; số liệu kinh phí sinh từ file `budget.json` cùng thư mục bằng skill `write-approval-memo`.
+**Đứng đâu:** <nguồn nội dung, mỗi wikilink kèm nửa câu giải thích file đó là gì>; số liệu kinh phí sinh từ file `budget.json` cùng thư mục bằng `scripts/compute_budget.py` của skill `write-document`.
 
 > [!note]- Luật vận hành (cho Claude)
-> File này là nguồn nội dung của tờ trình; bản DOCX dựng từ đây bằng `scripts/export_docx.py` của skill `write-approval-memo`, sửa nội dung thì sửa ở đây rồi xuất lại. Mọi số tiền lấy từ `computed.json` do `compute_budget.py` sinh từ `budget.json` cùng thư mục: sửa số thì sửa `budget.json`, chạy lại script, dán lại bảng; không gõ tay số trong file này. Ô ⟨chờ chốt⟩ chỉ Giám đốc điền. Soát bằng `check_memo.py` sau mỗi lần sửa.
+> File này là nguồn nội dung của tờ trình; bản DOCX dựng từ đây bằng `scripts/export_memo_docx.py` của skill `write-document`, sửa nội dung thì sửa ở đây rồi xuất lại. Mọi số tiền lấy từ `computed.json` do `compute_budget.py` sinh từ `budget.json` cùng thư mục: sửa số thì sửa `budget.json`, chạy lại script, dán lại bảng; không gõ tay số trong file này. Ô ⟨chờ chốt⟩ chỉ Giám đốc điền. Soát bằng `check_memo.py` sau mỗi lần sửa.
 
 ## Kết luận trước
 

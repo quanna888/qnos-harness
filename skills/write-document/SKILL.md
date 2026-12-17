@@ -1,13 +1,13 @@
 ---
 name: write-document
-description: Viết văn bản gửi người đọc (mọi loại gồm báo cáo, tờ trình, và các loại được đăng ký thêm trong references/report-types.json) theo một pipeline chung năm chặng, biên dịch theo AIP thành đồ thị 27 nút. Chặng 1 chốt mục tiêu (vì sao viết, người đọc cần làm gì, câu chốt, mạch kể) sau một vòng nghiên cứu cách kể và chủ đề; chặng 2 thu thập bằng chứng theo từng luận điểm vào một file dữ liệu; chặng 3 xếp mạch kể vào khuôn của loại văn bản rồi viết; chặng 4 chấm năm lớp (số, hình thức, mục đích, phản biện, giọng văn); chặng 5 khóa bản agent viết, trình Giám đốc duyệt và dựng bản gửi đi. Phần khác nhau giữa các loại văn bản nằm trong gói khuôn đăng ký ở references/report-types.json; loại đã có gói đủ là tờ trình đầu tư mua sắm, loại báo cáo vận hành có gói chưa đủ. Dùng khi user nói "viết báo cáo", "viết tờ trình", "soạn báo cáo gửi Tổng Giám đốc", "báo cáo tháng", "tờ trình xin kinh phí" và muốn đi qua bước chốt mục đích và câu chuyện trước khi viết.
+description: Viết văn bản gửi người đọc (mọi loại gồm báo cáo, tờ trình, và các loại được đăng ký thêm trong references/report-types.json) theo một pipeline chung năm chặng, biên dịch theo AIP thành đồ thị 27 nút. Chặng 1 chốt mục tiêu (vì sao viết, người đọc cần làm gì, câu chốt, mạch kể) sau một vòng nghiên cứu cách kể và chủ đề; chặng 2 thu thập bằng chứng theo từng luận điểm vào một file dữ liệu; chặng 3 xếp mạch kể vào khuôn của loại văn bản rồi viết; chặng 4 chấm năm lớp (số, hình thức, mục đích, phản biện, giọng văn); chặng 5 khóa bản agent viết, trình Giám đốc duyệt và dựng bản gửi đi. Phần khác nhau giữa các loại văn bản nằm trong gói khuôn đăng ký ở references/report-types.json; loại đã có gói đủ là tờ trình đầu tư mua sắm; loại báo cáo vận hành, loại tham luận chiến lược (ghép lớp thể thức Tham luận với lớp nội dung Chiến lược) và loại bài chào khách hàng có slide (ghép lớp Tham luận với lớp nội dung Chào hàng) có gói chưa đủ. Bài có slide chạy trong chuỗi talk-with-slides của run-workflow; bài đã có deck chỉ cần lời nói thì chạy chế độ speech-for-existing-deck. Dùng khi user nói "viết báo cáo", "viết tờ trình", "soạn báo cáo gửi Tổng Giám đốc", "báo cáo tháng", "tờ trình xin kinh phí", "soạn TTr", "tờ trình mua sắm", "xin chủ trương đầu tư", "tờ trình thuê ngoài", "tổng hợp số liệu", "viết script thuyết trình", "viết lời dẫn cho deck", "kịch bản nói cho slide".
 vong_nghien_cuu: co
 nap_bat_buoc:
   - "skills/write-document/references/stage-contracts.md"
   - "skills/write-document/references/report-types.json"
   - "file reference và template của loại văn bản, do nút load-type-package trả về"
 gates: [lint_document]
-techniques: [aip-skill-graph, conclusion-first, cold-read-review, take-vs-fact, plain-language, humanizer-signs-of-ai, model-as-source, poka-yoke]
+techniques: [aip-skill-graph, cold-read-review, take-vs-fact, plain-language, humanizer-signs-of-ai, model-as-source, poka-yoke]
 inputs:
   - "một đến hai câu của Giám đốc: người đọc là ai, họ cần quyết hay cần biết điều gì"
   - "nguồn bằng chứng: số đang sống trên GSheet và dashboard của project, số do các phòng giữ, quyết định và tài liệu trong vault, nguồn ngoài từ vòng nghiên cứu"
@@ -31,14 +31,16 @@ purpose: >
   học) và các câu hỏi vào đồ thị Neo4j thuộc đợt sau của ticket thiết kế.
 
 trigger_when:
-  - User nói "viết báo cáo", "viết tờ trình", "soạn báo cáo gửi Tổng Giám đốc", "báo cáo tháng", "tờ trình xin kinh phí".
+  - User nói "viết báo cáo", "viết tờ trình", "soạn báo cáo gửi Tổng Giám đốc", "báo cáo tháng", "tờ trình xin kinh phí", "soạn TTr", "tờ trình mua sắm", "xin chủ trương đầu tư", "tờ trình thuê ngoài", "tổng hợp số liệu".
+  - User đã có deck và nói "viết script thuyết trình", "viết lời dẫn cho deck", "kịch bản nói cho slide", "lời thuyết minh từng slide" (chế độ speech-for-existing-deck).
   - Cần một văn bản gửi cấp trên mà người đọc phải quyết hoặc phải nắm một điều cụ thể sau khi đọc.
   - Đã có bản nháp và cần chấm lại theo năm lớp trước khi gửi.
 
 do_not_use_when:
-  - Loại văn bản chưa có gói khuôn trong references/report-types.json. Nút load-type-package sẽ dừng; mở gói mới từ ba bản thật cùng loại rồi mới chạy.
-  - Cần bài nghiên cứu công nghệ (skill write-tech-research), tham luận (skill write-strategy-talk), slide bán hàng (skill write-sales-deck) hoặc kịch bản nói (skill write-talk-script).
-  - Chỉ cần rà soát tiến độ các phòng trước giao ban (skill review-work-progress).
+  - Loại văn bản chưa có gói khuôn trong references/report-types.json. Nút load-type-package sẽ dừng; đúc gói mới từ chính văn bản thật đang viết, theo hai lớp thể thức và nội dung, rồi mới chạy.
+  - Cần bài nghiên cứu công nghệ (skill research-technology).
+  - Bài cần cả slide, ví dụ tham luận hay bài chào khách: chạy chuỗi talk-with-slides của run-workflow, chuỗi gọi skill này ở chế độ draft-for-chain và export-only.
+  - Chỉ cần rà soát tiến độ các phòng trước giao ban (skill track-work-progress).
 
 scope_and_approval: >
   Chỉ ghi vào thư mục hồ sơ của văn bản trong vault. Không gửi, không nộp, không đăng văn bản
@@ -74,7 +76,7 @@ steps:
   - name: load-type-package
     description: >
       Chạy "python3 scripts/load_type_package.py <loại> --run <run_id>". Mã thoát 2 là loại chưa
-      có gói khuôn: dừng, báo Giám đốc các loại đã đăng ký và đề xuất mở gói mới từ ba bản thật.
+      có gói khuôn: dừng, báo Giám đốc các loại đã đăng ký và đề xuất đúc gói mới từ chính văn bản đang viết.
       Mã thoát 3 là gói trỏ file không tồn tại: dừng và báo đúng file. Gói có status incomplete
       thì đi tiếp và báo Giám đốc gói còn thiếu phần nào. Sau đó chạy "python3 scripts/dossier.py
       start --root <thư mục project sở hữu văn bản> --title <tên> --type <loại> --reader <người
@@ -278,7 +280,8 @@ steps:
       thì quay lại chặng 2, không viết tạm. Dòng status waiting ghi ⟨chờ chốt⟩. Giao agent
       report-writer nếu loại là báo cáo từ dữ liệu sống. Nút này là đích của cạnh lùi từ check-form
       và check-voice.
-      Căn cứ áp ở nút này: khóa `conclusion-first`, khóa `plain-language`.
+      Căn cứ áp ở nút này: khóa `plain-language`. Khung kết luận trước chỉ dành cho câu trả lời
+      gửi Giám đốc, không dùng làm xương văn bản; thứ tự mục lấy từ khuôn nội dung của loại.
     depends_on: [map-storyline-to-template]
     inputs:
       - name: mapping
@@ -463,18 +466,53 @@ modes:
     body: >
       Đã có bản nháp và thư mục hồ sơ. Chạy từ check-numbers tới director-review; các nút trước ghi
       vết skip. Thiếu goal.md hoặc evidence.json thì dừng và báo thiếu file nào, không tự dựng lại.
+  - name: draft-for-chain
+    body: >
+      Chạy khi một chuỗi skill của run-workflow gọi write-document làm bước đầu, ví dụ chuỗi
+      talk-with-slides. Chạy từ start-run tới freeze-agent-draft như default; director-review,
+      export-format và receive-sent-version ghi vết skip vì bước duyệt của chuỗi thay chúng; end-run
+      đóng vết với status ok. Trả về đường thư mục hồ sơ và đường bản nội dung cho bước sau của
+      chuỗi. Dừng hai lần: state-purpose và lock-goal, cộng map-storyline-to-template nếu loại có
+      review_mapping_before_draft.
+  - name: run-through
+    body: >
+      Khi user nói "chạy thẳng" hoặc "không cần duyệt" ngay từ đầu. Bỏ mọi điểm dừng; câu chốt, mạch
+      kể và bảng thông số agent chọn ghi vào goal.md và báo ở cuối. Ô không có nguồn vẫn để ⟨chờ chốt⟩.
+      Bản đã xuất chỉ là bản để Giám đốc đọc, chưa phải bản gửi đi khi còn ô ⟨chờ chốt⟩.
+  - name: speech-for-existing-deck
+    body: >
+      Deck đã dựng xong và chỉ cần lời nói theo từng slide; loại văn bản phải có lớp thể thức talk.
+      state-purpose lấy thêm đường deck (file .pptx đọc bằng markitdown hoặc python-pptx, hoặc nguồn
+      dựng deck) và bốn thông số: người nghe, thời lượng, xưng hô, thông điệp một câu của cả bài.
+      Thông điệp cả bài phải khớp GOALS.md và Chess Move đã chốt. research-storytelling,
+      research-topic và propose-storylines ghi vết skip: danh sách slide theo đúng số thứ tự và tiêu
+      đề trên deck là mạch kể. lock-goal trình bảng ba cột số slide, tiêu đề trên deck, câu chốt
+      một câu cho từng slide; slide ngăn phần ghi câu dẫn vào phần. Chặng 2 lấy số từ chính slide và
+      nguồn chữ và số mà CLAUDE.md của project chỉ định; script cũ cùng loại thì giọng và xưng hô bám
+      bản gần nhất. draft-document chép templates/talk/script.md và viết theo
+      references/talk-script-form.md; slide thắng lời nói, không thêm slide. check-form chạy thêm
+      "python3 scripts/count_slide_words.py <bản nội dung>"; lệch thời lượng thì cắt ở slide dài
+      nhất trước. Xuất bằng đường xuất của lớp thể thức talk. Dừng như default.
+  - name: export-only
+    body: >
+      Chạy khi bản nội dung đã được Giám đốc duyệt ở bước duyệt của chuỗi skill. Cần thư mục hồ sơ
+      và bản nội dung đã duyệt; thiếu thì dừng và báo thiếu file nào. Mở vết mới, ghi vết skip cho
+      mọi nút trước export-format, chạy lại check-numbers trên bản đã duyệt trước khi xuất vì comment
+      có thể đã đổi số, rồi chạy export-format, receive-sent-version và end-run. Dừng một lần:
+      receive-sent-version.
 
 integrations:
-  - partner: skill write-approval-memo
-    body: >
-      Gói khuôn của loại investment-procurement mượn nguyên file reference, template, bảng khối
-      bắt buộc và ba script compute_budget.py, check_memo.py, export_docx.py của skill đó qua đường
-      dẫn trong references/report-types.json. Hai skill chạy song song cho tới khi loại này chạy đạt
-      một tờ trình thật qua write-document.
   - partner: agent researcher
     body: Chạy hai nút nghiên cứu của chặng 1; chỉ làm ra bản tóm có dẫn nguồn, không viết văn bản.
+  - partner: skill run-workflow
+    body: >
+      Loại văn bản có slide chạy trong chuỗi talk-with-slides: write-document ở chế độ
+      draft-for-chain, build-deck ở chế độ locked-content, revise-from-feedback ở chế độ artifact-review, rồi write-document
+      ở chế độ export-only. write-document không gọi build-deck; engine xâu chuỗi.
   - partner: agent report-writer
     body: Viết thân báo cáo từ dữ liệu sống ở nút draft-document.
+  - partner: agent strategy-talk-writer
+    body: Viết lời nói theo từng slide ở nút draft-document cho loại talk-strategy, chỉ từ goal.md và evidence.json.
   - partner: skill humanizer
     body: Gỡ dấu hiệu văn máy ở đoạn luận chứng trong nút check-voice; không áp cho công thức thể thức.
   - partner: skill review-document
@@ -483,10 +521,20 @@ integrations:
     body: >
       Vết chạy ghi vào traces/skill-runs.jsonl của harness. scripts/query_graph.py là cửa hỏi đồ
       thị; ở đợt 1 nó trả danh sách rỗng. Script nạp hồ sơ vào Neo4j thuộc đợt 2.
+  - partner: File kèm của các gói khuôn
+    body: >
+      Tờ trình đầu tư mua sắm: references/investment-procurement.md (mục 9 ghi việc riêng ở từng
+      nút), references/memo-types.json, references/legal-basis.json, templates/investment-procurement/,
+      scripts/compute_budget.py, scripts/check_memo.py, scripts/export_memo_docx.py, lý lẽ dựng gói ở
+      source/investment-procurement.md. Báo cáo vận hành: references/ops-report.md. Lớp thể thức
+      tham luận: references/talk-format.md, references/talk-script-form.md, templates/talk/script.md,
+      scripts/count_slide_words.py, scripts/export_talk_docx.py. Lớp nội dung: references/strategy-content.md,
+      references/sales-content.md.
   - partner: Mở gói khuôn cho loại văn bản mới
     body: >
-      Kéo ba bản thật của loại mới, trả lời năm câu hỏi của khung thiết kế workflow, rút khuôn và
-      khối bắt buộc, thêm một khóa dưới types của references/report-types.json theo khuôn ghi ở
+      Đúc khuôn từ chính văn bản thật đang viết, không xin mẫu trước. Trả lời năm câu hỏi của khung
+      thiết kế workflow; khai lớp thể thức của loại văn bản dưới formats và lớp nội dung của mục
+      đích dưới purposes (lớp nào đã có thì dùng lại), rồi thêm một khóa ghép hai lớp dưới types của references/report-types.json theo khuôn ghi ở
       trường _doc, thêm ca kiểm vào evals/deterministic/test_write_document_scripts.py. File khuôn
       của thư mục hồ sơ là templates/document.json, templates/goal.md, templates/evidence.json.
 
@@ -507,7 +555,7 @@ scenarios:
     action: evidence.py validate thoát mã 4; đi cạnh lùi về lock-goal; trình Giám đốc bằng chứng trái và hỏi sửa mạch kể.
     outcome: Văn bản không chọn số hợp ý rồi bỏ số trái ý.
   - need: Giám đốc cần một tờ trình thí điểm phương thức làm việc.
-    action: load-type-package thoát mã 2; báo loại chưa có gói và đề xuất mở gói từ ba bản thật.
+    action: load-type-package thoát mã 2; báo loại chưa có gói và đề xuất đúc gói từ chính tờ trình đang viết.
     outcome: Không ép văn bản vào khuôn của loại khác.
 
 anti_patterns:

@@ -9,7 +9,7 @@ phải 15 mm (Nghị định 30/2020/NĐ-CP, Phụ lục I); căn giữa dòng T
 trích yếu và dòng Kính gửi. Bản DOCX là bản để văn thư hoàn thiện thể thức (ô số,
 chữ ký, đóng dấu), không phải bản phát hành.
 
-Dùng:  python3 export_docx.py <tờ-trình.md> <đích.docx>
+Dùng:  python3 export_memo_docx.py <tờ-trình.md> <đích.docx>
 Cần pandoc trong PATH. Không sửa file nguồn.
 """
 from __future__ import annotations
@@ -122,7 +122,7 @@ def patch_zip(path: Path, patches: dict) -> None:
 
 def main() -> int:
     if len(sys.argv) != 3:
-        print("dùng: export_docx.py <tờ-trình.md> <đích.docx>", file=sys.stderr)
+        print("dùng: export_memo_docx.py <tờ-trình.md> <đích.docx>", file=sys.stderr)
         return 1
     if shutil.which("pandoc") is None:
         print("thiếu pandoc trong PATH (cài: brew install pandoc)", file=sys.stderr)

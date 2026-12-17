@@ -1,11 +1,6 @@
-# Nguồn và lý lẽ biên dịch write-approval-memo theo AIP
+# Lý lẽ dựng gói khuôn tờ trình đầu tư mua sắm
 
-Thư mục này giữ lược đồ mà thân YAML của `SKILL.md` khớp, cùng lý lẽ dựng skill, theo quy ước AIP (Agent Instruction Protocol, bản v0.3a3).
-
-| File | Vai |
-|---|---|
-| `procedure.schema.json` | Lược đồ AIP loại procedure, chép nguyên từ kho AIP; `metadata.aip.schemaId` trong SKILL.md trỏ đúng `$id` của file này. |
-| `README.md` | File này: ý định, cách chia nút, phân loại nội dung nguồn. |
+Gói khuôn `investment-procurement` của skill `write-document` mang khuôn, mẫu và ba script tính, soát, xuất của loại tờ trình này. Gói dựng trước dưới dạng một skill riêng; tên nút trong bảng dưới là tên nút của bản dựng đó, mục 9 của `references/investment-procurement.md` ghi nút tương ứng của `write-document`.
 
 ## Ý định
 
@@ -27,7 +22,7 @@ Phép thử: logic của bước có phải là luật cố định trên dữ l
 | check-memo | script `check_memo.py` | Đủ khối và thứ tự, đánh số liền mạch, ngày có thật, chữ khớp số, số lạ, văn bản đã bị thay, ô chưa điền: toàn luật cứng trên văn bản. |
 | polish-and-lint | phán đoán cộng gate có sẵn | humanizer là phán đoán; `lint_document.py` là gate của harness. |
 | director-review | điểm dừng | Giám đốc duyệt. |
-| export-docx | script `export_docx.py` | Bỏ phần vault, gọi pandoc, dàn trang cố định. |
+| export-docx | script `export_memo_docx.py` | Bỏ phần vault, gọi pandoc, dàn trang cố định. |
 
 Không script hóa việc chọn nhánh nguồn vốn dù có bảng tiêu chí, vì đầu vào của bảng ("có hình thành tài sản không", "có trong kế hoạch đầu tư năm không") là phán đoán và thường phải hỏi Phòng Tài chính Kế toán. Không script hóa định mức chi phí quản lý dự án và tư vấn: định mức theo bảng của cơ quan ban hành, có thể đã đổi; script nhận số đã tính và chỉ áp hai tỷ lệ khai ở `rules`.
 

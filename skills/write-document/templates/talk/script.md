@@ -12,7 +12,7 @@ loai: "bao-cao"
 **Đứng đâu:** thuộc project <tên project>; số liệu lấy từ <nguồn chữ và số của bài>.
 
 > [!note]- Luật vận hành (cho Claude)
-> Slide thắng script: số thứ tự và tiêu đề khối phải trùng deck. Mọi con số trong lời phải tra được về slide hoặc nguồn chữ và số khai ở câu "Đứng đâu". Một bài một bộ xưng hô theo bảng thông số. Sửa xong thì chạy `scripts/count_slide_words.py` rồi `scripts/export_docx.py` của skill `write-talk-script`; không sửa tay bản DOCX.
+> Slide thắng script: số thứ tự và tiêu đề khối phải trùng deck. Mọi con số trong lời phải tra được về slide hoặc nguồn chữ và số khai ở câu "Đứng đâu". Một bài một bộ xưng hô theo bảng thông số. Sửa xong thì chạy `scripts/count_slide_words.py` rồi `scripts/export_talk_docx.py` của skill `write-document`; không sửa tay bản DOCX.
 
 ## Thông số
 

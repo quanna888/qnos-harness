@@ -47,7 +47,7 @@ def test_whitelists_nhan_du_doi_tho():
 
 
 def test_skill_khai_du_phan_cho_may():
-    required = {"write-strategy-talk": "co", "write-ops-report": "khong"}
+    required = {"research-technology": "co"}
     for item_name, vong in required.items():
         text = (REPO / "skills" / item_name / "SKILL.md").read_text(encoding="utf-8")
         fm = _frontmatter(text)
@@ -78,7 +78,7 @@ def test_manifest_cai_du_nguon_ton_tai():
             or dst.name in {"CLAUDE.md", "(C) Chuẩn văn bản.md", "(C) Bản đồ quy trình làm việc.md"}
     ten_dich = {dst.name for _, dst in FILES} | {dst.parent.name for _, dst in FILES}
     for required in ("researcher.md", "strategy-talk-writer.md", "report-writer.md",
-                "write-strategy-talk", "write-ops-report"):
+                "write-document", "revise-from-feedback"):
         assert required in ten_dich, f"manifest thiếu {required}"
 
 

@@ -119,6 +119,41 @@ def test_moi_loai_tra_loi_du_nam_cau_hoi():
                                                "machine_checks", "cadence"}, key
 
 
+def test_loai_ghep_hai_lop_the_thuc_va_noi_dung():
+    pkg = ltp.load("talk-strategy", SKILL)
+    assert pkg["missing_files"] == []
+    assert pkg["layers"] == {"format": "talk", "purpose": "strategy"}
+    ids = [b["id"] for b in pkg["blocks"]]
+    assert "greeting" in ids and "solutions" in ids, "khối của cả hai lớp phải gộp lại"
+    assert Path(pkg["reference"]).name == "talk-format.md"
+    assert Path(pkg["purpose_reference"]).name == "strategy-content.md"
+    assert Path(pkg["scripts"]["export"]).name == "export_talk_docx.py"
+
+
+def test_lop_khai_trong_loai_phai_co_that():
+    reg = json.loads((SKILL / "references" / "report-types.json").read_text(encoding="utf-8"))
+    for key, spec in reg["types"].items():
+        if "format" in spec:
+            assert spec["format"] in reg["formats"], key
+        if "purpose" in spec:
+            assert spec["purpose"] in reg["purposes"], key
+
+
+def test_loai_chua_dang_ky_khong_doi_ba_ban_that():
+    with pytest.raises(ltp.UnknownType) as e:
+        ltp.load("thi-diem-phuong-thuc", SKILL)
+    assert "ba bản thật" not in str(e.value)
+
+
+def test_khuon_tham_luan_bat_duoc_bai_thieu_giai_phap():
+    blocks = ltp.load("talk-strategy", SKILL)["blocks"]
+    du = ("Kính thưa Hội nghị,\n\n## I. ĐẶT VẤN ĐỀ\n\n## II. GIẢI PHÁP NĂM 2027\n\n"
+          "## III. LỘ TRÌNH NĂM 2027\n\n## PHẦN KẾT\n\nxin trân trọng cảm ơn.")
+    assert check_draft.missing_blocks(du, blocks)["errors"] == []
+    thieu = du.replace("## II. GIẢI PHÁP NĂM 2027", "## II. KẾT QUẢ")
+    assert [b["id"] for b in check_draft.missing_blocks(thieu, blocks)["errors"]] == ["solutions"]
+
+
 # ---------- evidence.py ----------
 
 def test_doc_luan_diem_tu_bang_muc_tieu():
@@ -241,7 +276,7 @@ def test_lenh_xuat_dung_script_rieng_cua_loai(tmp_path):
     draft.write_text("Nội dung.", encoding="utf-8")
     out = tmp_path / "to-trinh.docx"
     cmd = export_format.command(ltp.load("investment-procurement", SKILL), draft, out)
-    assert cmd[-3].endswith("export_docx.py")
+    assert cmd[-3].endswith("export_memo_docx.py")
     assert cmd[-2] == str(draft.resolve()) and cmd[-1] == str(out.resolve())
 
 

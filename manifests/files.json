@@ -22,14 +22,6 @@
       "dst": "QN OS/.claude/skills/write-ea-artifact/SKILL.md"
     },
     {
-      "src": "skills/write-strategy-talk/SKILL.md",
-      "dst": "QN OS/.claude/skills/write-strategy-talk/SKILL.md"
-    },
-    {
-      "src": "skills/write-ops-report/SKILL.md",
-      "dst": "QN OS/.claude/skills/write-ops-report/SKILL.md"
-    },
-    {
       "src": "rules/vault/c-file-standard.md",
       "dst": "QN OS/.claude/rules/vault-c-file-standard.md",
       "stamp": true
@@ -212,12 +204,6 @@
       "dir": true
     },
     {
-      "src": "skills/write-sales-deck",
-      "dst": "QN OS/.claude/skills/write-sales-deck",
-      "stamp": true,
-      "dir": true
-    },
-    {
       "src": "skills/write-job-post",
       "dst": "QN OS/.claude/skills/write-job-post",
       "stamp": true,
@@ -226,18 +212,6 @@
     {
       "src": "skills/research-technology",
       "dst": "QN OS/.claude/skills/research-technology",
-      "stamp": true,
-      "dir": true
-    },
-    {
-      "src": "skills/write-talk-script",
-      "dst": "QN OS/.claude/skills/write-talk-script",
-      "stamp": true,
-      "dir": true
-    },
-    {
-      "src": "skills/write-approval-memo",
-      "dst": "QN OS/.claude/skills/write-approval-memo",
       "stamp": true,
       "dir": true
     },

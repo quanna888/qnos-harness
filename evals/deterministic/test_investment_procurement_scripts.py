@@ -1,4 +1,4 @@
-"""Bộ đề cho ba script của skill write-approval-memo.
+"""Bộ đề cho ba script của gói khuôn tờ trình đầu tư mua sắm trong skill write-document.
 
 Dữ liệu tổng hợp, tái hiện đúng các mẫu lỗi đã gặp trong tờ trình thật (số và chữ
 lệch nhau, mục trùng số, ngày không có thật, viện luật đã bị thay); số liệu thật
@@ -11,12 +11,12 @@ from pathlib import Path
 
 import pytest
 
-SKILL = Path(__file__).resolve().parents[2] / "skills" / "write-approval-memo"
+SKILL = Path(__file__).resolve().parents[2] / "skills" / "write-document"
 sys.path.insert(0, str(SKILL / "scripts"))
 
 import check_memo  # noqa: E402
 import compute_budget as cb  # noqa: E402
-import export_docx  # noqa: E402
+import export_memo_docx as export_docx  # noqa: E402
 
 
 @pytest.mark.parametrize("n, words", [
@@ -460,7 +460,7 @@ def test_bang_nguon_theo_khoi_tro_dung_cho_co_that_trong_vault():
     if not VAULT_QN_OS.exists():
         pytest.skip("máy không có vault")
     text = (SKILL / "references" / "investment-procurement.md").read_text(encoding="utf-8")
-    section = text[text.index("## 8. Nguồn theo khối"):]
+    section = text[text.index("## 8. Nguồn theo khối"):].split("\n## 9.")[0]
     paths = {p for p in re.findall(r"`([^`]+)`", section)
              if "/" in p and not p.startswith(("references/", "QN OS/"))}
     assert paths

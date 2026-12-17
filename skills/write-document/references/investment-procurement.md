@@ -119,3 +119,21 @@ Bước gom nguồn đi qua từng khối của mục 4 theo bảng dưới, kh�
 | 12. Phụ lục | Sở cứ lấy từ ước lượng của đối tác; mốc và KPI lấy theo báo giá | Phòng Công nghệ thông tin giữ chỉ tiêu an toàn thông tin |
 
 Ba phép soát thêm ở mục 5 cũng có nguồn cố định: kết quả then chốt ở Chess Move đang `committed`; tờ trình khác cùng phạm vi tìm bằng tên file chứa "Tờ trình" trong `00 Notes/` và `03 Projects/`, cộng `03 Projects/Quản lý TTCN/Action Items — All.md` và Signal Brief mới nhất.
+
+## 9. Chạy loại này trong write-document
+
+Đồ thị chung của write-document chạy loại này; bảng dưới ghi việc riêng của loại ở từng nút. Lệnh "scripts/..." chạy từ thư mục skill write-document.
+
+| Nút của write-document | Việc riêng của tờ trình đầu tư mua sắm |
+|---|---|
+| state-purpose | Xếp yêu cầu vào loại trong `references/memo-types.json`; loại chưa có khuôn (thí điểm phương thức làm việc, tổ chức chương trình, nhân sự) thì dừng, không ép vào khuôn này. Đề xuất nhánh nguồn vốn theo mục 2 kèm một câu lý do; Giám đốc chốt ở lock-goal. |
+| read-vault-sources | Đi qua từng khối theo bảng mục 8, khối độc lập gom song song. Mỗi khối ghi một dòng: nguồn đã dùng kèm ngày tài liệu, phần đã có, phần còn thiếu, ai giữ phần còn thiếu. Tờ trình cũ chỉ để học thể thức và phải là bản đã ký; khối cố định (địa chỉ, chức danh, căn cứ) chép sang thì kiểm lại từng dòng. |
+| lock-goal | Trình kèm bảng thông số: đơn vị trình, người duyệt ở dòng Kính gửi, trích yếu, nhánh nguồn vốn, cách đáp ứng (tự xây, mua, thuê ngoài, hợp tác) kèm lý do theo thang build-buy-oss-ladder, tổng kinh phí dự kiến và nguồn của số, câu phạm vi phê duyệt, đơn vị đồng trình và đơn vị ký. Phần còn thiếu gom theo người giữ để Giám đốc xin số một lần cho mỗi phòng. |
+| compute-derived | Chép `templates/investment-procurement/budget.json` vào thư mục hồ sơ và điền từ nguồn số; mỗi hạng mục có basis chỉ đúng tài liệu và phiên bản. Phần mềm không chịu thuế GTGT thì vat_rate 0; nhánh capital ghi group cho từng hạng mục và kiểm tỷ lệ giám sát, dự phòng theo định mức hiện hành trước khi điền rules. Khối chưa đủ số thì bỏ khỏi budget.json và để ⟨chờ chốt⟩. Chạy "python3 scripts/compute_budget.py <budget.json> -o <thư mục hồ sơ>/computed.json"; mã thoát 1 thì đọc errors, sửa budget.json, chạy lại. |
+| draft-document | Chép `templates/investment-procurement/memo.md`; dán bảng và các dòng tổng, bằng chữ, ngân sách, phân bổ, NPV từ trường markdown của computed.json, không gõ tay số tiền. Nhánh capital thay mục ngân sách năm bằng khối thông tin chung dự án. |
+| challenge-as-approver | Chấm sáu trục và ba phép soát thêm ở mục 5, soát chín bẫy ở mục 6. Văn bản ở dòng Căn cứ chưa kiểm hiệu lực thì tra cổng văn bản pháp luật hoặc để ⟨chờ chốt⟩. |
+| check-numbers | Chạy "python3 scripts/check_memo.py <bản nội dung> --budget <computed.json>" tới khi 0 lỗi; cảnh báo ⟨chờ chốt⟩ được phép còn; số lạ thì đưa vào budget.json hoặc xóa khỏi bài. |
+| export-format | Xuất bằng `scripts/export_memo_docx.py`. Bản DOCX là bản để văn thư hoàn thiện số, chữ ký, dấu. |
+
+Chưa có báo giá mà cần bản gấp: viết đủ khung, ô tổng kinh phí và các hạng mục để ⟨chờ chốt⟩, không chạy compute_budget.py với số đoán. Không bỏ câu Phạm vi phê duyệt. Mục tiêu phải có chỉ số, ngưỡng và cách đo.
+

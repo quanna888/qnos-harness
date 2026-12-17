@@ -1,7 +1,7 @@
 {
-  "_doc": "Bảng đăng ký loại văn bản của skill write-document. Mỗi loại là một gói khuôn: năm câu trả lời của khung năm câu hỏi thiết kế workflow, khuôn, khối bắt buộc, script tính và soát, đường xuất. scripts/load_type_package.py đọc file này. Đường dẫn tính từ thư mục skill write-document. Trường status thuộc bộ từ đóng ready | incomplete; loại incomplete phải khai missing_parts. Thêm loại mới: kéo ba bản thật cùng loại, rút khuôn, thêm một khóa dưới types. Hai loại có cùng năm câu trả lời thì dùng chung một gói.",
-  "learned_root": "03 Projects/Harness vận hành vault/write-document",
-  "_learned_root_doc": "Thư mục trong vault QN OS giữ nửa học được của gói khuôn (file mẫu giọng, file bài học của loại, bảng nguồn, kết quả nghiên cứu cách kể). Nửa này chứa câu văn và số liệu thật nên không nằm trong repo công khai. Vị trí là đề xuất, chờ Giám đốc quyết.",
+  "_doc": "Bảng đăng ký loại văn bản của skill write-document. Mỗi loại là một gói khuôn: năm câu trả lời của khung năm câu hỏi thiết kế workflow, khuôn, khối bắt buộc, script tính và soát, đường xuất. scripts/load_type_package.py đọc file này. Đường dẫn tính từ thư mục skill write-document. Trường status thuộc bộ từ đóng ready | incomplete; loại incomplete phải khai missing_parts. Thêm loại mới: đúc khuôn từ chính văn bản thật đang viết. Khuôn có hai lớp: lớp thể thức theo loại văn bản (formats) và lớp nội dung theo mục đích (purposes); một loại dưới types khai format và purpose để ghép hai lớp. Loại cũ khai gói trọn vẫn chạy. Hai loại có cùng năm câu trả lời thì dùng chung một gói.",
+  "learned_root": "learned",
+  "_learned_root_doc": "Thư mục learned/ trong thư mục skill write-document, bị gitignore: giữ nửa học được của gói khuôn (mẫu giọng, bảng mẫu thật cùng thể loại, kết quả nghiên cứu cách kể). Nửa này chứa câu văn và số liệu thật nên không vào repo công khai.",
   "types": {
     "investment-procurement": {
       "label": "Tờ trình đầu tư mua sắm",
@@ -13,13 +13,13 @@
         "machine_checks": "Số khớp chữ, khối bắt buộc, đánh số mục, ngày, văn bản pháp luật đã bị thay, số có trong bài mà file tính không có.",
         "cadence": "Một lần cho mỗi khoản chi."
       },
-      "reference": "../write-approval-memo/references/investment-procurement.md",
-      "template": "../write-approval-memo/templates/investment-procurement/memo.md",
-      "blocks_from": "../write-approval-memo/references/memo-types.json#investment-procurement",
+      "reference": "references/investment-procurement.md",
+      "template": "templates/investment-procurement/memo.md",
+      "blocks_from": "references/memo-types.json#investment-procurement",
       "scripts": {
-        "compute": "../write-approval-memo/scripts/compute_budget.py",
-        "check": "../write-approval-memo/scripts/check_memo.py",
-        "export": "../write-approval-memo/scripts/export_docx.py"
+        "compute": "scripts/compute_budget.py",
+        "check": "scripts/check_memo.py",
+        "export": "scripts/export_memo_docx.py"
       },
       "export_format": "docx",
       "review_mapping_before_draft": true
@@ -40,6 +40,7 @@
         "machine_checks": "Số có trong bài mà file dữ liệu không có, khối bắt buộc, chuẩn văn bản của vault.",
         "cadence": "Định kỳ theo tuần hoặc tháng."
       },
+      "reference": "references/ops-report.md",
       "vault_template": "99 Templates/(C) Template — Báo cáo.md",
       "blocks": [
         {
@@ -58,6 +59,111 @@
       "scripts": {},
       "export_format": "docx",
       "review_mapping_before_draft": false
+    },
+    "talk-strategy": {
+      "label": "Tham luận chiến lược",
+      "status": "incomplete",
+      "missing_parts": [
+        "Bộ slide dựng bằng build-deck trong chuỗi talk-with-slides của run-workflow; chuỗi chưa chạy trọn một bài thật.",
+        "Mẫu giọng của loại: mới có một bản thật, lớp giọng văn chấm theo luật cấm và mục giọng văn phải có của khuôn thể thức."
+      ],
+      "format": "talk",
+      "purpose": "strategy",
+      "five_questions": {
+        "source": "Chess Move đang cam kết, báo cáo đã trình cấp trên trong vault, nghiên cứu ngoài do agent researcher chưng.",
+        "director_position": "Trong vòng: chốt người nghe, câu chốt và mạch kể ở chặng 1, duyệt giọng hai slide đầu, duyệt bản nội dung ở chặng 5.",
+        "output_form": "File (C) gồm câu chốt và lời nói từng slide, kèm script DOCX cầm đọc và bộ slide.",
+        "machine_checks": "Số có trong bài mà file dữ liệu không có, khối thể thức và khối nội dung bắt buộc, chuẩn văn bản của vault.",
+        "cadence": "Một lần cho mỗi hội nghị."
+      },
+      "review_mapping_before_draft": true
+    },
+    "sales-deck": {
+      "label": "Bài chào khách hàng có slide",
+      "status": "incomplete",
+      "missing_parts": [
+        "Khối bắt buộc của lớp nội dung Chào hàng: rút từ bài chào khách thật kế tiếp.",
+        "Khối của lớp thể thức talk (lời chào, đặt vấn đề, phần kết) chưa đối chiếu với một bài chào khách thật; khối nào không hợp thì tách lớp thể thức riêng.",
+        "Đường xuất lời nói bản tiếng của người nghe."
+      ],
+      "format": "talk",
+      "purpose": "sales",
+      "five_questions": {
+        "source": "Hồ sơ nghiên cứu khách do agent researcher đúc, bản đồ Sản phẩm và Năng lực khách hàng của bộ EA, CLAUDE.md của dự án khách.",
+        "director_position": "Trong vòng: chốt người nhận, mục tiêu buổi trình, mạch kể, con số mở bài và vai các bên ở chặng 1; duyệt bộ slide kèm lời nói bằng comment trên trang duyệt.",
+        "output_form": "File (C) gồm câu chốt và lời nói từng slide hai thứ tiếng, kèm bộ slide.",
+        "machine_checks": "Số có trong bài mà file dữ liệu không có, khối thể thức bắt buộc, chuẩn văn bản của vault.",
+        "cadence": "Một lần cho mỗi buổi chào khách."
+      },
+      "review_mapping_before_draft": true
+    }
+  },
+  "formats": {
+    "talk": {
+      "label": "Tham luận",
+      "reference": "references/talk-format.md",
+      "template": "templates/talk/script.md",
+      "blocks": [
+        {
+          "id": "greeting",
+          "label": "Lời chào theo cấp",
+          "pattern": "^Kính thưa",
+          "level": "error"
+        },
+        {
+          "id": "problem",
+          "label": "Phần đặt vấn đề",
+          "pattern": "^#{1,3}\\s*[IVX]+\\.\\s*ĐẶT VẤN ĐỀ",
+          "level": "error"
+        },
+        {
+          "id": "closing",
+          "label": "Phần kết",
+          "pattern": "^#{1,3}\\s*PHẦN KẾT",
+          "level": "error"
+        },
+        {
+          "id": "thanks",
+          "label": "Lời cảm ơn",
+          "pattern": "trân trọng cảm ơn",
+          "level": "error"
+        },
+        {
+          "id": "specs",
+          "label": "Bảng thông số trình bày",
+          "pattern": "^#{1,3}\\s*Thông số trình bày",
+          "level": "warning"
+        }
+      ],
+      "scripts": {
+        "export": "scripts/export_talk_docx.py"
+      },
+      "export_format": "docx"
+    }
+  },
+  "purposes": {
+    "strategy": {
+      "label": "Chiến lược",
+      "reference": "references/strategy-content.md",
+      "blocks": [
+        {
+          "id": "solutions",
+          "label": "Phần giải pháp",
+          "pattern": "^#{1,3}\\s*[IVX]+\\.\\s*GIẢI PHÁP",
+          "level": "error"
+        },
+        {
+          "id": "roadmap",
+          "label": "Phần lộ trình",
+          "pattern": "^#{1,3}\\s*[IVX]+\\.\\s*LỘ TRÌNH",
+          "level": "error"
+        }
+      ]
+    },
+    "sales": {
+      "label": "Chào hàng",
+      "reference": "references/sales-content.md",
+      "blocks": []
     }
   }
 }

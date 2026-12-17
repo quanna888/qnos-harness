@@ -42,7 +42,8 @@ WORKFLOW_LAYER = "quy trình"
 WORKFLOWS_DIR = SKILLS_DIR / "run-workflow" / "workflows"
 
 # Tên cũ còn nằm trong vết và sổ bài học trước các lần đổi tên theo luật đặt tên
-# (điều 8 của CLAUDE.md, commit f18dbbe và nhánh write-document).
+# (điều 8 của CLAUDE.md, commit f18dbbe và nhánh write-document), và các skill đã nhập vào
+# write-document hoặc revise-from-feedback để mỗi việc chỉ còn một cách làm.
 RENAMES = {
     "review-document": "review-c-file",
     "review-work-progress": "track-work-progress",
@@ -51,6 +52,12 @@ RENAMES = {
     "image-to-slides": "build-deck-from-images",
     "signal-brief": "track-signals",
     "write-report": "write-document",
+    "write-approval-memo": "write-document",
+    "write-ops-report": "write-document",
+    "write-sales-deck": "write-document",
+    "write-talk-script": "write-document",
+    "write-strategy-talk": "write-document",
+    "revise-deck-from-comments": "revise-from-feedback",
 }
 
 RULE_LABELS = {

@@ -4,7 +4,7 @@
 Dùng:  python3 count_slide_words.py <script.md> [--rate 250]
 Khối slide bắt đầu bằng dòng `**Slide N – ...**`; dòng tiêu đề, dòng Câu chốt
 và dòng Chuyển ý không tính là lời nói. Hệ số mặc định 250 từ một phút suy từ
-script tham luận quý III/2026 (xem references/script-form.md mục 6).
+script tham luận quý III/2026 (xem references/talk-script-form.md mục 6).
 """
 from __future__ import annotations
 

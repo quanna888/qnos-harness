@@ -2,7 +2,7 @@
 """Xuất file script (C) ra DOCX để cầm đọc: bỏ frontmatter, ba câu mở đầu cho
 vault, callout luật vận hành và mục Căn cứ; giữ bảng thông số, phần, khối slide.
 
-Dùng:  python3 export_docx.py <script.md> <đích.docx>
+Dùng:  python3 export_talk_docx.py <script.md> <đích.docx>
 Cần pandoc trong PATH. Không sửa file nguồn.
 """
 from __future__ import annotations
@@ -41,7 +41,7 @@ def strip_vault_parts(text: str) -> str:
 
 def main() -> None:
     if len(sys.argv) != 3:
-        sys.exit("dùng: export_docx.py <script.md> <đích.docx>")
+        sys.exit("dùng: export_talk_docx.py <script.md> <đích.docx>")
     source, target = Path(sys.argv[1]), Path(sys.argv[2])
     cleaned = strip_vault_parts(source.read_text(encoding="utf-8"))
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as tmp:

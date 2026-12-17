@@ -25,6 +25,7 @@ description: <1 câu>
 triggers: [<cụm từ user nói thì chạy workflow này>]
 steps:
   - skill: <tên thư mục skill trong .claude/skills/>
+    mode: <tên chế độ khai ở mục modes của skill đó>   # tùy chọn; bỏ trống = chế độ default
     on_error: stop | continue   # stop = dừng cả chuỗi; continue = ghi nhận lỗi, chạy tiếp
 ```
 
@@ -33,7 +34,7 @@ steps:
 1. Xác định workflow: user gọi tên trực tiếp, hoặc lời nói khớp `triggers` của một workflow
    (trigger workflow THẮNG trigger skill lẻ — vd "signal brief" chạy `signal-daily`,
    không chạy mình skill track-signals).
-2. Chạy `steps` **tuần tự**. Mỗi step: đọc SKILL.md của skill đó và thực thi trọn vẹn —
+2. Chạy `steps` **tuần tự**. Mỗi step: đọc SKILL.md của skill đó và thực thi trọn vẹn theo `mode` nếu step có khai (chế độ phải có trong mục modes của skill; không có thì dừng chuỗi và báo) —
    engine không rút gọn, không gộp bước của các skill vào nhau.
 3. Step lỗi → theo `on_error`. Dù dừng hay tiếp: lỗi phải xuất hiện trong tổng kết,
    không nuốt im lặng.
@@ -50,3 +51,4 @@ steps:
 | Workflow | Trigger | Chuỗi |
 |---|---|---|
 | `signal-daily` | "signal brief" · "quét signal" · "brief hôm nay" | track-signals → sync-action-items |
+| `talk-with-slides` | "viết tham luận" · "chuẩn bị bài trình bày" · "bài cho hội nghị" · "tham luận có slide" · "làm slide bán hàng" · "deck chào khách" · "proposal trình khách hàng" | write-document (draft-for-chain) → build-deck (locked-content) → revise-from-feedback (artifact-review) → write-document (export-only) |
