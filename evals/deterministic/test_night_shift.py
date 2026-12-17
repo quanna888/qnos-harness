@@ -93,7 +93,7 @@ def test_plist_ca_dem_dung_khoa_bat_buoc():
 
 # ------------------------------------------------- bước dựng dashboard trong ca
 
-def _chay_ca_dem(monkeypatch, tmp_path, env=None):
+def _chay_ca_dem(monkeypatch, tmp_path, env=None, ontology=None):
     """Chạy main() với mọi việc nặng bị chặn; trả về danh sách (module, env) đã gọi."""
     from llmops import night_shift
 
@@ -111,6 +111,7 @@ def _chay_ca_dem(monkeypatch, tmp_path, env=None):
     monkeypatch.setattr("llmops.blind_spots.scan", lambda now: [])
     monkeypatch.setattr("llmops.maturity_scale.run", lambda now: ({}, [], []))
     monkeypatch.setattr("llmops.skill_corrections.run", lambda now: [])  # không đọc transcript thật, không gọi model
+    monkeypatch.setattr("llmops.ontology_health.run", ontology or (lambda now: ([], "giả lập")))
     monkeypatch.setattr(night_shift, "MARKER_FILE", tmp_path / "marker.json")
     monkeypatch.setattr(night_shift, "TRACES_DIR", tmp_path)
     monkeypatch.setattr(night_shift, "report_path", lambda now: tmp_path / "report.md")
@@ -147,6 +148,13 @@ def test_tat_qnos_night_llm_thi_dashboard_van_dung_bang_cache(monkeypatch, tmp_p
     assert dashboard[1].get("QNOS_JUDGE") == "0"
     assert dashboard[1].get("QNOS_RECAP") != "1"
     assert not any(c[0][0] == "llmops.distill_transcript" for c in calls)
+
+
+def test_may_kiem_ontology_hong_khong_lam_sap_ca_dem(monkeypatch, tmp_path):
+    def broken(now):
+        raise RuntimeError("thiếu .venv")
+    _chay_ca_dem(monkeypatch, tmp_path, ontology=broken)
+    assert "lỗi: thiếu .venv" in (tmp_path / "report.md").read_text(encoding="utf-8")
 
 
 def _turn_gate(target, missing, session="p1", stt=1):

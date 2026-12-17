@@ -81,7 +81,8 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
                  rule_lines: list[str] | None = None,
                  reply_flag_lines: list[str] | None = None,
                  skill_correction_lines: list[str] | None = None,
-                 proposal_lines: list[str] | None = None) -> str:
+                 proposal_lines: list[str] | None = None,
+                 ontology_lines: list[str] | None = None) -> str:
     """Thân báo cáo sáng — file máy-sinh, hook block-generated-file-edit bảo vệ."""
     step_lines = "\n".join(f"| {item_name} | {kq} |" for item_name, kq in steps.items())
     proposal_block = ("\n" + "\n".join(proposal_lines) + "\n") if proposal_lines else ""
@@ -125,6 +126,12 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
         "chạy nhiều skill thì câu sửa tính cho mọi skill của việc đó. Hồ sơ từng việc ở "
         "`traces/episodes.jsonl` của repo qnos-harness.\n\n"
         + "\n".join(skill_correction_lines) + "\n") if skill_correction_lines else ""
+    ontology_block = (
+        "\n## Sức khỏe ontology — điểm mới so với lần đo trước\n\n"
+        "Máy kiểm chỉ đọc, không sửa gì. Phần 1 sửa ở ontology, script nạp hoặc bảng Grist; phần 2 sửa "
+        "ở nơi nhập liệu hoặc danh mục tên. Danh sách đầy đủ: chạy `check_ontology.py` trong thư mục "
+        "`00 Notes/01 Working/neo4j` của vault.\n\n"
+        + "\n".join(ontology_lines) + "\n") if ontology_lines else ""
     if red_flags:
         flag_lines = "\n".join(f"- {c}" for c in red_flags[:RED_FLAG_CAP])
         if len(red_flags) > RED_FLAG_CAP:
@@ -161,7 +168,7 @@ Ca chạy lúc {now:%H:%M}. Muốn đổi nội dung báo cáo: sửa `qnos-harn
 {step_lines}
 
 Thống kê: {tk}
-{maturity_block}{scorecard_block}{rule_block}{prose_block}{reply_flag_block}{skill_correction_block}
+{maturity_block}{scorecard_block}{rule_block}{prose_block}{reply_flag_block}{skill_correction_block}{ontology_block}
 ## Cờ đỏ cần Giám đốc
 
 {flag_lines}
@@ -421,6 +428,13 @@ def main() -> None:
     except Exception as e:
         steps["bảng điểm từng file luật"] = f"lỗi: {e}"
 
+    from llmops import ontology_health
+    ontology_lines: list[str] = []
+    try:
+        ontology_lines, steps["kiểm sức khỏe ontology (chỉ đọc)"] = ontology_health.run(now)
+    except Exception as e:  # vault thiếu máy kiểm hay .venv không được làm sập cả ca
+        steps["kiểm sức khỏe ontology (chỉ đọc)"] = f"lỗi: {e}"
+
     in_window = turns_in_window(now)
     prose_lines = prose_counting(in_window)
     steps["soát văn (chế độ đếm, không chặn)"] = (
@@ -456,7 +470,7 @@ def main() -> None:
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(write_report(now, steps, red_flags, stats, blind_spots, maturity_lines,
                                    prose_lines, scorecard_lines, rule_lines,
-                                   reply_flag_lines, skill_correction_lines, proposal_lines),
+                                   reply_flag_lines, skill_correction_lines, proposal_lines, ontology_lines),
                       encoding="utf-8")
 
     MARKER_FILE.write_text(json.dumps(
