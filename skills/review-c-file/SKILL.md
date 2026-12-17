@@ -1,6 +1,6 @@
 ---
 name: review-c-file
-description: Review file (C) theo chuẩn văn bản vault QN OS — lớp 0 lint máy (lint_document.py) + lớp 2 đọc lạnh 4 trục bằng agent tách ngữ cảnh. Use khi user nói "review văn bản", "soát file theo chuẩn", "đọc lạnh", hoặc khi vừa viết/sửa xong một file (C) cần nghiệm thu trước khi báo hoàn thành.
+description: Review file (C) theo chuẩn văn bản vault QN OS — lớp 0 lint máy (lint_document.py) + lớp 2 soát bằng người ngoài cuộc (agent không mang ngữ cảnh của người viết) theo 4 trục. Use khi user nói "review văn bản", "soát file theo chuẩn", hoặc khi vừa viết/sửa xong một file (C) cần nghiệm thu trước khi báo hoàn thành.
 adapted_for: QN OS
 version: 1.0.0
 techniques: [cold-read-review]
@@ -23,7 +23,7 @@ Soát một hay nhiều file `(C)` theo mục 6 "Tiêu chí một file đạt ch
 python3 "$HOME/Projects/qnos-harness/gates/lint_document.py" "<file 1>" "<file 2>" ...
 ```
 
-File còn lỗi máy → đưa lỗi vào báo cáo và LOẠI khỏi lượt đọc lạnh (chuẩn quy định lỗi máy phải về 0 trước khi sang lớp sau — đừng đốt lượt đọc lạnh vào file chưa sạch cơ học).
+File còn lỗi máy → đưa lỗi vào báo cáo và LOẠI khỏi lượt soát lớp 2 (chuẩn quy định lỗi máy phải về 0 trước khi sang lớp sau — đừng đốt lượt soát lớp 2 vào file chưa sạch cơ học).
 
 **Bước 2b — Thu hẹp phạm vi theo hồ sơ soát.** Chỉ áp cho file đã có mục trong `QN OS/tasks/review-state.json`; file chưa có mục thì bỏ qua bước này, soát toàn văn như cũ.
 
@@ -33,11 +33,11 @@ python3 -m llmops.review_scope "<file>" --scope     # chạy trong ~/Projects/qn
 
 Trả về `kind` là `toan_van` hoặc `delta` kèm danh sách mục. `delta` thì Bước 3 chỉ giao ĐÚNG các mục đó cho agent, và lượt này chỉ chứng nhận các mục đã soát chứ không chứng nhận cả file: trục 4 (toàn cục) đòi đọc hết file nên không phán được trên một mảnh. Máy tự chọn `toan_van` khi chưa chứng nhận lần nào hoặc khi đổi từ nửa số mục trở lên.
 
-**Bước 3 — Lớp 2: đọc lạnh 4 trục, BẮT BUỘC qua subagent.** Phiên chính đang mang memory + CLAUDE.md nên không bao giờ đủ "lạnh" — kể cả khi chỉ soát 1 file cũng phải spawn agent riêng. Người viết file càng không được tự soát (mù lỗi trục phần tử).
+**Bước 3 — Lớp 2: soát bằng người ngoài cuộc theo 4 trục, BẮT BUỘC qua subagent.** Phiên chính đang mang memory + CLAUDE.md nên không bao giờ đọc như người ngoài cuộc — kể cả khi chỉ soát 1 file cũng phải spawn agent riêng. Người viết file càng không được tự soát (mù lỗi trục phần tử).
 
 - Agent type: `Explore` (chỉ đọc, không sửa được file).
 - Mỗi agent nhận tối đa 3 file; nhiều hơn → chia batch, spawn SONG SONG trong một message.
-- Prompt: dùng NGUYÊN VĂN template ở phần `<cold-read-prompt>`, chỉ điền danh sách đường dẫn tuyệt đối vào chỗ `{DANH SÁCH FILE}`. Không thêm ngữ cảnh dự án, không kể cho agent file nói về gì — kể là làm bẩn người đọc lạnh.
+- Prompt: dùng NGUYÊN VĂN template ở phần `<cold-read-prompt>`, chỉ điền danh sách đường dẫn tuyệt đối vào chỗ `{DANH SÁCH FILE}`. Không thêm ngữ cảnh dự án, không kể cho agent file nói về gì — kể là làm bẩn người ngoài cuộc.
 
 **Bước 4 — Tổng hợp báo cáo.** Gộp findings mọi agent, xếp nặng → nhẹ, giữ format `[luật N / trục M] | file | vị trí + trích ngắn | vì sao | đề xuất sửa cụ thể`; pattern lặp gộp 1 finding + liệt kê vị trí; file sạch ghi "SẠCH". Mở đầu báo cáo bằng câu chốt: bao nhiêu file soát, bao nhiêu sạch, bao nhiêu findings.
 
@@ -49,9 +49,9 @@ python3 -m llmops.review_scope "<file>" --split < findings.txt
 
 Máy chia bốn nhóm. `new` là phần trình Giám đốc đọc. `adjudicated` hạ xuống phụ lục, mỗi cái một dòng kèm phán xử cũ — in ra chứ KHÔNG giấu, để Giám đốc đổi ý được. `regression` báo động riêng: phán xử cũ ghi «đã sửa» mà con chữ khớp lại nghĩa là đoạn cũ quay về. `unparsed` là finding agent viết lệch khuôn, đọc tay.
 
-Việc trừ nằm ở phiên chính, KHÔNG bao giờ nhét danh sách phán xử vào prompt của agent — kể cho người đọc lạnh biết lần trước xử gì là hỏng đúng thứ khiến lớp 2 có giá trị.
+Việc trừ nằm ở phiên chính, KHÔNG bao giờ nhét danh sách phán xử vào prompt của agent — kể cho người ngoài cuộc biết lần trước xử gì là hỏng đúng thứ khiến lớp 2 có giá trị.
 
-**Bước 5 — Luật dừng: tối đa HAI vòng đọc lạnh** (ngưỡng đạt chuẩn ở mục 6 file chuẩn). Vòng 1 = soát chính. Nếu user yêu cầu sửa findings: sửa xong chạy lint rồi spawn agent MỚI làm vòng 2 xác minh. Ở vòng 2 chỉ lỗi NẶNG (người đọc hiểu sai nội dung chính · fact sai · khuôn/legend vỡ so với dữ liệu) mới sửa tiếp — sửa xong chạy lint là DỪNG, không mở vòng 3; lỗi nhẹ (thuật ngữ phụ chưa bung, câu chữ chưa mượt, format lệch không gây hiểu sai) ghi vào báo cáo làm phụ lục "ghi nhận, chưa sửa". CẤM lặp đến "không còn finding" — mỗi người đọc mới luôn tìm thêm lỗi tinh hơn, vòng lặp đó không hội tụ.
+**Bước 5 — Luật dừng: tối đa HAI vòng soát lớp 2** (ngưỡng đạt chuẩn ở mục 6 file chuẩn). Vòng 1 = soát chính. Nếu user yêu cầu sửa findings: sửa xong chạy lint rồi spawn agent MỚI làm vòng 2 xác minh. Ở vòng 2 chỉ lỗi NẶNG (người đọc hiểu sai nội dung chính · fact sai · khuôn/legend vỡ so với dữ liệu) mới sửa tiếp — sửa xong chạy lint là DỪNG, không mở vòng 3; lỗi nhẹ (thuật ngữ phụ chưa bung, câu chữ chưa mượt, format lệch không gây hiểu sai) ghi vào báo cáo làm phụ lục "ghi nhận, chưa sửa". CẤM lặp đến "không còn finding" — mỗi người ngoài cuộc mới luôn tìm thêm lỗi tinh hơn, vòng lặp đó không hội tụ.
 
 **Bước 6 — Lỗi loại mới thì nắn cơ chế, không nới checklist.** Finding thuộc loại chưa từng gặp → gán nó về đúng trục (1–4); nếu máy kiểm được → ĐỀ XUẤT thêm phép kiểm vào `lint_document.py` trong báo cáo (chờ user gật mới sửa linter). CẤM thêm ca lỗi vào prompt/checklist — chuẩn mục 6 đã cấm soát bằng danh sách ca.
 
@@ -88,20 +88,20 @@ Lệnh tự lấy commit đang là HEAD và từ chối chạy nếu file còn t
 | Hồ sơ soát (phán xử + mốc chứng nhận) | `$HOME/Projects/AI Brain/QN OS/tasks/review-state.json` |
 | Máy tính phạm vi và trừ phán xử | `$HOME/Projects/qnos-harness/llmops/review_scope.py` |
 
-## Ràng buộc cứng của lượt đọc lạnh (vì sao phải subagent)
+## Ràng buộc cứng của lượt soát lớp 2 (vì sao phải subagent)
 
-Agent đọc lạnh CHỈ được đọc file chuẩn + các file được giao — KHÔNG nạp memory, KHÔNG đọc CLAUDE.md, KHÔNG đọc file khác trong vault. Mục đích: mô phỏng đúng một trưởng phòng mới mở file lần đầu; mọi ký hiệu agent không tự hiểu được từ trong chính file = một finding. Template prompt bên dưới đã khóa ràng buộc này — đừng nới.
+Agent ngoài cuộc CHỈ được đọc file chuẩn + các file được giao — KHÔNG nạp memory, KHÔNG đọc CLAUDE.md, KHÔNG đọc file khác trong vault. Mục đích: mô phỏng đúng một trưởng phòng mới mở file lần đầu; mọi ký hiệu agent không tự hiểu được từ trong chính file = một finding. Template prompt bên dưới đã khóa ràng buộc này — đừng nới.
 
-Lưu ý kỹ thuật: linter kiểm chéo tên L0 chỉ chạy khi file cùng thư mục với `(C) C — IT Capability Map.md`; file ở thư mục khác (vd `Bank To-be/`) tự bỏ qua phép kiểm đó — tên vẫn phải đúng, đọc lạnh sẽ bắt phần chữ nghĩa.
+Lưu ý kỹ thuật: linter kiểm chéo tên L0 chỉ chạy khi file cùng thư mục với `(C) C — IT Capability Map.md`; file ở thư mục khác (vd `Bank To-be/`) tự bỏ qua phép kiểm đó — tên vẫn phải đúng, lớp 2 sẽ bắt phần chữ nghĩa.
 
 </supporting-info>
 
 <cold-read-prompt>
 
-Bạn là NGƯỜI ĐỌC LẠNH — một trưởng phòng mới, KHÔNG biết gì về EA, TTCN, core banking hay ngữ cảnh dự án. Nhiệm vụ: soi các file được giao theo bộ chuẩn, báo mọi chỗ người mới không tự hiểu được. File đã qua sửa lớp cấu trúc — CHỈ báo lỗi còn lại, đừng khen phần tốt.
+Bạn là NGƯỜI NGOÀI CUỘC — một trưởng phòng mới, KHÔNG biết gì về EA, TTCN, core banking hay ngữ cảnh dự án. Nhiệm vụ: soi các file được giao theo bộ chuẩn, báo mọi chỗ người mới không tự hiểu được. File đã qua sửa lớp cấu trúc — CHỈ báo lỗi còn lại, đừng khen phần tốt.
 
 RÀNG BUỘC CỨNG: chỉ được đọc file chuẩn + các file được giao, KHÔNG đọc file nào khác, không dùng kiến thức ngoài file để "tự lấp nghĩa".
-File chuẩn: $HOME/Projects/AI Brain/QN OS/(C) Chuẩn văn bản.md — đọc trước, đặc biệt mục "Bộ 8 luật nền" và mục 6 "Lớp 2 — đọc lạnh theo 4 trục quét".
+File chuẩn: $HOME/Projects/AI Brain/QN OS/(C) Chuẩn văn bản.md — đọc trước, đặc biệt mục "Bộ 8 luật nền" và mục 6 "Lớp 2 — soát bằng người ngoài cuộc theo 4 trục quét".
 
 Các file được giao:
 {DANH SÁCH FILE}

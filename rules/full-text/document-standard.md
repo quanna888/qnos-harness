@@ -23,7 +23,7 @@ Mỗi luật là một nguyên tắc kèm một phép thử. Viết xong một �
 | 1 | **Đúng vai** | Mỗi văn bản khai một loại, mỗi loại một việc; nội dung lạc vai phải chuyển về đúng nhà | "Đoạn này có phục vụ đúng vai của file không — nếu không, nhà nó ở đâu?" | Diátaxis |
 | 2 | **Một sự thật một nơi** | Mỗi fact, tên gọi, định nghĩa có đúng một file chủ; nơi khác chỉ trỏ, không chép | "Nếu fact này đổi, phải sửa mấy file?" (đúng = 1) | Single Source of Truth |
 | 3 | **Trạng thái, không nhật ký** | Thân bài chỉ phát biểu cái ĐANG đúng; lịch sử về ADR, thay đổi về git commit, việc chờ về backlog | "Câu này còn nguyên giá trị nếu đọc sau 6 tháng?" | Evergreen documentation |
-| 4 | **Người đọc lạnh** | Người mở file lần đầu, không có ngữ cảnh chat, vẫn hiểu — không mã tự chế, không alias cụt, không cụm danh từ nén tự chế, không câu cụt nghĩa, không ẩn dụ trần, không tham chiếu trần | "Một trưởng phòng mới đọc có phải đoán chỗ nào không?" | Plain Language |
+| 4 | **Người ngoài cuộc đọc vẫn hiểu** | Người mở file lần đầu, không có ngữ cảnh chat, vẫn hiểu — không mã tự chế, không alias cụt, không cụm danh từ nén tự chế, không câu cụt nghĩa, không ẩn dụ trần, không tham chiếu trần | "Một trưởng phòng mới đọc có phải đoán chỗ nào không?" | Plain Language |
 | 5 | **Có gốc, có phương pháp** | Fact phải kiểm được nguồn; mọi loại nội dung phải viết theo một phương pháp luận có tên, nêu ngay tại mục — không có khung thì dừng lại tra cứu hoặc hỏi, cấm tự suy diễn cấu trúc; điều chưa tồn tại phải gắn nhãn dự kiến | "Mục này viết theo phương pháp nào — nêu tên được không?" | Verifiability + evidence-based writing |
 | 6 | **Cùng tầng, đúng trục** | Một danh sách hay bảng chỉ chứa hạng mục cùng tầng trừu tượng và cùng ngữ cảnh; tên của trục nào dùng ở trục đó | "Các mục ngang hàng có trả lời cùng một câu hỏi không?" | MECE |
 | 7 | **Tinh gọn** | Thứ đã chết thì xóa sạch; ý đã nói thì không lặp; câu không mang thông tin thì bỏ | "Xóa dòng này có mất thông tin đang dùng không?" | Lean documentation |
@@ -50,15 +50,15 @@ Các lỗi điển hình đã xảy ra trong vault, xếp theo luật cha. Đây
 - Cấm trong thân bài: ngày tháng quyết định, "Giám đốc chốt", "đã sửa theo", "trước là X nay là Y", số phiên của một lần sửa. Câu "Nguyên tắc nội dung (Giám đốc chốt): cột A dựa trên..." viết thành "Cột A dựa trên..."; ai chốt, lúc nào — ghi ở ADR nếu cần truy vết.
 - Trường `status` trong frontmatter chỉ nhận giá trị từ bộ từ đóng (xem mục 3), không chứa đoạn văn changelog.
 
-**Luật 4 — Người đọc lạnh:**
+**Luật 4 — Người ngoài cuộc đọc vẫn hiểu:**
 - Không tự chế ký hiệu tham chiếu (kiểu W2, P1, G3); số thứ tự chỉ đi kèm tên đầy đủ ("luật 5 — Khẳng định có gốc"), không đứng một mình ("luật 5" trơ).
 - Ẩn dụ (con hào, bánh đà, wedge...) không làm danh từ tải nghĩa chính; nếu dùng thì tách thành ghi chú riêng kèm nghĩa đen.
 - Nhắc tài liệu khác phải đủ tên file + tên mục + nội dung mục; cấm tham chiếu trần kiểu "mục 7", "bảng trên", "§3".
 - Ô bảng cũng là văn bản: mã trong ô phải kèm tên hoặc được giải nghĩa trong file. Lỗi điển hình: cột năng lực IT ghi "#7" trần trong khi cột domain bên cạnh ghi đủ "3.1 Thanh toán" — người đọc phải mở file khác mới hiểu; viết đúng là "7 Core services".
 - Mã hệ thống phải đi kèm tên hệ, chép nguyên văn từ [[(C) D — Applications Map]] — danh mục hệ thống của TTCN. Lỗi điển hình: "nằm ngoài ba tài sản CHN-01, TEC-01, MSG-01" — người đọc không nhớ nổi mã nào là hệ nào; viết đúng là "CHN-01 Mini App Platform · TEC-01 Mobile Platform · MSG-01 SMS Banking". Một cột đã ghi "mã + tên" thì mọi ô trong cột đó ghi như vậy, kể cả ô chỉ có một mã. Muốn nhắc mã như một DẠNG chứ không trỏ hệ cụ thể thì bỏ trong dấu nháy ngược: mã dạng `FIN-01`, `PAY-01`… Riêng chính danh mục hệ thống được liệt kê mã trần ở bảng bộ giải pháp, vì tên từng mã nằm ngay bảng phía trên trong cùng file.
-- Không tự chế cụm danh từ nén để đặt tên khái niệm. Lỗi điển hình: "tham số cấp khách", "máy trạng thái hồ sơ theo sản phẩm", "bác một". Người đọc phải đoán mới ra nghĩa, và đoán mỗi người một kiểu. Viết thành câu có động từ, nói rõ ai làm gì với cái gì: "tham số khai riêng cho từng khách hàng", "mỗi sản phẩm chạy một luồng trạng thái hồ sơ riêng", "bác một trong hai phương án". Cụm nén chỉ hợp lệ khi đã có một file nguồn định nghĩa nó; khi đó gọi đúng tên đã đăng ký và kèm nửa câu giải nghĩa ở lần nhắc đầu. Ngay cả cụm do chuẩn này định nghĩa cũng theo luật đó: viết "đọc lạnh" trơ trong một báo cáo là lỗi, viết đúng là "một phiên đọc riêng không mang ngữ cảnh của người viết (mục 6 gọi là đọc lạnh)".
+- Không tự chế cụm danh từ nén để đặt tên khái niệm. Lỗi điển hình: "tham số cấp khách", "máy trạng thái hồ sơ theo sản phẩm", "bác một". Người đọc phải đoán mới ra nghĩa, và đoán mỗi người một kiểu. Viết thành câu có động từ, nói rõ ai làm gì với cái gì: "tham số khai riêng cho từng khách hàng", "mỗi sản phẩm chạy một luồng trạng thái hồ sơ riêng", "bác một trong hai phương án". Cụm nén chỉ hợp lệ khi đã có một file nguồn định nghĩa nó; khi đó gọi đúng tên đã đăng ký và kèm nửa câu giải nghĩa ở lần nhắc đầu. Ngay cả cụm do chuẩn này định nghĩa cũng theo luật đó: viết "lớp 2" trơ trong một báo cáo là lỗi, viết đúng là "lớp soát thứ hai, do một phiên đọc riêng không mang ngữ cảnh của người viết làm (mục 6)".
 - Không viết câu cụt nghĩa: câu thiếu chủ ngữ hoặc thiếu động từ chính, cụm danh từ đứng riêng một dòng thay cho câu, câu dừng giữa chừng để người đọc tự suy. Phép thử: tách từng câu ra khỏi đoạn, đọc riêng vẫn phải hiểu. Nhãn đầu dòng, tiêu đề mục và ô bảng cũng chịu luật này — nhãn "Tham số cấp khách" viết thành "Tham số khai riêng cho từng khách hàng".
-- Hai lỗi trên thuộc trục phần tử của lớp 2 (mục 6), máy không kiểm được vì phải hiểu nghĩa; người đọc lạnh bắt bằng phép thử tách câu đọc riêng.
+- Hai lỗi trên thuộc trục phần tử của lớp 2 (mục 6), máy không kiểm được vì phải hiểu nghĩa; người ngoài cuộc ở lớp 2 bắt bằng phép thử tách câu đọc riêng.
 
 **Luật 5 — Có gốc, có phương pháp:**
 - Mỗi câu khẳng định thuộc 1 trong 3 loại xuất xứ: quan sát trong phiên (viết thẳng) · ký ức (phải chạy lệnh kiểm trước khi viết) · mô hình khái niệm/dự kiến (phải gắn nhãn "quan hệ khái niệm" / "DRAFT", không viết như cấu trúc đang tồn tại).
@@ -166,7 +166,7 @@ Một lớp lỗi cố tình KHÔNG làm cổng chặn: **viết tắt chưa bun
 - [ ] Wikilink lần đầu có nửa câu giải thích
 - [ ] Phần viết cho người đã qua skill humanizer, và đã soi đủ 10 nhóm dấu hiệu ở Tầng 5 của giao thức trả lời
 
-**Lớp 2 — đọc lạnh theo 4 trục quét:** người soát vào vai người mới, KHÔNG dùng ngữ cảnh ngoài file, quét đủ 4 trục — mỗi trục một câu hỏi phổ quát:
+**Lớp 2 — soát bằng người ngoài cuộc theo 4 trục quét:** người ngoài cuộc là một phiên đọc riêng không mang ngữ cảnh của người viết; người soát vào vai người mới, KHÔNG dùng ngữ cảnh ngoài file, quét đủ 4 trục — mỗi trục một câu hỏi phổ quát:
 
 1. **Trục phần tử:** từng câu, từng ô, từng ký hiệu — *"đứng một mình trong file này, có tự hiểu được không?"* (viết tắt chưa bung, cụm danh từ nén tự chế, câu cụt nghĩa, ẩn dụ trần, tham chiếu trần...)
 2. **Trục ngang — so các phần tử ngang hàng:** *"những thứ cùng hàng/cùng cột/cùng danh sách có cùng format, cùng tầng thông tin không?"* (ô số trần lẫn ô số+tên, hạng mục lệch tầng trừu tượng...)
@@ -175,7 +175,7 @@ Một lớp lỗi cố tình KHÔNG làm cổng chặn: **viết tắt chưa bun
 
 Người viết tự soát sẽ mù lỗi trục 1 (tự hiểu ký hiệu của mình) — lớp 2 giao cho một phiên đọc riêng không mang ngữ cảnh của người viết (skill review văn bản), hoặc tối thiểu một lần đọc tách rời chỉ với file + chuẩn này. Khi phát hiện loại lỗi mới: xếp nó vào trục tương ứng và (nếu máy kiểm được) thêm vào linter — KHÔNG mở rộng checklist bằng cách liệt kê ca.
 
-**Ngưỡng đạt chuẩn — luật dừng của lớp 2:** tối đa HAI vòng đọc lạnh cho một file. Vòng 1 = soát chính, sửa hết findings; vòng 2 = một người đọc MỚI xác minh phần vừa sửa. Ở vòng 2 chỉ lỗi **nặng** mới phải sửa tiếp (sửa xong chạy lint là dừng, không mở vòng 3); lỗi nhẹ ghi nhận vào báo cáo làm phụ lục "ghi nhận, chưa sửa". Nặng = người đọc hiểu sai nội dung chính · fact sai · khuôn/legend vỡ so với dữ liệu thật; nhẹ = thuật ngữ phụ chưa bung, câu chữ chưa mượt, format lệch không gây hiểu sai. Lý do có luật dừng: mỗi người đọc lạnh mới luôn tìm thêm được lỗi tinh hơn — lặp đến "không còn finding nào" không hội tụ, trong khi lỗi nặng cạn ngay sau vòng đầu.
+**Ngưỡng đạt chuẩn — luật dừng của lớp 2:** tối đa HAI vòng soát lớp 2 cho một file. Vòng 1 = soát chính, sửa hết findings; vòng 2 = một người ngoài cuộc MỚI xác minh phần vừa sửa. Ở vòng 2 chỉ lỗi **nặng** mới phải sửa tiếp (sửa xong chạy lint là dừng, không mở vòng 3); lỗi nhẹ ghi nhận vào báo cáo làm phụ lục "ghi nhận, chưa sửa". Nặng = người đọc hiểu sai nội dung chính · fact sai · khuôn/legend vỡ so với dữ liệu thật; nhẹ = thuật ngữ phụ chưa bung, câu chữ chưa mượt, format lệch không gây hiểu sai. Lý do có luật dừng: mỗi người ngoài cuộc mới luôn tìm thêm được lỗi tinh hơn — lặp đến "không còn finding nào" không hội tụ, trong khi lỗi nặng cạn ngay sau vòng đầu.
 
 ## Căn cứ
 
