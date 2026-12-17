@@ -18,4 +18,13 @@ Khi đưa ra vấn đề cần Giám đốc quyết, message phải trình bày 
 
    Giải pháp khuyến nghị đặt ĐẦU, ghi rõ "(khuyến nghị)". Mô tả dài / nhiều tầng quan hệ → **visualize** (diagram/widget) thay vì text dài.
 
+## Đề xuất sửa nhỏ (một câu, một ô, một tên gọi)
+
+Đề xuất sửa không cần đủ ba phần trên, nhưng phải trình thành bảng bốn cột, mỗi chỗ sửa một dòng:
+
+| Chỗ sửa | Bản đang có (nguyên văn) | Bản mới (nguyên văn) | Lý do | Giá trị người đọc nhận được |
+|---|---|---|---|---|
+
+Áp cả khi chuyển lời báo của session con hay agent khác: dựng lại bảng từ file thật, không chép lời tả kiểu "sửa ba câu cho khớp".
+
 Cách hỏi giữ theo giao thức chung: MỘT vấn đề mỗi lần · option đánh số · luôn kèm dòng mời Giám đốc tự gõ nếu không option nào hợp.
