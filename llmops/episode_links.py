@@ -95,6 +95,7 @@ def _merge(group: list[dict], spawned_by: str, kind: str) -> dict:
             "scope": first["scope"], "title": first["title"], "started": first["started"],
             "ended": max(s["ended"] for s in segs), "n_turns": sum(s["n_turns"] for s in segs),
             "files": sorted({f for s in segs for f in s["files"]}),
+            "skills": sorted({k for s in segs for k in s.get("skills", [])}),
             "commits": sum(s["commits"] for s in segs),
             "n_hook_blocks": sum(s["n_hook_blocks"] for s in segs),
             "n_corrections": sum(s["n_corrections"] for s in segs),

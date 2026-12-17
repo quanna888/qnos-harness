@@ -48,6 +48,18 @@ CORRECTION_RE = re.compile(
     r"không phải vậy|không phải thế|nhầm(?! lẫn)|vẫn chưa|vẫn khó|chưa hiểu|đọc không hiểu)(?!\w)", re.IGNORECASE)
 PASTED_RE = re.compile(r"<pasted_content[^>]*>.*?(</pasted_content>|$)", re.DOTALL)
 SELF_SLIP_RE = re.compile(r"(?<!\w)(tôi|em|mình) nhầm(?!\w)", re.IGNORECASE)
+# Skill chạy theo ba đường: công cụ Skill, lệnh gạch chéo người dùng gõ, đọc thẳng SKILL.md.
+COMMAND_RE = re.compile(r"<command-name>/([\w:.-]+)</command-name>")
+# Dùng skill = đọc file hoặc chạy script trong bản skill đã cài (`.claude/skills/<tên>/`);
+# nguồn skill trong repo harness không có `.claude/` nên việc sửa harness không bị tính.
+SKILL_PATH_RE = re.compile(r"\.claude/skills/([^/\s\"']+)/")
+# Lệnh gạch chéo sẵn có của Claude Code, không phải skill.
+BUILTIN_COMMANDS = frozenset((
+    "model", "compact", "clear", "config", "context", "cost", "help", "init", "login", "logout",
+    "mcp", "memory", "permissions", "resume", "status", "doctor", "exit", "fast", "effort",
+    "plugin", "plugins", "rewind", "usage", "add-dir", "agents", "hooks", "ide", "export",
+    "terminal-setup", "vim", "theme", "statusline", "bug", "release-notes", "upgrade", "plan",
+    "output-style", "privacy-settings", "todos", "tasks", "feedback", "btw"))
 # Thẻ do máy chèn vào vai user (nhắc hệ thống, việc nền xong, lệnh shell cục bộ). Câu
 # lệnh mở bằng thẻ khác, ví dụ khối dán `<pasted_content>`, vẫn là lời người dùng.
 MACHINE_TAGS = ("<system-reminder", "<task-notification", "<local-command", "<bash-",
@@ -157,6 +169,12 @@ def _tool_events(name: str, inp: dict, at: str) -> list[tuple]:
         return [("spawn", {"title": inp["title"], "initiation": inp.get("initiation", "")}, at)]
     if name.endswith("hand_off_to_session") and inp.get("title"):
         return [("spawn", {"title": inp["title"], "initiation": "handoff"}, at)]
+    if name == "Skill" and inp.get("skill"):
+        return [("skill", str(inp["skill"]), at)]
+    if name in ("Read", "Bash"):
+        used = SKILL_PATH_RE.findall(str(inp.get("file_path") or inp.get("command") or ""))
+        if used:
+            return [("skill", s, at) for s in dict.fromkeys(used)]
     if name in WRITE_TOOLS and (inp.get("file_path") or inp.get("notebook_path")):
         return [("write", inp.get("file_path") or inp.get("notebook_path"), at)]
     if name == "Bash" and re.search(r"\bgit\s+(?:-\S+\s+(?:\S+\s+)?)*commit\b", str(inp.get("command", ""))):
@@ -181,7 +199,8 @@ def split_turns(events: list[tuple]) -> list[dict]:
             turns.append({"seq": len(turns) + 1, "at": at, "prompt": value[:MAX_TEXT], "reply": "",
                           "brief": kind == "brief", "midturn": kind == "midturn",
                           "reply_blocked": "", "hook_reasons": [], "hooks": [], "files": [], "commit": False,
-                          "new_plan": False, "scope": "", "spawns": []})
+                          "new_plan": False, "scope": "", "spawns": [],
+                          "skills": [c for c in COMMAND_RE.findall(value) if c not in BUILTIN_COMMANDS]})
             continue
         if not turns:
             continue
@@ -196,6 +215,8 @@ def split_turns(events: list[tuple]) -> list[dict]:
             turn["files"].append(value)
         elif kind == "commit":
             turn["commit"] = True
+        elif kind == "skill" and value not in turn["skills"]:
+            turn["skills"].append(value)
         elif kind == "spawn":
             # Tin mới đến giữa lượt khiến Claude chuyển việc đang dở sang phiên khác: việc được
             # chuyển là việc của lượt trước, không phải việc của tin mới.
@@ -229,6 +250,7 @@ def _episode(turns: list[dict], session: str, follows: str) -> dict:
     return {"id": f"{session[:8]}-{turns[0]['seq']}", "session": session,
             "scope": turns[0]["scope"] or NO_SCOPE, "follows": follows, "started": turns[0]["at"], "ended": turns[-1]["at"],
             "title": turns[0]["prompt"][:160], "n_turns": len(turns), "files": files,
+            "skills": sorted({s for t in turns for s in t["skills"]}),
             "commits": sum(t["commit"] for t in turns),
             "n_hook_blocks": sum(bool(t["reply_blocked"]) for t in turns),
             "n_corrections": sum(is_correction(t["prompt"]) for t in turns[1:] if not t["brief"]),

@@ -241,3 +241,40 @@ def test_doc_file_transcript(tmp_path):
                     encoding="utf-8")
     episodes = ep.episodes_from_file(path)
     assert [e["id"] for e in episodes] == ["abcdef12-1", "abcdef12-4", "abcdef12-5"]
+
+
+def test_episode_ghi_skill_da_chay_theo_ba_duong_goi():
+    """Skill chạy qua công cụ Skill, qua lệnh gạch chéo người dùng gõ, hoặc qua việc đọc thẳng
+    SKILL.md. Lệnh sẵn có của Claude Code như /model không phải skill."""
+    lines = [
+        _user("<command-message>build-deck</command-message>\n<command-name>/build-deck</command-name>"),
+        _plan("first_task"),
+        _tool("Skill", skill="write-document"),
+        _tool("Read", file_path="/v/QN OS/.claude/skills/explain-options/SKILL.md"),
+        _tool("Read", file_path="/v/QN OS/GOALS.md"),
+        _say("xong"),
+        _user("<command-name>/model</command-name>"),
+        _user("chưa đúng"),
+        _tool("Skill", skill="write-document"),
+        _say("sửa rồi"),
+    ]
+    turns = ep.split_turns(ep.parse_events(lines))
+    assert turns[0]["skills"] == ["build-deck", "write-document", "explain-options"]
+    assert turns[1]["skills"] == []
+    episode = ep.group_episodes(turns, "s1")[0]
+    assert episode["skills"] == ["build-deck", "explain-options", "write-document"]
+    assert episode["n_corrections"] == 1
+
+
+def test_skill_chay_qua_script_trong_ban_vat_hoa_cung_tinh_sua_nguon_harness_thi_khong():
+    """Phiên dài nạp skill một lần rồi chỉ gọi script của nó qua Bash. Đọc hay sửa nguồn skill
+    trong repo harness (không có `.claude/`) là việc xây harness, không phải dùng skill."""
+    lines = [
+        _user("viết tiếp tham luận"),
+        _tool("Bash", command='python3 "/v/QN OS/.claude/skills/write-document/scripts/evidence.py" check'),
+        _tool("Read", file_path="/v/QN OS/.claude/skills/write-document/references/strategy-content.md"),
+        _tool("Read", file_path="/h/qnos-harness/skills/build-deck/SKILL.md"),
+        _tool("Edit", file_path="/v/QN OS/.claude/skills/humanizer/SKILL.md"),
+        _say("xong"),
+    ]
+    assert ep.split_turns(ep.parse_events(lines))[0]["skills"] == ["write-document"]

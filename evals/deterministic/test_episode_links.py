@@ -117,3 +117,13 @@ def test_phien_me_ngoai_khung_doc_thi_episode_con_dung_rieng():
     segs = [_seg("cli-b", 1, "2026-12-15T03:00:00Z")]
     episodes = el.link(segs, {"cli-b": {"parent": "cli-khac", "kind": "handoff", "title": ""}})
     assert len(episodes) == 1 and episodes[0]["spawned_by"] == "" and episodes[0]["link"] == ""
+
+
+def test_gop_doan_giu_hop_cac_skill_da_chay():
+    a = {**_seg("cli-a", 5, "2026-12-15T02:00:00Z"), "skills": ["write-document"]}
+    b = {**_seg("cli-b", 1, "2026-12-15T03:00:00Z"), "skills": ["build-deck", "write-document"]}
+    c = _seg("cli-c", 1, "2026-12-15T05:00:00Z")          # đoạn dựng trước khi có trường skills
+    episodes = el.link([a, b, c], {"cli-b": {"parent": "cli-a", "kind": "handoff", "title": ""}})
+    merged = [e for e in episodes if len(e["segments"]) == 2][0]
+    assert merged["skills"] == ["build-deck", "write-document"]
+    assert [e for e in episodes if e["id"] == "cli-c-1"][0]["skills"] == []

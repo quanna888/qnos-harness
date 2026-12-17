@@ -76,7 +76,8 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
                  prose_lines: list[str] | None = None,
                  scorecard_lines: list[str] | None = None,
                  rule_lines: list[str] | None = None,
-                 reply_flag_lines: list[str] | None = None) -> str:
+                 reply_flag_lines: list[str] | None = None,
+                 skill_correction_lines: list[str] | None = None) -> str:
     """Thân báo cáo sáng — file máy-sinh, hook block-generated-file-edit bảo vệ."""
     step_lines = "\n".join(f"| {item_name} | {kq} |" for item_name, kq in steps.items())
     maturity_block = ("\n## Thang đo trưởng thành harness — kỳ này cạnh kỳ trước\n\n"
@@ -110,6 +111,15 @@ def write_report(now: datetime, steps: dict[str, str], red_flags: list[str],
         "ngày đó trở đi. Sổ đầy đủ ở "
         "`~/.config/qnos/check-reply/log.jsonl`.\n\n"
         + "\n".join(reply_flag_lines) + "\n") if reply_flag_lines else ""
+    skill_correction_block = (
+        "\n## Việc thật bị Giám đốc sửa, theo skill và theo tuần\n\n"
+        "Đây là tín hiệu chính của vòng học từ ngày 17/12/2026: chấm việc thật thay vì chạy lại "
+        "bài dựng sẵn. Mỗi ô đếm số việc có dùng skill đó và số việc có ít nhất một câu Giám đốc "
+        "sửa câu trả lời. Một bản sửa skill có tác dụng khi tỷ lệ bị sửa ở các tuần sau lần phát "
+        "hành thấp hơn các tuần trước. Câu sửa nhận bằng từ khóa nên lẫn câu không chê; một việc "
+        "chạy nhiều skill thì câu sửa tính cho mọi skill của việc đó. Hồ sơ từng việc ở "
+        "`traces/episodes.jsonl` của repo qnos-harness.\n\n"
+        + "\n".join(skill_correction_lines) + "\n") if skill_correction_lines else ""
     if red_flags:
         flag_lines = "\n".join(f"- {c}" for c in red_flags[:RED_FLAG_CAP])
         if len(red_flags) > RED_FLAG_CAP:
@@ -146,7 +156,7 @@ Ca chạy lúc {now:%H:%M}. Muốn đổi nội dung báo cáo: sửa `qnos-harn
 {step_lines}
 
 Thống kê: {tk}
-{maturity_block}{scorecard_block}{rule_block}{prose_block}{reply_flag_block}
+{maturity_block}{scorecard_block}{rule_block}{prose_block}{reply_flag_block}{skill_correction_block}
 ## Cờ đỏ cần Giám đốc
 
 {flag_lines}
@@ -418,6 +428,13 @@ def main() -> None:
     except Exception as e:  # sổ hỏng không được làm sập cả ca
         reply_flag_lines = []
         steps["đếm đoạn khó hiểu theo tuần (sổ hook check_reply)"] = f"lỗi: {e}"
+    from llmops import skill_corrections
+    try:
+        skill_correction_lines = skill_corrections.run(now)
+        steps["đếm việc thật bị sửa theo skill"] = f"{len(skill_correction_lines) - 2} skill"
+    except Exception as e:  # transcript hỏng không được làm sập cả ca
+        skill_correction_lines = []
+        steps["đếm việc thật bị sửa theo skill"] = f"lỗi: {e}"
     # Bài học mang nhãn no_effect / hurt đã rời cửa nạp — việc của người, nên lên cờ đỏ.
     from llmops import learning_loop as _learning_loop
     lesson_flags = _learning_loop.red_flags(_learning_loop.read_store())
@@ -430,7 +447,7 @@ def main() -> None:
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(write_report(now, steps, red_flags, stats, blind_spots, maturity_lines,
                                    prose_lines, scorecard_lines, rule_lines,
-                                   reply_flag_lines),
+                                   reply_flag_lines, skill_correction_lines),
                       encoding="utf-8")
 
     MARKER_FILE.write_text(json.dumps(
