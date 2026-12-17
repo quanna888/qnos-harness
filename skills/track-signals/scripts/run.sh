@@ -30,8 +30,19 @@ cd "$VAULT" || { echo "cd fail" > "$LOG"; exit 1; }
     echo "[warn] thiếu token.json — bỏ qua email (chạy gmail_auth.py 1 lần; xem SETUP-gmail.md)"
   fi
 
-  "$CLAUDE" -p "Thực thi skill track-signals ('.claude/skills/track-signals/SKILL.md') cho ngày $TODAY. Đọc config.yaml; cửa sổ quét MỌI nguồn = last_run trong '$HOME/.config/qnos/track-signals/.state.json' (fallback 2d). FETCH các nguồn enabled: telegram 2 lớp theo SKILL Stage 1 (lớp rộng fetch_default.py toàn bộ chat + lớp sâu fetch_messages.py cho hotlist trong .state.json — kéo tin kể cả đã đọc), email = ĐỌC file '$GMAIL_JSON' (đã fetch sẵn; mỗi phần tử threads[] là 1 Signal — nếu file thiếu/rỗng thì ghi mục 'Nguồn lỗi' cho email, đừng dừng), meeting note mới trong '00 Notes/05 Meeting note'. Chạy FILTER (đa trục) -> ENRICH (soi vault: projects, Chess Moves, risk-pattern; enrich email full thread bằng 'gmail_fetch.py --thread <thread_id>') -> SUMMARIZE (tầm Giám đốc, mỗi item có Đề xuất + Trade-off). Ghi brief vào '01 Journals/$YEAR Journals/$MONTH_DIR/(C) $TODAY — Signal Brief.md' (folder tháng) và cập nhật .state.json. SAU ĐÓ (workflow signal-daily, step 2): thực thi skill sync-action-items ('.claude/skills/sync-action-items/SKILL.md') — đọc tick trong block ⚡ của '03 Projects/Quản lý TTCN/Action Items — All.md' để đánh resolved trong state, rồi regenerate block từ open_items (giữ %%id%% mỗi dòng); sync lỗi thì vẫn giữ brief, ghi lỗi vào output. Chạy HOÀN TOÀN tự động, KHÔNG hỏi lại. Nguồn nào lỗi thì ghi ở mục 'Nguồn lỗi' và tiếp tục, đừng dừng." \
+  "$CLAUDE" -p "Thực thi skill track-signals ('.claude/skills/track-signals/SKILL.md') cho ngày $TODAY. Thân SKILL.md là một đồ thị AIP: đi đúng thứ tự các nút trong steps; nút có script thì chạy đúng lệnh ghi ở description (compute_window, carry_over, write_output truyền --run <run_id>; mở vết bằng scripts/skill_run_log.py start), nút phán đoán thì tự làm rồi NGAY SAU ĐÓ ghi vết bằng scripts/skill_run_log.py step, không gom ghi ở cuối. Email = ĐỌC file '$GMAIL_JSON' (đã fetch sẵn; nếu thiếu hoặc rỗng thì ghi mục 'Nguồn lỗi' cho email, đừng dừng). Telegram và meeting theo references/connectors.md; chấm tier và làm giàu theo references/triage-and-enrich.md; brief theo templates/brief-template.md. File trung gian ghi vào ~/.config/qnos/track-signals/work/. Brief và state do scripts/write_output.py ghi, không ghi tay. SAU ĐÓ (workflow signal-daily, bước 2): thực thi skill sync-action-items ('.claude/skills/sync-action-items/SKILL.md') — đọc tick trong block ⚡ của '03 Projects/Quản lý TTCN/Action Items — All.md' để đánh resolved trong state, rồi regenerate block từ open_items (giữ %%id%% mỗi dòng); sync lỗi thì vẫn giữ brief, ghi lỗi vào output. Chạy HOÀN TOÀN tự động, KHÔNG hỏi lại. Nguồn nào lỗi thì ghi ở mục 'Nguồn lỗi' và tiếp tục, đừng dừng." \
     --allowedTools "Bash(/usr/bin/python3:*),Bash($SB_PY:*),Read,Write,Edit,Glob,Grep"
   echo ""
   echo "=== exit: $? @ $(date '+%H:%M:%S') ==="
+
+  # --- Chiếu đồ thị skill + lần chạy vào Neo4j và vẽ lại sơ đồ HTML (sandbox Neo4j trong vault) ---
+  # Hai script sống ở vault vì là sandbox đo nhu cầu; thiếu .env hay Neo4j tắt thì bỏ qua, không hỏng brief.
+  NEO_DIR="$VAULT/00 Notes/01 Working/neo4j"; VPY="$VAULT/.venv/bin/python"
+  if [ -f "$NEO_DIR/.env" ] && [ -x "$VPY" ]; then
+    set -a; source "$NEO_DIR/.env"; set +a
+    "$VPY" "$NEO_DIR/load_skill_graph_to_neo4j.py" --skill track-signals || echo "[warn] chiếu đồ thị skill vào Neo4j lỗi (Neo4j tắt?)"
+    "$VPY" "$NEO_DIR/gen_skill_graph.py" --skill track-signals || echo "[warn] vẽ sơ đồ skill lỗi"
+  else
+    echo "[info] bỏ qua chiếu đồ thị skill: thiếu $NEO_DIR/.env hoặc .venv của vault"
+  fi
 } > "$LOG" 2>&1
