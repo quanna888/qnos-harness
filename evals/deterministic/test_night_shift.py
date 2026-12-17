@@ -110,6 +110,7 @@ def _chay_ca_dem(monkeypatch, tmp_path, env=None):
     # Hai máy này đọc/ghi vault và traces thật — chặn để bộ đề không đụng dữ liệu sống
     monkeypatch.setattr("llmops.blind_spots.scan", lambda now: [])
     monkeypatch.setattr("llmops.maturity_scale.run", lambda now: ({}, [], []))
+    monkeypatch.setattr("llmops.skill_corrections.run", lambda now: [])  # không đọc transcript thật, không gọi model
     monkeypatch.setattr(night_shift, "MARKER_FILE", tmp_path / "marker.json")
     monkeypatch.setattr(night_shift, "TRACES_DIR", tmp_path)
     monkeypatch.setattr(night_shift, "report_path", lambda now: tmp_path / "report.md")

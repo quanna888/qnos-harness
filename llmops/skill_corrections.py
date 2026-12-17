@@ -7,8 +7,8 @@ có ít nhất một câu sửa. Một bản sửa skill có tác dụng khi t�
 phát hành thấp hơn các tuần trước.
 
 Giới hạn của số đo:
-  - câu sửa nhận bằng từ khóa (`episodes.CORRECTION_RE`), nên lẫn câu không chê và sót câu
-    chê viết khác đi;
+  - câu sửa do model rẻ chấm (`llmops/correction_judge.py`); cặp chưa chấm lùi về bộ dò
+    từ khóa `episodes.CORRECTION_RE`, vốn lẫn câu không chê và sót câu chê viết khác đi;
   - một việc chạy nhiều skill thì câu sửa được tính cho mọi skill của việc đó.
 Chạy:  python3 -m llmops.skill_corrections
 """
@@ -64,7 +64,7 @@ def table(rows: dict[str, list[dict]], weeks: int = WEEKS, top: int = TOP) -> li
 def run(now: datetime) -> list[str]:
     """Dựng lại Episode của bốn tuần từ transcript rồi trả bảng cho báo cáo sáng."""
     from llmops import episodes
-    return table(tally(episodes.build(days=DAYS), now))
+    return table(tally(episodes.build(days=DAYS, judge=True), now))
 
 
 if __name__ == "__main__":

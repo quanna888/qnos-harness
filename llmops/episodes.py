@@ -283,7 +283,9 @@ def episodes_from_file(path: Path, seen: set | None = None) -> list[dict]:
     return group_episodes(split_turns(parse_events(_lines(path), seen, path.stem)), path.stem)
 
 
-def build(days: int = DEFAULT_DAYS, out: Path = EPISODE_FILE) -> list[dict]:
+def build(days: int = DEFAULT_DAYS, out: Path = EPISODE_FILE, judge: bool = False) -> list[dict]:
+    """Dựng Episode từ transcript `days` ngày. `judge=True` cho model rẻ chấm lại câu sửa
+    (`llmops/correction_judge.py`); mặc định chỉ dùng bộ dò từ khóa."""
     cutoff = time.time() - days * 86400
     # File cũ đọc trước, để phiên mẹ giữ bản ghi gốc và phiên rẽ nhánh chỉ giữ phần mới.
     paths = sorted((p for d in TRANSCRIPT_DIRS for p in Path(d).glob("*.jsonl")
@@ -296,6 +298,13 @@ def build(days: int = DEFAULT_DAYS, out: Path = EPISODE_FILE) -> list[dict]:
         if parent:
             links[p.stem] = {"parent": parent, "kind": "fork", "title": ""}
     episodes = episode_links.link(segments, links)
+    if judge:
+        from llmops import correction_judge
+        cache = correction_judge.load_cache()
+        episodes, stats = correction_judge.judge_all(episodes, cache=cache)
+        correction_judge.save_cache(cache)
+        print(f"  chấm câu sửa: {stats['moi']} cặp chấm mới, {stats['cache']} cặp lấy từ bộ nhớ, "
+              f"{stats['loi']} cặp model trả sai khuôn, {stats['chua_cham']} cặp chưa chấm (lùi về từ khóa)")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in episodes), encoding="utf-8")
     return episodes
