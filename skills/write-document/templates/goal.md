@@ -6,6 +6,10 @@ Bảng này chốt ở chặng 1, trước khi thu thập bất cứ thứ gì. 
 
 <Người đọc là ai. Sau khi đọc, họ cần quyết điều gì hoặc cần biết điều gì.>
 
+## Phạm vi
+
+<Một câu: bài nói về phần nào của đơn vị, phần nào không. Luận điểm và bằng chứng nằm ngoài phạm vi này thì không đưa vào.>
+
 ## Câu chốt
 
 <Một câu. Nếu người đọc chỉ nhớ một điều thì đó là điều này.>

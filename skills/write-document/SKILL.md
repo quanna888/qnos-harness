@@ -98,6 +98,8 @@ steps:
       Chạy "python3 scripts/query_graph.py past-documents --type <loại> --reader <người đọc> --run
       <run_id>". Kết quả là các văn bản cùng loại gửi cùng người đọc: mạch kể đã dùng, kết quả, câu
       người duyệt hỏi lại. Danh sách rỗng là kết quả hợp lệ; khi đó đi tiếp chỉ với kết quả nghiên cứu.
+      Văn bản cũ chỉ dùng để học hình thức (cách chia phần, câu người duyệt hỏi lại); số liệu và
+      luận điểm của văn bản cũ không được dùng làm nguồn, vì có thể đã lỗi thời.
     script: scripts/query_graph.py
     depends_on: [load-type-package]
     outputs:
@@ -106,8 +108,10 @@ steps:
 
   - name: research-storytelling
     description: >
-      Giao agent researcher tìm các khung trình bày hợp với loại văn bản và người đọc này, mỗi
-      khung kèm nguồn dẫn được. Tra 06 Ontology/foundations.md trước; khung chưa có trong kho thì
+      Giao agent researcher tìm bài thật cùng thể loại trước (ví dụ tham luận tại hội nghị của
+      doanh nghiệp lớn cho loại Tham luận) và rút cấu trúc cùng tỷ trọng từng phần từ đó; sau đó
+      mới tìm khung trình bày lý thuyết hợp với loại văn bản và người đọc, mỗi khung kèm nguồn
+      dẫn được. Không áp thông lệ của thể loại khác (trình hội đồng quản trị) vào bài nói hội nghị. Tra 06 Ontology/foundations.md trước; khung chưa có trong kho thì
       ghi vào danh sách đề nghị đăng ký nháp, không tự dùng như đã chốt. Nút này chạy một lần cho
       mỗi loại văn bản: nếu thư mục learned_root của gói đã có kết quả nghiên cứu cách kể của loại
       thì đọc lại và ghi vết skip. Chỉ một vòng nghiên cứu, không lặp.
@@ -130,7 +134,13 @@ steps:
   - name: propose-storylines
     description: >
       Đề xuất tối đa ba phương án mạch kể. Mỗi phương án có câu chốt viết sẵn thành một câu, ba
-      đến năm luận điểm theo thứ tự, bằng chứng mỗi luận điểm cần, và khung nó dựa vào. Phương án
+      đến năm luận điểm theo thứ tự, bằng chứng mỗi luận điểm cần, và khung nó dựa vào. Mỗi
+      phương án xếp theo mạch nội dung của gói khuôn đã nạp (khối, thứ tự, tỷ trọng gợi ý) và ghi
+      tỷ trọng dự kiến cạnh từng luận điểm; phương án nào lệch tỷ trọng của khuôn thì nói rõ lệch
+      ở đâu. Cấu trúc không lấy từ khung kết luận trước: khung đó chỉ áp cho câu trả lời Claude
+      gửi Giám đốc. Ghi phạm vi luận đề thành một câu và chỉ giữ luận điểm, giải pháp nằm trong
+      phạm vi đó. Giải pháp viết ở mức chi tiết mà khuôn nội dung cho phép. Lời xin hay đề xuất
+      không đặt ở câu mở. Phương án
       khuyến nghị đặt đầu kèm lý do và cái giá. Dùng kết quả của past_documents nếu có: mạch kể nào
       từng được duyệt, câu nào người duyệt từng hỏi lại.
     depends_on: [query-past-documents, research-storytelling, research-topic]
@@ -169,7 +179,9 @@ steps:
       Với từng luận điểm trong goal.md, lập các dòng bằng chứng cần lấy trong evidence.json theo
       khuôn ở references/stage-contracts.md mục 2: mỗi dòng gắn đúng một luận điểm và xếp vào một
       trong bốn loại nguồn live, owner-held, vault, external. Bằng chứng không gắn được vào luận
-      điểm nào thì không ghi.
+      điểm nào thì không ghi. Bằng chứng nằm ngoài dòng "Phạm vi" của goal.md thì không ghi, kể cả
+      khi nguồn cùng file (ví dụ Chess Move có nhiều mục tiêu thì chỉ lấy phần của mục tiêu bài
+      đang nói).
     depends_on: [lock-goal]
     inputs:
       - name: goal_path

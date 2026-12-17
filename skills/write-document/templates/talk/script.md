@@ -28,13 +28,9 @@ loai: "bao-cao"
 
 **Slide 1 – <Tên slide trên deck>**
 
-> **Câu chốt:** <một câu người nghe nhớ sau slide này>
-
 <Kính thưa ... Hôm nay <đơn vị> xin báo cáo ...>
 
 **Slide 2 – Mục lục**
-
-> **Câu chốt:** <bài đi theo mạch gì>
 
 Báo cáo gồm <N> phần. Thứ nhất, <...>. Thứ hai, <...>. Và cuối cùng là <...>.
 
@@ -43,8 +39,6 @@ Báo cáo gồm <N> phần. Thứ nhất, <...>. Thứ hai, <...>. Và cuối c�
 ## I. <TÊN PHẦN 1>
 
 **Slide 3 – <Tên slide trên deck>**
-
-> **Câu chốt:** <một câu>
 
 <Đoạn 1: câu chốt nói ra miệng.>
 
@@ -58,8 +52,6 @@ Báo cáo gồm <N> phần. Thứ nhất, <...>. Thứ hai, <...>. Và cuối c�
 
 **Slide <N> – Kết thúc**
 
-> **Câu chốt:** <thông điệp hai vế: năm cũ đã làm gì, năm mới phải chuyển thành gì>
-
 Trên đây là toàn bộ <tên bài>. Nếu phải chốt lại bằng một thông điệp, <xưng hô> xin nhấn mạnh: **<thông điệp>**.
 
 <Đơn vị> kính đề nghị <người nghe> xem xét và cho ý kiến chỉ đạo về <cái gì>.
@@ -70,7 +62,6 @@ Trên đây là toàn bộ <tên bài>. Nếu phải chốt lại bằng một t
 
 | Khóa | Tên | Áp vào đâu trong file này |
 |---|---|---|
-| `conclusion-first` | Kết luận trước | Mỗi khối slide mở bằng dòng Câu chốt rồi mới tới bằng chứng |
 | `plain-language` | Ngôn ngữ dễ hiểu | Lời nói câu dưới 20 từ, chủ động, thuật ngữ kèm nghĩa ở lần đầu |
 | `take-vs-fact` | Gắn nhãn nguồn gốc mệnh đề | Mọi con số trong lời truy về slide hoặc nguồn khai ở câu Đứng đâu |
 | `humanizer-signs-of-ai` | Soát dấu hiệu văn máy | Toàn bộ lời nói qua skill humanizer trước khi trình |
