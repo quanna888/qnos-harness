@@ -7,11 +7,13 @@ giữ nguyên thứ tự cũ nhất-trước trong khi nút vẫn ghi "mới nh�
 nằm tận đáy danh sách 35 mục và Giám đốc tưởng vết không được cập nhật.
 """
 
+import json
 import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO))
 
 from llmops import dashboard_server
 from llmops.contract import score
@@ -214,3 +216,96 @@ def test_khong_con_nhan_cu_trong_ma_nguon():
         src = Path(mod.__file__).read_text(encoding="utf-8")
         for cu in ("CHỜ GIÁM KHẢO", "KHÔNG ÁP DỤNG"):
             assert cu not in src, f"{Path(mod.__file__).name} còn nhãn cũ «{cu}»"
+
+
+# ------------------------------------------------------- ô Hooks đọc được
+#
+# Ca thật: panel Hooks đổ ra 21 dòng "10:57:18 · Bash · exit 0 · 43ms" giống hệt
+# nhau, gắn nhãn script sai (một nhóm nhiều script mà chỉ hiện script đầu), và
+# gọi mọi dòng chữ hook in ra là BẤT THƯỜNG kể cả khi mã thoát bằng 0.
+
+def _hook_runs(*runs):
+    from llmops.turn_traces import _variants
+    return _variants(list(runs))
+
+
+def _run(script="a.py", tool="Edit", exit_code=0, err="", kind="quiet", ts="10:00:00"):
+    return {"script": script, "tool": tool, "ev": "PreToolUse", "exit": exit_code,
+            "err": err, "kind": kind, "ts": ts, "ms": 10}
+
+
+def test_cac_lan_chay_giong_het_nhau_gop_lam_mot_dong():
+    """21 lần chạy y hệt phải thành 1 dòng «× 21», giữ đúng số đếm."""
+    variants = _hook_runs(*[_run(ts=f"10:00:{i:02d}") for i in range(21)])
+    assert len(variants) == 1
+    assert variants[0]["n"] == 21 and len(variants[0]["ts"]) == 21
+
+
+def test_khac_script_thi_khong_gop_chung():
+    variants = _hook_runs(_run(script="a.py"), _run(script="b.js"), _run(script="a.py"))
+    assert {v["script"]: v["n"] for v in variants} == {"a.py": 2, "b.js": 1}
+
+
+def test_gop_van_giu_so_that_khi_vuot_tran_gio_chay():
+    """Trần chỉ cắt dãy giờ chạy, KHÔNG được cắt số đếm."""
+    variants = _hook_runs(*[_run(ts=f"10:{i // 60:02d}:{i % 60:02d}") for i in range(80)])
+    v = variants[0]
+    assert v["n"] == 80 and len(v["ts"]) == 30 and v["cat"] == 50
+
+
+def test_in_chu_ra_ma_ma_thoat_0_thi_khong_phai_bat_thuong():
+    """Hook báo «đã nạp xong» từng bị hiện đỏ như lỗi."""
+    from llmops.turn_traces import _Scanner
+    q = _Scanner()
+    q.scan_line({"type": "attachment", "timestamp": "2026-01-01T10:00:00Z",
+                 "attachment": {"type": "hook_success", "hookEvent": "SessionStart",
+                                "hookName": "SessionStart:startup", "exitCode": 0,
+                                "stderr": "[SessionStart] Found 11 recent session(s)",
+                                "command": "session-start-bootstrap.js"}})
+    run = q.hook_runs[0]
+    assert run["kind"] == "note" and run["anomaly"] is False
+
+
+def test_ma_thoat_khac_0_van_la_chan():
+    from llmops.turn_traces import _Scanner
+    q = _Scanner()
+    q.scan_line({"type": "attachment", "timestamp": "2026-01-01T10:00:00Z",
+                 "attachment": {"type": "hook_success", "hookEvent": "PreToolUse",
+                                "hookName": "PreToolUse:Edit", "exitCode": 2,
+                                "stderr": "chặn", "command": "block_generated_file_edit.py"}})
+    run = q.hook_runs[0]
+    assert run["kind"] == "blocked" and run["anomaly"] is True
+
+
+def test_nhom_hook_khai_du_moi_script_da_chay():
+    """Một nhóm có thể chạy nhiều script khác nhau; hiện mỗi script đầu là nói dối."""
+    from llmops.turn_traces import _Scanner
+    q = _Scanner()
+    for sc in ("auto-tmux-dev.js", "run-with-flags.js", "auto-tmux-dev.js"):
+        q.scan_line({"type": "attachment", "timestamp": "2026-01-01T10:00:00Z",
+                     "attachment": {"type": "hook_success", "hookEvent": "PreToolUse",
+                                    "hookName": "PreToolUse:Bash", "exitCode": 0,
+                                    "command": sc}})
+    group = q.result()["hooks"]["group"][0]
+    assert group["scripts"] == ["auto-tmux-dev.js", "run-with-flags.js"]
+
+
+def test_moi_hook_cua_repo_deu_khai_no_kiem_gi():
+    """Thêm hook vào manifest mà quên viết một câu nó kiểm gì thì bảng nói
+    «repo không biết» về chính hook của mình."""
+    from llmops.dashboard import HOOK_PURPOSE
+    manifest = json.loads((REPO / "manifests" / "hooks.json").read_text(encoding="utf-8"))
+    for h in manifest["hooks"]:
+        assert h["script"] in HOOK_PURPOSE, f'hook {h["id"]} thiếu câu nói nó kiểm gì'
+
+
+def test_khong_goi_dong_chu_la_ten_script():
+    """Trường lệnh có khi chỉ là một dòng chữ (ca thật: «Loading ponytail mode...»)."""
+    assert "function laScript(sc)" in JS
+    assert "khai trong settings" in JS
+
+
+def test_o_hooks_va_o_agent_deu_co_khuon_bon_dong():
+    """Hai ô này vẽ panel riêng nên từng bị bỏ quên khi áp khuôn."""
+    for k in ("hooks", "agent"):
+        assert f"docBlock('{k}')" in JS, f'ô {k} chưa gắn khuôn bốn dòng'

@@ -22,8 +22,12 @@ def _moi_truong_sach(monkeypatch):
     """Bộ đề phải cho cùng kết quả dù chạy trong phiên có người, phiên tự động hay
     cửa sổ lệnh thường: gỡ mọi biến môi trường mà hook đọc."""
     for name in ("CLAUDE_CODE_SESSION_ATTENDED", R.CHILD_ENV, R.MODE_ENV,
-                 "QNOS_DISABLED_HOOKS", "QNOS_HOOK_PROFILE", R.VOTES_ENV):
+                 "QNOS_DISABLED_HOOKS", "QNOS_HOOK_PROFILE", R.VOTES_ENV,
+                 SUITE_ENV):
         monkeypatch.delenv(name, raising=False)
+    # Các ca dưới đây kiểm luật chặn, nên bật chế độ chặn; mặc định của hook là chỉ đo.
+    monkeypatch.setenv(R.MODE_ENV, "block")
+SUITE_ENV = "QNOS_CHECK_REPLY_SUITE"
 LONG = "Câu trả lời đủ dài để hook phải đọc lại. " * 20
 
 
@@ -163,6 +167,14 @@ def test_tat_duoc_bang_bien_moi_truong(tmp_path, monkeypatch):
     monkeypatch.setenv("QNOS_DISABLED_HOOKS", "check-reply")
     code, _, calls = _run(tmp_path, llm_out=_flags(("NANG", "x")))
     assert code == 0 and calls == []
+
+
+def test_mac_dinh_chi_do_khong_chan(tmp_path, monkeypatch):
+    monkeypatch.delenv(R.MODE_ENV, raising=False)
+    code, msg, calls = _run(tmp_path, llm_out=_flags(("NANG", "x")))
+    assert code == 0 and len(calls) == R.VOTES
+    row = json.loads((tmp_path / "log.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert row["n_heavy"] == 1 and row["blocked"] is False
 
 
 def test_che_do_dem_khong_chan(tmp_path, monkeypatch):
@@ -326,3 +338,25 @@ def test_gop_hai_luot_la_ham_thuan():
     assert [f["quote"] for f in R.confirmed_heavy([a, b])] == ["token một run"]
     assert R.confirmed_heavy([a, []]) == []
     assert R.confirmed_heavy([a]) == a
+
+
+# ------------- phiên làm bài của máy chạy bộ bài vẫn được đọc lại (15/12/2026)
+
+def test_phien_chay_bo_bai_van_chay_khi_khong_nguoi(tmp_path, monkeypatch):
+    """Máy chạy bộ bài mở phiên `claude -p` (không người) và đặt biến riêng để hook
+    vẫn đọc lại; ca đêm không đặt biến này nên vẫn được bỏ qua."""
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ATTENDED", "0")
+    monkeypatch.setenv(SUITE_ENV, "1")
+    code, _, calls = _run(tmp_path, llm_out=_flags(("NANG", "x")))
+    assert code == 2 and len(calls) == R.VOTES
+
+
+def test_phien_chay_bo_bai_doi_viet_lai_ca_cau_tra_loi(tmp_path, monkeypatch):
+    """Máy chấm chỉ đọc câu trả lời cuối của phiên, nên ở phiên chạy bộ bài hook đòi
+    gửi lại toàn bộ câu trả lời đã sửa, không chỉ các đoạn viết lại."""
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ATTENDED", "0")
+    monkeypatch.setenv(SUITE_ENV, "1")
+    code, msg, _ = _run(tmp_path, llm_out=_flags(("NANG", "các báo cáo")))
+    assert code == 2 and "các báo cáo" in msg
+    assert "Gửi lại TOÀN BỘ câu trả lời" in msg
+    assert "CHỈ gửi các đoạn đã viết lại" not in msg

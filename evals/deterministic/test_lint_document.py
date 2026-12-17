@@ -184,3 +184,22 @@ def test_cum_cam_re_based_khong_bat_giua_chu_ghep(tmp_path):
     assert not any("re-based" in e for e in errs)
     errs = errors(tmp_path, "Bảng này re-based theo bản mới.")
     assert any("re-based" in e for e in errs)
+
+
+def test_cot_so_ngan_nghin_bang_dau_cham_khong_bi_coi_la_so_co_chu(tmp_path):
+    """Ca hồi quy: bảng do compute_budget.py của gói khuôn tờ trình trong skill write-document sinh có
+    cột thuế với ô 0 cạnh ô 40.000.000; trước đây dấu chấm ngăn nghìn bị đọc là thập phân."""
+    than = ("| Khoản | Thuế GTGT (đồng) |\n|---|---|\n"
+            "| Phần mềm | 0 |\n| Tư vấn | 40.000.000 |\n| Khác | 6.000.000 |\n")
+    assert not [e for e in errors(tmp_path, than) if "cùng cột" in e]
+
+
+def test_o_cho_chot_khong_dem_so_format_cot(tmp_path):
+    than = ("| Hạng mục | Khối lượng (MM) |\n|---|---|\n"
+            "| Lô 1 | 30 |\n| Lô 2 | ⟨chờ chốt: khối lượng⟩ |\n| Lô 3 | 12 |\n")
+    assert not [e for e in errors(tmp_path, than) if "cùng cột" in e]
+
+
+def test_cot_lan_so_tran_va_so_kem_ten_van_bi_bat(tmp_path):
+    than = "| Hạng mục | Số hệ |\n|---|---|\n| A | 3 |\n| B | 4 hệ |\n"
+    assert [e for e in errors(tmp_path, than) if "cùng cột" in e]

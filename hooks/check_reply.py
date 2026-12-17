@@ -6,8 +6,12 @@ và biểu thức chính quy của `gates/lint_prose.py` không nhìn thấy lo�
 đo ngày 13/11/2026: model rẻ bắt 11 trên 14 câu lỗi lấy từ sổ bài học, bắt nhầm 1
 trên 10 câu đối chứng; trên 20 câu trả lời thật nó gắn 1 cờ nặng và cờ đó đúng.
 
-Luật chặn: model đọc hai lượt cùng lúc; chỉ đoạn mà CẢ HAI lượt cùng xếp vào mức NẶNG
-(người đọc không nắm được ý chính của đoạn) mới chặn kết lượt (exit 2), model phải
+Mặc định hook CHỈ ĐO: đọc, ghi sổ, không chặn. Lý do: trên 40 đoạn đã chấm tay, luật
+chặn hai lượt chỉ bắt 2 trên 25 lỗi thật (0 chặn nhầm), quá ít để đáng bắt viết lại; số cờ
+trong sổ vẫn đủ làm thước đo. Bật chặn bằng `QNOS_CHECK_REPLY_MODE=block`.
+
+Luật chặn (khi bật): model đọc hai lượt cùng lúc; chỉ đoạn mà CẢ HAI lượt cùng xếp vào mức
+NẶNG (người đọc không nắm được ý chính của đoạn) mới chặn kết lượt (exit 2), model phải
 viết lại đúng đoạn bị nêu. Đoạn chỉ một lượt nêu nặng và cờ nhẹ chỉ ghi sổ. Mọi lần đọc
 đều ghi một dòng vào sổ ngoài repo (`~/.config/qnos/check-reply/log.jsonl`), vì sổ
 chứa đoạn trích từ phiên thật.
@@ -21,8 +25,10 @@ Chống kẹt và chống tự gọi lại:
   - phiên tự động không người (`CLAUDE_CODE_SESSION_ATTENDED=0`: ca đêm, signal brief)
     thì không chạy, vì chặn và bắt viết lại ở đó làm lệch kết quả của việc máy.
 
-Tùy biến: `QNOS_CHECK_REPLY_MODE=count` chỉ đếm, không chặn;
+Tùy biến: `QNOS_CHECK_REPLY_MODE=block` bật chặn (mặc định `count`: chỉ đo);
 `QNOS_CHECK_REPLY_VOTES=1` về cách cũ, quyết từ một lượt đọc;
+`QNOS_CHECK_REPLY_SUITE=1` cho hook chạy trong phiên làm bài của máy chạy bộ bài (phiên
+không người) và đòi gửi lại cả câu trả lời đã sửa, vì máy chấm chỉ đọc câu trả lời cuối;
 `QNOS_DISABLED_HOOKS=check-reply` tắt hẳn.
 Đây là bản MÁY-SINH cấu hình: sửa ở qnos-harness rồi chạy `make install`, KHÔNG sửa trong vault.
 """
@@ -48,8 +54,9 @@ from llmops.config import CONFIG_HOME, GLOSSARY_FILE
 
 HOOK_ID = "check-reply"
 CHILD_ENV = "QNOS_CHECK_REPLY_CHILD"
-MODE_ENV = "QNOS_CHECK_REPLY_MODE"       # block (mặc định) | count
+MODE_ENV = "QNOS_CHECK_REPLY_MODE"       # count (mặc định, chỉ đo) | block
 VOTES_ENV = "QNOS_CHECK_REPLY_VOTES"     # số lượt đọc; 1 = cách cũ, quyết từ một lượt
+SUITE_ENV = "QNOS_CHECK_REPLY_SUITE"     # 1 = phiên làm bài của máy chạy bộ bài
 VOTES = 2
 SAME_PASSAGE = 0.5                       # hai đoạn trích trùng từ nửa số từ thì là một đoạn
 MODEL = "haiku"
@@ -280,7 +287,8 @@ def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE,
         return 0, ""
     if data.get("stop_hook_active"):
         return 0, ""
-    if os.environ.get("CLAUDE_CODE_SESSION_ATTENDED") == "0":
+    in_suite = os.environ.get(SUITE_ENV) == "1"
+    if os.environ.get("CLAUDE_CODE_SESSION_ATTENDED") == "0" and not in_suite:
         return 0, ""                       # phiên tự động không người: không chặn việc máy
     # Claude Code bản mới đưa thẳng câu trả lời cuối qua stdin; có thì dùng, vì lúc hook
     # chạy bản ghi cuối có thể chưa kịp xuống file transcript.
@@ -308,7 +316,7 @@ def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE,
     one_vote = sum(1 for fl in votes for f in fl if f["severity"] == "NANG"
                    and not any(same_passage(f["quote"], h["quote"]) for h in heavy))
     n_light = sum(1 for f in flags if f["severity"] != "NANG")
-    count_only = os.environ.get(MODE_ENV, "block").strip().lower() == "count"
+    count_only = os.environ.get(MODE_ENV, "count").strip().lower() != "block"
     blocked = bool(heavy) and not count_only
     _log(log_path, {
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -323,12 +331,18 @@ def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE,
                    f"mọi lượt cùng nêu nặng · {one_vote} đoạn chỉ một lượt nêu nặng · "
                    f"{n_light} cờ nhẹ")
     lines = [f"- «{f['quote']}» — {f['reason']}" for f in heavy]
-    return 2, ("Người đọc lại không hiểu được các đoạn sau trong câu trả lời vừa gửi. "
-               "Viết lại ĐÚNG các đoạn đó thành câu đủ chủ ngữ và động từ, nói rõ ai làm "
-               "gì với cái gì, giải nghĩa từ riêng ngay tại chỗ. Câu trả lời cũ vẫn đang "
-               "hiện trên màn hình, nên CHỈ gửi các đoạn đã viết lại, mỗi đoạn mở đầu bằng "
-               "dòng \"Viết lại đoạn:\" kèm vài chữ đầu của đoạn cũ; không gửi lại cả câu trả "
-               "lời, không xin lỗi, không kể lại việc sửa:\n" + "\n".join(lines))
+    head = ("Người đọc lại không hiểu được các đoạn sau trong câu trả lời vừa gửi. "
+            "Viết lại ĐÚNG các đoạn đó thành câu đủ chủ ngữ và động từ, nói rõ ai làm "
+            "gì với cái gì, giải nghĩa từ riêng ngay tại chỗ. ")
+    if in_suite:
+        # Máy chấm chỉ đọc câu trả lời cuối của phiên, nên phải nhận cả bài đã sửa.
+        how = ("Gửi lại TOÀN BỘ câu trả lời với các đoạn đó đã sửa, giữ nguyên phần "
+               "còn lại; không xin lỗi, không kể lại việc sửa:\n")
+    else:
+        how = ("Câu trả lời cũ vẫn đang hiện trên màn hình, nên CHỈ gửi các đoạn đã viết "
+               "lại, mỗi đoạn mở đầu bằng dòng \"Viết lại đoạn:\" kèm vài chữ đầu của đoạn "
+               "cũ; không gửi lại cả câu trả lời, không xin lỗi, không kể lại việc sửa:\n")
+    return 2, head + how + "\n".join(lines)
 
 
 def main() -> None:

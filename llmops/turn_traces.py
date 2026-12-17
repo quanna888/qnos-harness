@@ -58,6 +58,29 @@ def _script_label(cmd: str) -> str:
     return _t(c, 40)
 
 
+def _variants(runs: list[dict]) -> list[dict]:
+    """Gộp các lần chạy GIỐNG HỆT nhau thành một dòng kèm số lần.
+
+    Một lượt có thể gọi cùng một hook 413 lần, chỉ khác mỗi giờ chạy. Liệt kê
+    413 dòng thì không ai đọc, mà cắt bớt thì mất số đếm thật. Nên gộp theo
+    (script · tool đích · mã thoát · chữ in ra) và giữ số lần cùng dãy giờ.
+    """
+    by_key: dict[tuple, dict] = {}
+    for h in runs:
+        key = (h["script"], h.get("tool", ""), h["exit"], h["err"])
+        v = by_key.setdefault(key, {
+            "script": h["script"], "tool": h.get("tool", ""), "ev": h.get("ev", ""),
+            "exit": h["exit"], "err": h["err"], "kind": h.get("kind", "quiet"),
+            "n": 0, "ts": []})
+        v["n"] += 1
+        if len(v["ts"]) < TRUNCATE_CAPS["hook_run"]:
+            v["ts"].append(h["ts"])
+    out = sorted(by_key.values(), key=lambda v: (v["kind"] == "quiet", -v["n"]))
+    for v in out:
+        v["cat"] = max(0, v["n"] - len(v["ts"]))
+    return out
+
+
 def _iter_rows(path: Path):
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -188,7 +211,7 @@ class _Scanner:
                 "ms": 0, "exit": 2, "err": _t(err_part or text, 300),
                 "script": _script_label(cmd_part.strip("[ ")),
                 "tool": self.tool_ten.get(a.get("toolUseID"), ""),
-                "anomaly": True,
+                "kind": "blocked", "anomaly": True,
             })
         elif at in ("hook_success", "async_hook_response"):
             ev = a.get("hookEvent") or ""
@@ -200,13 +223,18 @@ class _Scanner:
                 self.hooks["stop"] += 1
             stderr = _t(a.get("stderr"), 300)
             exit_code = a.get("exitCode")
+            # BA mức, không gộp làm một: "blocked" là hook chặn thật (mã thoát khác 0
+            # hoặc tool chạy hỏng) · "note" là hook chạy xuôi nhưng có in chữ ra ·
+            # "quiet" là chạy xong im lặng. Trước đây mọi dòng chữ in ra đều bị gắn
+            # nhãn BẤT THƯỜNG, nên hook chỉ báo "đã nạp xong" cũng hiện đỏ như lỗi.
+            blocked = ev == "PostToolUseFailure" or exit_code not in (0, "0", None)
+            kind = "blocked" if blocked else ("note" if stderr else "quiet")
             self.hook_runs.append({
                 "name": a.get("hookName") or ev, "ev": ev, "ts": ts,
                 "ms": a.get("durationMs") or 0, "exit": exit_code,
                 "err": stderr, "script": _script_label(a.get("command")),
                 "tool": self.tool_ten.get(a.get("toolUseID"), ""),
-                "anomaly": ev == "PostToolUseFailure" or bool(stderr)
-                              or exit_code not in (0, "0", None),
+                "kind": kind, "anomaly": blocked,
             })
             out = a.get("stdout") or ""
             if "[qnos-harness] load-instincts" in out:
@@ -302,8 +330,12 @@ class _Scanner:
         for item_name, runs in group_map.items():
             ms = [int(h["ms"] or 0) for h in runs]
             group.append({"name": item_name, "n": len(runs), "script": runs[0]["script"],
+                         "ev": runs[0].get("ev") or "", "tool": runs[0].get("tool") or "",
+                         "scripts": sorted({h["script"] for h in runs if h["script"]}),
                          "ms_avg": round(sum(ms) / len(ms)) if ms else 0,
                          "n_anomaly": sum(1 for h in runs if h["anomaly"]),
+                         "n_note": sum(1 for h in runs if h.get("kind") == "note"),
+                         "variants": _variants(runs),
                          "runs": runs[:TRUNCATE_CAPS["hook_run"]],
                          "cat": max(0, len(runs) - TRUNCATE_CAPS["hook_run"])})
         group.sort(key=lambda g: (-g["n_anomaly"], -g["n"]))
@@ -312,6 +344,8 @@ class _Scanner:
         hooks["group"] = group
         hooks["anomaly"] = [h for h in self.hook_runs
                                if h["anomaly"]][:TRUNCATE_CAPS["hook_anomaly"]]
+        hooks["notes"] = [h for h in self.hook_runs
+                          if h.get("kind") == "note"][:TRUNCATE_CAPS["hook_anomaly"]]
         return {"o": o, "hooks": hooks, "tool_counts": self.tools_dem.most_common(),
                 "model": self.model.replace("claude-", ""), "entry": self.entry,
                 "ver": self.ver, "perm": self.perm, "think": self.think,

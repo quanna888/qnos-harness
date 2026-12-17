@@ -154,6 +154,11 @@ svg{width:1300px;height:900px;display:block}
 .hgrp .gh span{font-size:11px;color:var(--ink3)}
 .runs{margin:2px 0 10px;padding-left:10px;border-left:2px solid var(--line2)}
 .run{font-size:11px;color:var(--ink2);padding:3px 6px;border-bottom:1px dotted var(--line)}
+.hgrp .gs{font-size:11px;color:var(--ink3);margin-top:3px}
+.hvar{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);
+      border-radius:5px;padding:4px 7px;margin:3px 0;font-size:11px;color:var(--ink2);cursor:pointer}
+.hvar:hover{border-color:var(--accent)}
+.vruns{padding-left:10px;border-left:2px solid var(--line2);margin-bottom:5px}
 .run b{color:var(--ink3);font-weight:600}
 .run.errors{color:var(--bad)}
 .diff{font-family:var(--mono);font-size:10.5px;margin-top:4px}
@@ -303,6 +308,35 @@ SVG = """<svg viewBox="0 0 1300 900" xmlns="http://www.w3.org/2000/svg">
   <g>__HITS__</g>
 </svg>"""
 
+# Hook của repo kiểm cái gì — mỗi script một câu, rút từ docstring của chính nó.
+# Khóa là TÊN FILE script vì vết chỉ giữ được tên file. Script không có trong bảng
+# này là hook của máy Giám đốc (cài ngoài repo), harness không biết nó làm gì nên
+# nói thẳng thay vì đoán. Phép kiểm trong evals bắt mọi script khai ở
+# manifests/hooks.json phải có một câu ở đây.
+HOOK_PURPOSE = {
+    "block_generated_file_edit.py":
+        "Chặn sửa đè file máy sinh và template gốc trong 99 Templates.",
+    "guard_agent_write_zone.py":
+        "Chặn thợ phụ ghi ra ngoài vùng đã khai ở writes_to trong hợp đồng của nó.",
+    "warn_no_read_zone.py":
+        "Nhắc luật khi đọc thùng rác mềm 98 Ignore. Chỉ nhắc, không chặn.",
+    "lint_on_write.py":
+        "Soi file (C) ngay sau khi ghi, trả lỗi về cho model tự sửa.",
+    "check_session_end.py":
+        "Khám lại mọi file (C) đã ghi trong phiên; còn lỗi thì chặn, không cho kết phiên.",
+    "check_reply.py":
+        "Cho một model rẻ đọc lại câu trả lời cuối lượt với vai người đọc lần đầu; đoạn "
+        "nào người đọc không nắm được ý chính thì chặn, bắt viết lại đoạn đó.",
+    "load_instincts.py":
+        "Tiêm instinct tin cậy cao từ kho vòng học vào đầu phiên (bài không có từ khóa "
+        "kích hoạt). Danh sách cụ thể nằm ở ô Semantic.",
+    "load_instincts_for_prompt.py":
+        "Tiêm instinct có từ khóa kích hoạt khớp câu lệnh vừa gõ, mỗi bài một lần trong "
+        "phiên. Không khớp thì im lặng.",
+    "catch_up_night_shift.py":
+        "Chạy bù ca đêm lúc mở phiên, nếu hôm nay ca chưa chạy.",
+}
+
 # Khuôn cố định cho MỌI ô: bốn dòng ngắn cho người mở lần đầu, cộng một khối
 # "chi tiết cơ chế" mặc định đóng cho lúc muốn đào sâu. Khuôn cố định để đọc tới
 # ô thứ tư trở đi là bằng phản xạ, không phải dò lại từ đầu.
@@ -395,8 +429,10 @@ DEFINITIONS = [
         {"key": "hooks", "name": "Hooks", "step": ("turn", 9),
          "is": "Đám script chạy chen vào giữa. Chúng cưỡng bức, không nhờ model tự giác.",
          "reads": "Từng lần hook chạy: tên hook, script, tool đích, mã thoát, thời gian.",
-         "does": "Gom theo tên hook, ghim lần bất thường lên đầu.",
-         "watch": "Số lần bất thường. Mã thoát khác 0 nghĩa là hook đã chặn một việc lại.",
+         "does": "Gom theo thời điểm chen vào, rồi gộp tiếp các lần chạy giống hệt nhau "
+                 "thành một dòng kèm số lần. Lần bị chặn ghim lên đầu.",
+         "watch": "Số lần chặn. Mã thoát khác 0 nghĩa là hook đã chặn một việc lại; hook "
+                  "in chữ mà mã thoát 0 chỉ là ghi chú, không phải lỗi.",
          "deep": "Hook chạy ở ba thời điểm: trước khi tool chạy, sau khi tool chạy, và lúc "
                  "định kết phiên. Model không có cách nào đi vòng qua hook, nên đây là chỗ "
                  "cưỡng bức mạnh nhất trong harness.",
@@ -495,7 +531,35 @@ DEFINITIONS = [
 JS = r"""
 const S = __DATA__;
 let sel = {s: S.length ? S.length - 1 : 0, l: null, sub: null};
-let box = null, defMode = false, moHook = {}, hookKey = '';
+let box = null, defMode = false, moHook = {}, moVar = {}, hookKey = '';
+
+/* Ba mức kết quả một lần hook chạy — tách ra vì trước đây hook chỉ in một dòng
+   ghi chú cũng bị gắn nhãn BẤT THƯỜNG và hiện đỏ y như lỗi thật. */
+const KIND={blocked:'chặn việc lại',note:'có in chữ ra',quiet:'chạy im lặng'};
+
+/* Trường lệnh của hook không phải lúc nào cũng là script: có bản khai chỉ nhét
+   một dòng chữ (ca thật: "Loading ponytail mode..."). Gọi nó là script thì bịa. */
+function laScript(sc){return /\.(py|js|sh|mjs|ts)$/.test(sc||'')||(sc||'').includes('(inline)')}
+function scriptNhan(sc){return laScript(sc)?sc:'khai trong settings: «'+sc+'»'}
+function scriptKiemGi(sc){
+  if(HOOK_PURPOSE[sc]) return HOOK_PURPOSE[sc];
+  if(!laScript(sc)) return 'Claude Code không ghi script nào cho lần chạy này, chỉ ghi đúng dòng chữ trên.';
+  return 'Script này không nằm trong danh mục của harness (cài ở máy Giám đốc), repo không biết nó kiểm gì.';
+}
+
+/* Tên sự kiện của Claude Code nói đúng thời điểm hook chen vào. */
+function hookKhiNao(ev,tool){
+  const t=tool?(' tool '+tool):'';
+  if(ev==='PreToolUse') return 'Trước khi chạy'+(t||' tool');
+  if(ev==='PostToolUse') return 'Sau khi chạy'+(t||' tool');
+  if(ev==='PostToolUseFailure') return 'Khi'+(t||' tool')+' chạy hỏng';
+  if(ev==='Stop') return 'Lúc định kết phiên';
+  if(ev==='SessionStart') return 'Lúc mở phiên';
+  if(ev==='SessionEnd') return 'Lúc đóng phiên';
+  if(ev==='UserPromptSubmit') return 'Ngay khi Giám đốc gửi câu lệnh';
+  if(ev==='PreCompact') return 'Trước khi nén ngữ cảnh';
+  return ev||'không rõ thời điểm';
+}
 
 function esc(t){const d=document.createElement('div');d.textContent=t==null?'':t;return d.innerHTML}
 function k(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1000?Math.round(n/1000)+'k':''+n}
@@ -619,7 +683,9 @@ function veSide(){
     +'<div class="empty">Bấm một ô trên sơ đồ để xem log của vùng đó.</div>';return}
   const o=c.o; let items=[], note='';
   if(box==='agent'){
-    let h='<h3>LLM agent</h3><div class="sub">lượt '+l.seq+' — dòng thời gian suy nghĩ + lời trả lời</div>';
+    let h='<h3>LLM agent</h3><div class="sub">lượt '+l.seq+'</div>'+docBlock('agent')
+      +'<div class="li"><div class="c"><b>Lượt này:</b> '+(o.agent||[]).length
+      +' bước có nội dung ghi lại'+(c.n_idle_gaps?', '+c.n_idle_gaps+' bước nghĩ không có nội dung':'')+'.</div></div>';
     if(c.n_idle_gaps) h+='<div class="li"><div class="c" style="font-style:italic">'
       +c.n_idle_gaps+' bước suy nghĩ — Claude Code KHÔNG ghi nội dung suy nghĩ vào bản ghi phiên này (chỉ lưu chữ ký).</div></div>';
     const tl=o.agent||[];
@@ -631,31 +697,52 @@ function veSide(){
     el.innerHTML=h; return;
   }
   if(box==='hooks'){
-    const hk=c.hooks||{nhom:[],bat_thuong:[]};
+    const hk=c.hooks||{group:[],anomaly:[],notes:[]};
     const key=sel.s+'/'+sel.l+'/'+sel.sub;
-    if(key!==hookKey){moHook={};hookKey=key}
-    let h='<h3>Hooks</h3><div class="sub">lượt '+l.seq+' · '+(hk.n||0)+' lần hook chạy · '
-      +(hk.group||[]).length+' hook</div>';
-    const bt=hk.anomaly||[];
-    if(bt.length){h+='<div class="sub" style="color:var(--bad)">BẤT THƯỜNG — '+bt.length+' lần:</div>'
-      +bt.map(r=>'<div class="li loi"><div class="h"><span>'+esc(r.ts)+'</span><b>'+esc(r.name)+'</b>'
-        +(r.tool?'<span>tool: '+esc(r.tool)+'</span>':'')
-        +'<span class="tag b">'+(r.ev==='PostToolUseFailure'?'tool fail':'stderr / exit≠0')+'</span></div>'
-        +'<div class="c">'+esc(r.err||('exit '+r.exit))+'</div></div>').join('');
-    } else h+='<div class="empty">Không lần chạy nào bất thường trong lượt này.</div>';
-    h+='<div class="sub" style="margin-top:8px">Tất cả hook của lượt — bấm xổ từng lần chạy:</div>';
+    if(key!==hookKey){moHook={};moVar={};hookKey=key}
+    const nchan=(hk.anomaly||[]).length, nchu=(hk.notes||[]).length;
+    let h='<h3>Hooks</h3><div class="sub">lượt '+l.seq+(sel.sub!=null?' · trong thợ phụ':'')+'</div>'
+      +docBlock('hooks');
+    h+='<div class="li"><div class="c"><b>Lượt này:</b> '+(hk.n||0)+' lần hook chạy, '
+      +(hk.group||[]).length+' hook khác nhau. '
+      +(nchan?nchan+' lần chặn một việc lại. ':'Không lần nào chặn việc gì. ')
+      +(nchu?nchu+' lần in chữ ra mà vẫn cho đi tiếp.':'')+'</div></div>';
+    if(nchan){h+='<div class="sub" style="color:var(--bad)">Bị chặn — '+nchan+' lần:</div>'
+      +(hk.anomaly||[]).map(r=>'<div class="li loi"><div class="h"><span>'+esc(r.ts)+'</span>'
+        +'<b>'+esc(hookKhiNao(r.ev,r.tool))+'</b>'
+        +'<span class="tag b">'+(r.ev==='PostToolUseFailure'?'tool chạy hỏng':'mã thoát '+esc(r.exit))+'</span></div>'
+        +'<div class="c">'+esc(r.script||'không rõ script')+' — '+esc(r.err||'không có chữ nào in ra')+'</div></div>').join('');}
+    h+='<div class="sub" style="margin-top:8px">Từng hook của lượt — bấm để mở, lần chạy giống hệt nhau gộp làm một dòng:</div>';
     h+=(hk.group||[]).map((g,gi)=>{
+      const scripts=(g.scripts&&g.scripts.length)?g.scripts:(g.script?[g.script]:[]);
       let s='<button class="hgrp" data-g="'+gi+'"><div class="gh"><b>'+(moHook[gi]?'▾':'▸')+' '
-        +esc(g.name)+'</b><span>× '+g.n+'</span><span>'+esc(g.script)+'</span><span>~'+g.ms_avg+'ms</span>'
-        +(g.n_anomaly?'<span class="tag b">'+g.n_anomaly+' bất thường</span>':'')+'</div></button>';
-      if(moHook[gi]) s+='<div class="runs">'+g.runs.map(r=>'<div class="run'+(r.anomaly?' loi':'')+'">'
-        +esc(r.ts)+' · <b>'+(r.tool?esc(r.tool):'—')+'</b> · exit '+esc(r.exit)+' · '+esc(r.ms)+'ms'
-        +(r.err?' · '+esc(r.err.slice(0,120)):'')+'</div>').join('')
-        +(g.cat?'<div class="run">… còn '+g.cat+' lần nữa (log đầy đủ trong transcript gốc)</div>':'')+'</div>';
+        +esc(hookKhiNao(g.ev,g.tool))+'</b><span>× '+g.n+' lần</span><span>~'+g.ms_avg+'ms</span>'
+        +(g.n_anomaly?'<span class="tag b">'+g.n_anomaly+' lần chặn</span>':'')
+        +(g.n_note?'<span class="tag w">'+g.n_note+' lần in chữ</span>':'')+'</div>'
+        +'<div class="gs">'+esc(g.name)+' · '+esc(scripts.map(scriptNhan).join(' · ')||'không rõ script')+'</div></button>';
+      if(moHook[gi]){
+        s+='<div class="runs">';
+        scripts.forEach(sc=>{s+='<div class="run"><b>'+esc(scriptNhan(sc))+'</b> — kiểm gì: '
+          +esc(scriptKiemGi(sc))+'</div>'});
+        (g.variants||[]).forEach((v,vi)=>{
+          const vk=gi+'/'+vi;
+          s+='<button class="hvar" data-v="'+vk+'">'+(moVar[vk]?'▾':'▸')+' × '+v.n+' lần · '
+            +esc(v.script?scriptNhan(v.script):'không rõ script')+' · mã thoát '+esc(v.exit)
+            +' · '+KIND[v.kind||'quiet']+'</button>';
+          if(moVar[vk]) s+='<div class="vruns">'
+            +(v.err?'<div class="run">chữ hook in ra: '+esc(v.err)+'</div>':'')
+            +(v.tool?'<div class="run">tool đích: '+esc(v.tool)+'</div>':'')
+            +'<div class="run">giờ chạy: '+(v.ts||[]).map(esc).join(' · ')
+            +(v.cat?' … còn '+v.cat+' lần nữa, log đủ nằm trong bản ghi gốc':'')+'</div></div>';
+        });
+        s+='</div>';
+      }
       return s}).join('');
     el.innerHTML=h;
     el.querySelectorAll('.hgrp').forEach(b=>b.onclick=()=>{
       const g=+b.dataset.g;moHook[g]=!moHook[g];veSide()});
+    el.querySelectorAll('.hvar').forEach(b=>b.onclick=()=>{
+      const v=b.dataset.v;moVar[v]=!moVar[v];veSide()});
     return;
   }
   if(box==='tools') items=o.tools||[];
@@ -998,7 +1085,9 @@ def render(sessions: list[dict]) -> str:
         "const DEFS=null", "")  # giữ chỗ nếu cần
     defs = json.dumps(_defs_html(), ensure_ascii=False).replace("</", "<\\/")
     boxdoc = json.dumps(_boxdoc(), ensure_ascii=False).replace("</", "<\\/")
-    js = f"const DEFS = {defs};\nconst BOXDOC = {boxdoc};\n" + js
+    purpose = json.dumps(HOOK_PURPOSE, ensure_ascii=False).replace("</", "<\\/")
+    js = (f"const DEFS = {defs};\nconst BOXDOC = {boxdoc};\n"
+          f"const HOOK_PURPOSE = {purpose};\n" + js)
     return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8">
 <title>LLMops — bàn khám nghiệm theo lượt</title><style>{CSS}</style></head><body>
 <header><h1>Bàn khám nghiệm theo lượt</h1>

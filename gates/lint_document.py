@@ -76,7 +76,9 @@ NHAN_TRONG_O = re.compile(r"\*\*(.+?)\*\*\s*[:.]?\s*([^|]*)")
 # Dưới ngưỡng này coi như nhãn đứng trơ, không có giải nghĩa đi kèm
 NEN_NGUONG_GIAI_NGHIA = 40
 # Ô "chỉ số": được mang dấu +/− (kể cả minus unicode −) — số có dấu vẫn là số trần
-CELL_NUM_ONLY = re.compile(r"^[+\-−±]?\d+(\.\d+)?$")
+# Số viết kiểu Việt Nam ngăn nghìn bằng dấu chấm (40.000.000) cũng là số trần, không phải "số có chữ"
+CELL_NUM_ONLY = re.compile(r"^[+\-−±]?(\d{1,3}(\.\d{3})+|\d+)([.,]\d+)?$")
+# Ô chờ người điền (⟨chờ chốt⟩ do skill viết tờ trình sinh) không mang format nào, không đem so
 # Markup đậm/nghiêng bọc TRỌN ô — chỉ là trình bày, bỏ trước khi so khuôn cột
 CELL_EMPH = re.compile(r"^\*{1,2}(.*?)\*{1,2}$")
 # Ô trống / placeholder chưa điền — không tham gia so khuôn
@@ -408,7 +410,7 @@ def lint(path, quet_viet_tat=False, quet_tham_chieu=False):
         body_rows = [r for r in rows[2:] if len(r) == ncol and not CELL_EMPH.match(r[0])]
         for col in range(ncol):
             cells = [cell_norm(r[col]) for r in body_rows]
-            cells = [c for c in cells if c not in CELL_EMPTY]
+            cells = [c for c in cells if c not in CELL_EMPTY and not c.startswith("⟨")]
             if len(cells) < 2:
                 continue
             num_only = [c for c in cells if CELL_NUM_ONLY.match(c)]

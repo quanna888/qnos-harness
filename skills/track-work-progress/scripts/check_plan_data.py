@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import task_rows as tr  # noqa: E402
 
-NVTT_HINTS = ("nv trong tam", "nv trọng tâm")  # cùng gợi ý tên sheet với sheet_columns.SHEETS
+NVTT_HINTS = ("nv trong tam", "nv trọng tâm", "nhiệm vụ lớn")  # cùng gợi ý tên sheet với sheet_columns.SHEETS
 
 
 def missing_rows(rows_by_kind: dict[str, list[dict]], month: str, prev: str) -> dict[str, list[dict]]:
