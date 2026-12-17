@@ -5,7 +5,7 @@ loai: "khung-phuong-phap"
 ---
 # (C) Chuẩn văn bản
 
-**File này là gì:** bộ chuẩn viết văn bản cho toàn bộ file `(C)` trong vault QN OS — gồm 8 luật nền, cấu trúc bắt buộc của phần đầu file, bảng phân loại 5 loại văn bản và luật dùng wikilink.
+**File này là gì:** bộ chuẩn viết văn bản cho toàn bộ file `(C)` trong vault QN OS — gồm 8 luật nền, cấu trúc bắt buộc của phần đầu file, bảng phân loại 7 loại văn bản và luật dùng wikilink.
 
 **Dùng khi nào:** khi viết mới hoặc sửa lớn một file `(C)`, khi review một file bị chê khó hiểu, hoặc khi cần phân xử "viết thế này đúng hay sai chuẩn".
 
@@ -55,7 +55,7 @@ Các lỗi điển hình đã xảy ra trong vault, xếp theo luật cha. Đây
 - Ẩn dụ (con hào, bánh đà, wedge...) không làm danh từ tải nghĩa chính; nếu dùng thì tách thành ghi chú riêng kèm nghĩa đen.
 - Nhắc tài liệu khác phải đủ tên file + tên mục + nội dung mục; cấm tham chiếu trần kiểu "mục 7", "bảng trên", "§3".
 - Ô bảng cũng là văn bản: mã trong ô phải kèm tên hoặc được giải nghĩa trong file. Lỗi điển hình: cột năng lực IT ghi "#7" trần trong khi cột domain bên cạnh ghi đủ "3.1 Thanh toán" — người đọc phải mở file khác mới hiểu; viết đúng là "7 Core services".
-- Mã hệ thống phải đi kèm tên hệ, chép nguyên văn từ [[(C) D — Applications Map]] — danh mục hệ thống của TTCN. Lỗi điển hình: "nằm ngoài ba tài sản CHN-02, CHN-01, MSG-01" — người đọc không nhớ nổi mã nào là hệ nào; viết đúng là "CHN-02 Core nền tảng super app · CHN-01 Mini App Open Platform · MSG-01 SMS Banking". Một cột đã ghi "mã + tên" thì mọi ô trong cột đó ghi như vậy, kể cả ô chỉ có một mã. Muốn nhắc mã như một DẠNG chứ không trỏ hệ cụ thể thì bỏ trong dấu nháy ngược: mã dạng `FIN-01`, `CHN-02`… Riêng chính danh mục hệ thống được liệt kê mã trần ở bảng bộ giải pháp, vì tên từng mã nằm ngay bảng phía trên trong cùng file.
+- Mã hệ thống phải đi kèm tên hệ, chép nguyên văn từ [[(C) D — Applications Map]] — danh mục hệ thống của TTCN. Lỗi điển hình: "nằm ngoài ba tài sản CHN-01, TEC-01, MSG-01" — người đọc không nhớ nổi mã nào là hệ nào; viết đúng là "CHN-01 Mini App Platform · TEC-01 Mobile Platform · MSG-01 SMS Banking". Một cột đã ghi "mã + tên" thì mọi ô trong cột đó ghi như vậy, kể cả ô chỉ có một mã. Muốn nhắc mã như một DẠNG chứ không trỏ hệ cụ thể thì bỏ trong dấu nháy ngược: mã dạng `FIN-01`, `PAY-01`… Riêng chính danh mục hệ thống được liệt kê mã trần ở bảng bộ giải pháp, vì tên từng mã nằm ngay bảng phía trên trong cùng file.
 - Không tự chế cụm danh từ nén để đặt tên khái niệm. Lỗi điển hình: "tham số cấp khách", "máy trạng thái hồ sơ theo sản phẩm", "bác một". Người đọc phải đoán mới ra nghĩa, và đoán mỗi người một kiểu. Viết thành câu có động từ, nói rõ ai làm gì với cái gì: "tham số khai riêng cho từng khách hàng", "mỗi sản phẩm chạy một luồng trạng thái hồ sơ riêng", "bác một trong hai phương án". Cụm nén chỉ hợp lệ khi đã có một file nguồn định nghĩa nó; khi đó gọi đúng tên đã đăng ký và kèm nửa câu giải nghĩa ở lần nhắc đầu. Ngay cả cụm do chuẩn này định nghĩa cũng theo luật đó: viết "đọc lạnh" trơ trong một báo cáo là lỗi, viết đúng là "một phiên đọc riêng không mang ngữ cảnh của người viết (mục 6 gọi là đọc lạnh)".
 - Không viết câu cụt nghĩa: câu thiếu chủ ngữ hoặc thiếu động từ chính, cụm danh từ đứng riêng một dòng thay cho câu, câu dừng giữa chừng để người đọc tự suy. Phép thử: tách từng câu ra khỏi đoạn, đọc riêng vẫn phải hiểu. Nhãn đầu dòng, tiêu đề mục và ô bảng cũng chịu luật này — nhãn "Tham số cấp khách" viết thành "Tham số khai riêng cho từng khách hàng".
 - Hai lỗi trên thuộc trục phần tử của lớp 2 (mục 6), máy không kiểm được vì phải hiểu nghĩa; người đọc lạnh bắt bằng phép thử tách câu đọc riêng.
@@ -95,7 +95,7 @@ Mọi file `(C)` mở đầu theo đúng thứ tự sau:
 ---
 objective: "Một câu tiếng Việt thường — file để làm gì. Không wikilink, không markdown, không viết tắt."
 status: "nháp | chờ duyệt | đã chốt"   # được kèm phiên bản, ví dụ "nháp v0.4"
-loai: "danh-muc-tra-cuu | so-song | khung-phuong-phap | nguyen-tac-tham-chieu | adr | bao-cao"
+loai: "danh-muc-tra-cuu | so-song | khung-phuong-phap | nguyen-tac-tham-chieu | adr | bao-cao | mo-ta-cong-viec"
 ---
 ```
 
@@ -128,8 +128,11 @@ Mỗi file `(C)` thuộc đúng một loại, khai ở trường `loai`. Khung m
 | Nguyên tắc tham chiếu (`nguyen-tac-tham-chieu`) | Phát biểu chuẩn mực để ĐỐI CHIẾU khi quyết & thiết kế — nguyên tắc, kiến trúc tham chiếu, bộ tiêu chí; ví dụ [[(C) 01 — Target Architecture — Nguyên tắc & Định hướng]] | Mở đầu 3 câu + callout → Các nhóm phát biểu chuẩn (nguyên tắc / quyết định nền / tiêu chí / sơ đồ tham chiếu) ⊕ — mỗi phát biểu đủ bộ ba theo khung TOGAF Architecture Principles: phát biểu · vì sao (trỏ ADR nếu có) · hệ quả khi đối chiếu. KHÔNG có mục các-bước, KHÔNG có quy tắc cấp mã — có bước làm theo thì là khung phương pháp, có mã để tra thì là danh mục |
 | ADR (`adr`) | Log một quyết định — loại duy nhất được phép có ngày | Mở đầu 3 câu → Bối cảnh (vì sao phải quyết) → Quyết định (một câu chốt) → Trade-off (được gì, mất gì) |
 | Báo cáo (`bao-cao`) | Đọc một lần, gửi người khác | Mở đầu 3 câu → Kết luận trước (tóm tắt điều hành) → Thân bài ⊕ → Bảng thuật ngữ → Căn cứ |
+| Mô tả công việc (`mo-ta-cong-viec`) | Văn bản ĐĂNG RA NGOÀI cho người ngoài tổ chức đọc, ví dụ tin tuyển dụng cho một vị trí | Tên vị trí (tiếng Việt, tên tiếng Anh trong ngoặc) → Giới thiệu tổ chức → Mô tả công việc → Yêu cầu công việc (trình độ · kinh nghiệm · năng lực chuyên môn · kỹ năng làm việc · ưu tiên) → Chế độ đãi ngộ → Kênh nộp hồ sơ |
 
 Mỗi mục trong thân mở bằng câu chốt của mục đó, chi tiết xếp dưới.
+
+**Ngoại lệ của loại `mo-ta-cong-viec`:** đây là loại duy nhất viết cho người NGOÀI tổ chức đọc, nên nó miễn ba câu mở đầu và miễn callout luật vận hành. Một tin tuyển mở đầu bằng "File này là gì" thì bộ phận nhân sự không dùng được. Frontmatter ba trường vẫn bắt buộc, vì Index của project đọc trường `objective` bằng Dataview. Hai ràng buộc riêng thay cho phần được miễn: cấm mọi số liệu và hiện trạng nội bộ (quy mô nhân sự, hệ thống còn thiếu, tên khách hàng cụ thể, ngân sách), trừ con số thu nhập đã được duyệt công bố; và cấm mọi thứ thuộc kế hoạch tuyển (mốc kết quả theo tuần, thang chấm ứng viên, dấu hiệu loại hồ sơ), vì phần đó là văn bản nội bộ giữ trong nhà. Cách viết từng mục và bộ phép thử trước khi giao bản tin: skill `write-job-post`.
 
 **Khuôn trước, dữ liệu sau (luật cho mọi bảng dữ liệu):** trước khi đổ dòng vào một bảng, phải khai KHUÔN của bảng — mỗi cột: tên · nghĩa · format ô (ví dụ "số + tên", "một mệnh đề định nghĩa ranh giới", "giá trị thuộc bộ từ đóng") — ở mục "Cách đọc bảng" hoặc chú thích ngay trên bảng. Ô đổ vào phải theo đúng format đã khai; muốn ô kiểu khác thì sửa khuôn trước. Đây là chốt chặn từ lúc viết: bảng có khuôn thì không sinh được ô lệch format, ký hiệu ngoài khuôn.
 

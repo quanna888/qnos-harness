@@ -56,7 +56,7 @@ User dùng từ trái với canonical / rơi vào cặp-dễ-nhầm → call out
 ### 2. Sharpen fuzzy language
 
 User dùng từ vague/overloaded → đề xuất canonical term cụ thể.
-> "Bạn nói 'nhiệm vụ' — ý là `WorkItem` (việc cụ thể hằng tháng trong báo cáo) hay `StrategicInitiative` (danh mục NV1/NV2/NV3 đăng ký theo năm)? Hai object khác nhau."
+> "Bạn nói 'nhiệm vụ' — ý là `Initiative` (nhiệm vụ trọng tâm NVTT-2027-n hoặc nhiệm vụ thường xuyên NV-2027-n, đăng ký theo năm trong danh mục) hay `WorkItem` (công việc cụ thể hằng tháng trong báo cáo)? Hai object khác nhau."
 
 ### 3. Stress-test bằng scenario cụ thể
 
