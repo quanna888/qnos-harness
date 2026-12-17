@@ -5,6 +5,10 @@ Câu sửa là tín hiệu chính của vòng học (ticket 06, quyết định 
 luôn tìm điểm chưa hợp lý của cơ chế". Module này cho Haiku đọc từng cặp (đuôi câu trả lời,
 câu kế tiếp) và trả: có phải câu sửa, lý do, dạng sửa.
 
+Mỗi cặp mang theo ngữ cảnh Episode đã có, để model và người soát không phải đoán: câu lệnh
+gốc của đoạn, skill và file của lượt vừa trả lời, file lượt sau ghi và file nào trong đó
+là ghi lại file đã ghi trước (dấu hiệu làm lại).
+
 - Cặp lấy trong từng đoạn Episode; câu chỉ gồm chữ số (chọn phương án) không gửi model.
 - Kết quả nhớ ở `traces/correction-judge.json` theo băm của cặp; cặp đã chấm không tốn lại.
 - Mỗi lần chạy chấm mới tối đa `QNOS_CORRECTION_MAX` cặp (mặc định 300), mới nhất trước;
@@ -34,13 +38,23 @@ PARALLELISM = 4
 TIMEOUT_S = 120
 REPLY_TAIL = 3000
 PROMPT_HEAD = 1500
+TASK_HEAD = 600
+PROMPT_VERSION = "2"                 # đổi khi khuôn hỏi đổi: khóa đổi, cặp được chấm lại
 CHOICE_RE = re.compile(r"^\s*\d+[\s.,]*$")          # "1", "2." — chọn phương án, không phải lời sửa
 DANG = ("sai noi dung", "kho hieu", "sai cach lam", "sai pham vi", "khac")
 
 PROMPT = """Bạn đọc một đoạn hội thoại giữa Giám đốc và trợ lý AI. Hãy cho biết CÂU KẾ TIẾP của Giám đốc có phải là lời sửa câu trả lời hay việc trợ lý vừa làm không.
 
 Là lời sửa khi Giám đốc chỉ ra câu trả lời hoặc việc vừa làm sai, khó hiểu, chưa đúng ý, đi sai hướng, làm thừa hoặc thiếu, hoặc yêu cầu làm khác cách trợ lý đã làm.
-Không phải lời sửa khi Giám đốc chọn phương án trợ lý đưa ra, đồng ý, ra lệnh làm tiếp hoặc commit, giao việc mới, hay hỏi thêm mà không chê.
+Không phải lời sửa khi Giám đốc chọn phương án trợ lý đưa ra, đồng ý, ra lệnh làm tiếp hoặc commit, giao việc mới chưa từng nhắc trong việc gốc, hay hỏi thêm để hiểu mà không chê.
+Dấu hiệu làm lại: lượt sau trợ lý ghi lại chính file đã ghi trước đó. Dấu hiệu này gợi ý câu sửa nhưng không đủ một mình; một bước tiếp theo của cùng việc cũng có thể ghi lại file.
+
+VIỆC GỐC (câu lệnh mở đoạn việc):
+<<<
+{task}
+>>>
+
+LƯỢT TRƯỚC TRỢ LÝ ĐÃ LÀM: {before}
 
 ĐUÔI CÂU TRẢ LỜI CỦA TRỢ LÝ:
 <<<
@@ -52,33 +66,71 @@ CÂU KẾ TIẾP CỦA GIÁM ĐỐC:
 {prompt}
 >>>
 
+SAU CÂU ĐÓ TRỢ LÝ ĐÃ LÀM: {after}
+
 Trả về DUY NHẤT một khối JSON. "dang" là một trong: sai noi dung, kho hieu, sai cach lam, sai pham vi, khac.
 {{"la_cau_sua": true hoặc false, "ly_do": "một câu", "dang": "..."}}"""
 
 
-def key(reply: str, prompt: str) -> str:
-    return hashlib.sha1(f"{reply[-REPLY_TAIL:]}\0{prompt[:PROMPT_HEAD]}".encode()).hexdigest()[:20]
+def key(text: str) -> str:
+    return hashlib.sha1(f"{PROMPT_VERSION}\0{text}".encode()).hexdigest()[:20]
+
+
+def _names(files) -> list[str]:
+    return sorted({Path(f).name for f in files or []})
+
+
+def describe_before(before: dict) -> str:
+    parts = []
+    if before["skills"]:
+        parts.append("gọi skill " + ", ".join(before["skills"]))
+    if before["files"]:
+        parts.append("ghi file " + ", ".join(before["files"]))
+    return "; ".join(parts) or "chỉ trả lời, không gọi skill, không ghi file"
+
+
+def describe_after(after: dict) -> str:
+    if not after["files"]:
+        return "chỉ trả lời, không ghi file"
+    moi = [f for f in after["files"] if f not in after["lam_lai"]]
+    parts = []
+    if after["lam_lai"]:
+        parts.append("ghi lại file đã ghi trước đó: " + ", ".join(after["lam_lai"]))
+    if moi:
+        parts.append("ghi file mới: " + ", ".join(moi))
+    return "; ".join(parts)
 
 
 def pairs(episode: dict) -> list[dict]:
     """Các cặp cần chấm của một Episode: trong từng đoạn, câu lệnh không phải lời giao việc
-    giữa phiên, đứng sau một lượt có câu trả lời. Hàm thuần."""
+    giữa phiên, đứng sau một lượt có câu trả lời. Mỗi cặp kèm ngữ cảnh: việc gốc, việc lượt
+    trước đã làm, việc lượt sau làm. Hàm thuần."""
     out = []
     for si, seg in enumerate(episode.get("segments") or []):
-        answered = None
-        for ti, turn in enumerate(seg.get("turns") or []):
+        turns = seg.get("turns") or []
+        task = (turns[0].get("prompt") or "")[:TASK_HEAD] if turns else ""
+        answered, written = None, set()
+        for ti, turn in enumerate(turns):
             prompt = turn.get("prompt") or ""
             if answered is not None and not turn.get("brief") and prompt and not CHOICE_RE.match(prompt):
-                reply = seg["turns"][answered]["reply"]
-                out.append({"seg": si, "turn": ti, "answered": answered, "reply": reply,
-                            "prompt": prompt, "at": turn.get("at", ""), "key": key(reply, prompt)})
+                prev = turns[answered]
+                after_files = _names(turn.get("files"))
+                p = {"seg": si, "turn": ti, "answered": answered, "reply": prev["reply"],
+                     "prompt": prompt, "at": turn.get("at", ""), "viec_goc": task,
+                     "truoc": {"skills": sorted(prev.get("skills") or []), "files": _names(prev.get("files"))},
+                     "sau": {"files": after_files, "lam_lai": [f for f in after_files if f in written]}}
+                p["key"] = key(prompt_of(p))
+                out.append(p)
+            written |= set(_names(turn.get("files")))
             if turn.get("reply"):
                 answered = ti
     return out
 
 
-def prompt_of(reply: str, prompt: str) -> str:
-    return PROMPT.format(reply=reply[-REPLY_TAIL:], prompt=prompt[:PROMPT_HEAD])
+def prompt_of(p: dict) -> str:
+    return PROMPT.format(task=p["viec_goc"], before=describe_before(p["truoc"]),
+                         reply=p["reply"][-REPLY_TAIL:], prompt=p["prompt"][:PROMPT_HEAD],
+                         after=describe_after(p["sau"]))
 
 
 def parse(out: str) -> dict | None:
@@ -141,7 +193,7 @@ def judge_all(episodes: list[dict], call_fn=None, cache: dict | None = None,
     todo = {p["key"]: p for e in episodes for p in pairs(e) if p["key"] not in cache}
     picked = sorted(todo.values(), key=lambda p: p["at"], reverse=True)[:cap]
     with ThreadPoolExecutor(max_workers=PARALLELISM) as pool:
-        outs = list(pool.map(lambda p: call_fn(prompt_of(p["reply"], p["prompt"])), picked))
+        outs = list(pool.map(lambda p: call_fn(prompt_of(p)), picked))
     failed = 0
     for p, out in zip(picked, outs):
         v = parse(out or "")
@@ -192,9 +244,17 @@ def _cell(text: str, limit: int, tail: bool = False) -> str:
 
 
 def sample_table(rows: list[dict]) -> list[str]:
-    head = ["| STT | Đuôi câu trả lời của Claude | Câu kế tiếp của Giám đốc | Từ khóa chấm | Model chấm "
-            "| Lý do model ghi | Giám đốc chấm (đúng là câu sửa: có/không) |",
-            "|---|---|---|---|---|---|---|"]
-    yes = lambda b: "câu sửa" if b else "không"
-    return head + [f"| {i} | {_cell(r['reply'], 220, tail=True)} | {_cell(r['prompt'], 300)} | {yes(r['tu_khoa'])} "
-                   f"| {yes(r['model'])} | {_cell(r['ly_do'], 200)} |  |" for i, r in enumerate(rows, 1)]
+    """Mẫu soát: mỗi cặp một mục, bảng hai cột mang đủ ngữ cảnh model đã đọc."""
+    yes = lambda b: "câu sửa" if b else "không phải câu sửa"
+    out = []
+    for i, r in enumerate(rows, 1):
+        out += [f"### Cặp {i}", "", "| Mục | Nội dung |", "|---|---|",
+                f"| Việc gốc | {_cell(r['viec_goc'], 400)} |",
+                f"| Lượt trước Claude đã làm | {_cell(describe_before(r['truoc']), 300)} |",
+                f"| Đuôi câu trả lời của Claude | {_cell(r['reply'], 900, tail=True)} |",
+                f"| Câu kế tiếp của Giám đốc | {_cell(r['prompt'], 600)} |",
+                f"| Lượt sau Claude làm | {_cell(describe_after(r['sau']), 300)} |",
+                f"| Từ khóa chấm | {yes(r['tu_khoa'])} |",
+                f"| Model chấm | {yes(r['model'])}: {_cell(r['ly_do'], 300)} |",
+                "| Giám đốc chấm (có/không là câu sửa) |  |", ""]
+    return out

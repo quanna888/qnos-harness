@@ -65,5 +65,43 @@ def test_mau_soat_uu_tien_cap_model_va_tu_khoa_cham_khac_nhau():
                 cache=cache, cap=10)
     rows = J.sample(eps, cache, n=1)
     assert len(rows) == 1 and rows[0]["tu_khoa"] is False and rows[0]["model"] is True
-    lines = J.sample_table(rows)
-    assert lines[0].startswith("| STT |") and "a/b" in lines[2] and lines[2].count("|") == lines[0].count("|")
+    text = "\n".join(J.sample_table(rows))
+    assert text.startswith("### Cặp 1") and "a/b" in text
+
+
+def _ep_lam_lai():
+    t1 = {**_turn(1, "viết báo cáo tháng", "bản nháp A"), "files": ["/v/bao-cao.md"], "skills": ["write-document"]}
+    t2 = {**_turn(2, "đoạn mở chưa đúng ý", "đã sửa đoạn mở"), "files": ["/v/bao-cao.md"], "skills": []}
+    t3 = {**_turn(3, "tên file là gì?", "bao-cao.md"), "files": [], "skills": []}
+    seg = {"id": "s2-1", "turns": [t1, t2, t3], "candidates": [], "n_corrections": 0}
+    return {"id": "s2-1", "segments": [seg], "candidates": [], "n_corrections": 0}
+
+
+def test_cap_mang_viec_goc_viec_vua_lam_va_viec_lam_sau():
+    p1, p2 = J.pairs(_ep_lam_lai())
+    assert p1["viec_goc"] == "viết báo cáo tháng"
+    assert p1["truoc"] == {"skills": ["write-document"], "files": ["bao-cao.md"]}
+    assert p1["sau"] == {"files": ["bao-cao.md"], "lam_lai": ["bao-cao.md"]}
+    assert p2["sau"] == {"files": [], "lam_lai": []}
+    prompt = J.prompt_of(p1)
+    assert "viết báo cáo tháng" in prompt and "write-document" in prompt and "ghi lại file đã ghi trước đó: bao-cao.md" in prompt
+
+
+def test_khoa_cap_doi_khi_ngu_canh_doi():
+    a, _ = J.pairs(_ep_lam_lai())
+    ep = _ep_lam_lai()
+    ep["segments"][0]["turns"][1]["files"] = []
+    b, _ = J.pairs(ep)
+    assert a["key"] != b["key"]
+
+
+def test_mau_soat_moi_cap_mot_muc_du_ngu_canh():
+    eps = [_ep_lam_lai()]
+    cache = {}
+    J.judge_all(eps, call_fn=lambda p: '{"la_cau_sua": true, "ly_do": "a|b", "dang": "sai noi dung"}',
+                cache=cache, cap=10)
+    text = "\n".join(J.sample_table(J.sample(eps, cache, n=2)))
+    assert text.count("### Cặp ") == 2
+    for nhan in ("Việc gốc", "Lượt trước Claude đã làm", "Lượt sau Claude làm", "Giám đốc chấm"):
+        assert nhan in text
+    assert "a/b" in text and "bao-cao.md" in text
