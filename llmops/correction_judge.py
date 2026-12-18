@@ -246,7 +246,7 @@ def _cell(text: str, limit: int, tail: bool = False) -> str:
 
 
 def sample_table(rows: list[dict]) -> list[str]:
-    """Mẫu soát: mỗi cặp một mục, bảng hai cột mang đủ ngữ cảnh model đã đọc."""
+    """Mẫu soát: mỗi cặp một mục, bảng hai cột mang ngữ cảnh cho người soát; model chỉ đọc đuôi câu trả lời và câu kế tiếp."""
     yes = lambda b: "câu sửa" if b else "không phải câu sửa"
     out = []
     for i, r in enumerate(rows, 1):
