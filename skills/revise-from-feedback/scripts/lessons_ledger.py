@@ -60,6 +60,9 @@ _HEAD = re.compile(r"^(\d{4}-\d{2}-\d{2})\s+—\s+(.+)$")
 _REPEAT = re.compile(r"\*\*TÁI PHẠM", re.IGNORECASE)
 # Khuôn dòng tái phạm theo phần mở đầu sổ: in đậm, có ngày; dấu hai chấm trong hay
 # ngoài phần in đậm đều đã có trong sổ thật.
+LESSON_CHECK_LABEL = "Phép kiểm"
+# Mã phép kiểm trong sổ đăng ký gates/reply_checks.json của harness: chữ thường, số, gạch.
+_CHECK_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _REPEAT_LINE = re.compile(r"^- \*\*TÁI PHẠM \d{4}-\d{2}-\d{2}:?\*\*")
 _CUE_SEPARATORS = re.compile(r"[·;,\n]")
 DEFAULT_LIMIT = 5
@@ -118,6 +121,7 @@ def parse(text: str) -> list[dict]:
             "fix_target": _field(part, (FIX_TARGET_LABEL,)),
             "layer": _field(part, (LAYER_LABEL,)),
             "has_repeat_marker": bool(_REPEAT.search(part)),
+            "lesson_check": _field(part, (LESSON_CHECK_LABEL,)),
             "repeat_lines": [ln for ln in part.splitlines() if "TÁI PHẠM" in ln.upper()],
             "activity": _activity(_field(part, (ACTIVITY_LABEL,))),
             "product": _field(part, (PRODUCT_LABEL,)),
@@ -225,7 +229,7 @@ def check(entry: dict, skills_dir: Path = DEFAULT_SKILLS_DIR) -> list[str]:
         problems.append("thiếu nhãn Cấu phần phải sửa")
     elif not entry["fix_target"].startswith(DIMENSIONS):
         problems.append("Cấu phần phải sửa phải mở bằng một trong bốn chiều: " + ", ".join(DIMENSIONS))
-    return problems + check_address(entry, skills_dir)
+    return problems + check_lesson_check(entry) + check_address(entry, skills_dir)
 
 
 def check_repeat(entry: dict) -> list[str]:
@@ -234,7 +238,20 @@ def check_repeat(entry: dict) -> list[str]:
     if not entry["repeat_lines"]:
         return ["mục chưa có dòng TÁI PHẠM"]
     bad = [ln for ln in entry["repeat_lines"] if not _REPEAT_LINE.match(ln.strip())]
-    return [f"dòng TÁI PHẠM sai khuôn `- **TÁI PHẠM YYYY-MM-DD:** <ca>`: {ln.strip()[:60]}" for ln in bad]
+    return ([f"dòng TÁI PHẠM sai khuôn `- **TÁI PHẠM YYYY-MM-DD:** <ca>`: {ln.strip()[:60]}" for ln in bad]
+            + check_lesson_check(entry))
+
+
+def check_lesson_check(entry: dict) -> list[str]:
+    """Bài đã tái phạm thì lời dặn không đủ: phải trỏ tới một phép kiểm chạy trên câu trả
+    lời hay file (mã trong gates/reply_checks.json của harness). Ca đêm kiểm mã có thật."""
+    if not entry["repeat_lines"]:
+        return []
+    if not entry["lesson_check"]:
+        return ["mục có dòng TÁI PHẠM phải có nhãn Phép kiểm trỏ tới mã một phép kiểm"]
+    if not _CHECK_ID.match(entry["lesson_check"].strip()):
+        return ["nhãn Phép kiểm phải là mã phép kiểm (chữ thường, số, gạch), ví dụ ma-dung-tro"]
+    return []
 
 
 def _read(path: str | None) -> list[dict]:

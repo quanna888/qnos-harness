@@ -83,6 +83,7 @@ CUE_LABEL = "Từ khóa kích hoạt"
 # cấu phần nào của harness (skill, luật, memory, hook, script, bộ bài kiểm tra…).
 # Bản đồ nhóm công việc: `QN OS/tasks/vong-hoc-sau-buoc/assets/nhom-cong-viec.md`.
 WORK_GROUP_LABEL = "Nhóm công việc"
+LESSON_CHECK_LABEL = "Phép kiểm"
 FIX_TARGET_LABEL = "Cấu phần phải sửa"
 _REPEAT_MARKER = re.compile(r"\*\*TÁI PHẠM", re.IGNORECASE)
 _CUE_SEPARATORS = re.compile(r"[·;,\n]")
@@ -159,6 +160,7 @@ def distill_from_lessons(text: str) -> list[dict]:
                    "evidence": cut_at_sentence(_field(part, EVIDENCE_LABELS), MAX_EVIDENCE),
                    "work_group": _field(part, (WORK_GROUP_LABEL,)),
                    "fix_target": _field(part, (FIX_TARGET_LABEL,)),
+                   "lesson_check": _field(part, (LESSON_CHECK_LABEL,)).strip(),
                    "verdict": "no_effect" if _REPEAT_MARKER.search(part) else VERDICT_DEFAULT})
     return ra
 
@@ -198,7 +200,7 @@ def _merge_fields(cu: dict, uv: dict) -> dict:
     sửa hai trường này). `verdict` từ sổ chỉ áp khi chưa có người đặt (không có
     `verdict_at`) và khác mặc định; nhãn người đặt thì máy không ghi đè."""
     out = {**cu}
-    for key in ("cue", "evidence", "work_group", "fix_target"):
+    for key in ("cue", "evidence", "work_group", "fix_target", "lesson_check"):
         if key in uv and uv[key]:
             out[key] = list(uv[key]) if key == "cue" else uv[key]
     if not out.get("verdict_at") and uv.get("verdict", VERDICT_DEFAULT) != VERDICT_DEFAULT:
@@ -489,8 +491,21 @@ def coverage_lines(store: list[dict]) -> list[str]:
     ]
 
 
-def red_flags(store: list[dict]) -> list[str]:
-    """Bài sống mang nhãn bị loại → cờ đỏ cho Giám đốc: lời dặn không ăn thì cần cơ chế."""
+LESSON_CHECKS_FILE = Path(__file__).resolve().parents[1] / "gates" / "reply_checks.json"
+
+
+def known_lesson_checks(path: Path = LESSON_CHECKS_FILE) -> set[str]:
+    try:
+        return {c["id"] for c in json.loads(path.read_text(encoding="utf-8"))}
+    except (OSError, ValueError, KeyError, TypeError):
+        return set()
+
+
+def red_flags(store: list[dict], known_checks: set[str] | None = None) -> list[str]:
+    """Bài sống mang nhãn bị loại → cờ đỏ cho Giám đốc: lời dặn không ăn thì cần cơ chế.
+    Bài tái phạm (no_effect) đã có phép kiểm đăng ký trong gates/reply_checks.json thì
+    cơ chế đã có, hết cờ; mã phép kiểm không có trong sổ đăng ký thì vẫn lên cờ."""
+    known = known_lesson_checks() if known_checks is None else known_checks
     ra = []
     for i in store:
         if i.get("status") != "alive":
@@ -499,8 +514,14 @@ def red_flags(store: list[dict]) -> list[str]:
         if verdict not in VERDICTS_NOT_INJECTED:
             continue
         ly_do = f" ({i['verdict_note']})" if i.get("verdict_note") else ""
-        if verdict == "no_effect":
-            ra.append(f"bài học đã nạp mà vẫn tái phạm — cần cơ chế, không phải lời dặn: "
+        check = i.get("lesson_check") or ""
+        if verdict == "no_effect" and check in known:
+            continue
+        if verdict == "no_effect" and check:
+            ra.append(f"bài học tái phạm trỏ tới phép kiểm {check} không có trong gates/reply_checks.json: "
+                      f"{i['id']} «{i['content'][:70]}»")
+        elif verdict == "no_effect":
+            ra.append(f"bài học đã nạp mà vẫn tái phạm, chưa có phép kiểm — cần cơ chế, không phải lời dặn: "
                       f"{i['id']} «{i['content'][:70]}»{ly_do}")
         else:
             ra.append(f"bài học gây làm sai, đã rời cửa nạp — sửa hoặc tắt hẳn: "

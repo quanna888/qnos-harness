@@ -360,3 +360,41 @@ def test_phien_chay_bo_bai_doi_viet_lai_ca_cau_tra_loi(tmp_path, monkeypatch):
     assert code == 2 and "các báo cáo" in msg
     assert "Gửi lại TOÀN BỘ câu trả lời" in msg
     assert "CHỈ gửi các đoạn đã viết lại" not in msg
+
+
+# ------------------------------------------- phép kiểm của bài học lặp lại
+
+def test_phep_kiem_chan_bat_ma_tro_va_chan_khong_can_model(tmp_path, monkeypatch):
+    monkeypatch.setenv(R.MODE_ENV, "count")
+    code, msg, calls = _run(tmp_path, reply="Việc TV-122 chậm nhất tuần.", llm_out=_flags())
+    assert code == 2 and "TV-122" in msg and "Viết lại đoạn:" in msg and calls == []
+    row = json.loads((tmp_path / "log.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert row["lesson_checks"][0]["id"] == "ma-dung-tro" and row["blocked"] is True
+
+
+def test_phep_kiem_che_do_dem_chi_ghi_so(tmp_path):
+    code, msg, calls = _run(tmp_path, reply=LONG + " Xem `map.md`.", llm_out=_flags())
+    assert code == 0
+    row = json.loads((tmp_path / "log.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert [c["id"] for c in row["lesson_checks"]] == ["file-thieu-link"]
+
+
+def test_cau_hoi_haiku_chi_hoi_khi_cau_tra_loi_ket_bang_phuong_an(tmp_path):
+    reply = LONG + "\n\nAnh chọn hướng nào?\n1. Làm A.\n2. Làm B.\n\nAnh cũng có thể gõ cách khác."
+    code, msg, calls = _run(tmp_path, reply=reply, llm_out=_flags())
+    asked = [c for c in calls if "đọc gì" in c]
+    assert len(asked) == 1
+    _, _, calls = _run(tmp_path, reply=LONG, llm_out=_flags())
+    assert not [c for c in calls if "đọc gì" in c]
+
+
+def test_da_qua_mot_vong_viet_lai_thi_phep_kiem_khong_chan_nua(tmp_path):
+    code, _, _ = _run(tmp_path, reply="Việc TV-122 chậm nhất.", llm_out=_flags(), stop_hook_active=True)
+    assert code == 0
+
+
+def test_so_dang_ky_phep_kiem_dung_khuon():
+    reg = R.load_lesson_checks()
+    assert {c["id"] for c in reg} == {"ma-dung-tro", "file-thieu-link", "phuong-an-thieu-co-che"}
+    for c in reg:
+        assert c["loai"] in ("mau", "haiku") and c["che_do"] in ("chan", "dem") and c["mo_ta"]

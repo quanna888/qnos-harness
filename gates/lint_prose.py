@@ -81,6 +81,16 @@ _GLOSSARY_CACHE: dict = {}
 
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z-]{2,}")
 CODE_RE = re.compile(r"(?<![A-Za-z0-9-])([A-Z]\d{1,2})(?![A-Za-z0-9-])")
+# Mã dạng chữ, gạch, số ("TV-122", "FIN-01"): phép kiểm `dash-code` của bài học lặp về
+# mã đứng trơ trong chat. Tên chuẩn kỹ thuật cùng dạng không phải mã tự đặt.
+DASH_CODE_RE = re.compile(r"(?<![\w/.-])([A-Z]{1,4}-\d{1,4})(?![\w-])")
+EXEMPT_DASH_PREFIXES = ("SHA-", "UTF-", "ISO-", "MD-", "COVID-", "RFC-", "GPT-")
+# Tên file của dự án nhắc mà không kèm link: phép kiểm `file-no-link`.
+FILE_EXT = r"(?:md|html|json|jsonl|py|js|mjs|yaml|yml|csv|xlsx|pptx|docx|pdf)"
+TICKED_FILE_RE = re.compile(rf"`([^`\n]{{1,200}}\.{FILE_EXT})`")
+BARE_FILE_RE = re.compile(rf"(?<![\w.-])[\w./()-]*\w\.{FILE_EXT}\b")
+LINKED_RE = (re.compile(r"```.*?```", re.DOTALL), re.compile(r"\[\[[^\]]*\]\]"),
+             re.compile(r"\[[^\]]*\]\((?:[^()]|\([^)]*\))*\)"), re.compile(r"https?://\S+"))
 DASH_RE = re.compile(r"[—–]")
 BARE_REF_RE = re.compile(
     r"\b(mục|phần|bảng|hình|chương|dòng)\s+(?:\d+|trên|dưới|vừa rồi)\b", re.IGNORECASE)
@@ -295,6 +305,26 @@ def _english_terms(masked: str, canonical: frozenset[str]) -> list[dict]:
     return hits
 
 
+def _blank(text: str, patterns) -> str:
+    for pattern in patterns:
+        text = pattern.sub(lambda m: " " * len(m.group(0)), text)
+    return text
+
+
+def files_without_link(text: str) -> list[dict]:
+    """Tên file nhắc trong văn mà không nằm trong link markdown hay wikilink. Tên bọc
+    trong nháy ngược tính cả cụm, vì tên file của vault có dấu cách."""
+    plain = _blank(text or "", LINKED_RE)
+    hits = [{"kind": "file-no-link", "term": m.group(1),
+             "quote": plain[max(0, m.start() - 40):m.end() + 20].strip()}
+            for m in TICKED_FILE_RE.finditer(plain)]
+    rest = _blank(plain, (re.compile(r"`[^`\n]*`"),))
+    hits += [{"kind": "file-no-link", "term": m.group(0),
+              "quote": rest[max(0, m.start() - 40):m.end() + 20].strip()}
+             for m in BARE_FILE_RE.finditer(rest)]
+    return hits
+
+
 def lint(text: str, canonical: frozenset[str] = frozenset()) -> list[dict]:
     """Soát một đoạn văn trợ lý. Trả danh sách phát hiện, mỗi phát hiện một dict
     {kind, term, quote}; đoạn sạch trả danh sách rỗng."""
@@ -305,6 +335,12 @@ def lint(text: str, canonical: frozenset[str] = frozenset()) -> list[dict]:
             continue
         hits.append({"kind": "bare-code", "term": m.group(1),
                      "quote": masked[max(0, m.start() - 40):m.end() + 40].strip()})
+    for m in DASH_CODE_RE.finditer(masked):
+        if m.group(1).startswith(EXEMPT_DASH_PREFIXES) or _code_named(masked, m.start(), m.end()):
+            continue
+        hits.append({"kind": "dash-code", "term": m.group(1),
+                     "quote": masked[max(0, m.start() - 40):m.end() + 40].strip()})
+    hits += files_without_link(text)
     # Hai phép kiểm còn lại soát TỪNG DÒNG văn xuôi: bảng, tiêu đề, nhãn đầu dòng
     # và dòng mang tên file dùng dấu gạch ngang dài theo đúng quy ước đặt tên vault,
     # nên soi cả dòng đó chỉ đẻ ra báo nhầm.

@@ -1,0 +1,10 @@
+[
+ {"id": "ma-dung-tro", "loai": "mau", "lint_kind": "dash-code", "che_do": "chan",
+  "mo_ta": "Mã dạng chữ, gạch, số (ví dụ TV-122) đứng trơ, không kèm tên việc. Viết tên việc thành cụm động từ thay cho mã."},
+ {"id": "file-thieu-link", "loai": "mau", "lint_kind": "file-no-link", "che_do": "dem",
+  "mo_ta": "Nhắc tên file của dự án mà không kèm link markdown bấm được."},
+ {"id": "phuong-an-thieu-co-che", "loai": "haiku", "che_do": "dem",
+  "khi": "(?s)\\?\\s*\\n\\s*1\\.\\s.+\\n\\s*2\\.\\s",
+  "mo_ta": "Trình phương án cho người đọc chọn mà không nói cơ chế được bàn đọc gì, đưa ra cái gì, ai dùng.",
+  "cau_hoi": "Câu trả lời dưới đây kết bằng một câu hỏi có các phương án đánh số để người đọc chọn. Trước các phương án, câu trả lời có nói rõ bằng lời thường thứ đang được bàn (cơ chế, công cụ, quy trình) đọc gì, đưa ra cái gì, và ai dùng cái đó không? Người đọc chưa biết tên nội bộ của nó."}
+]

@@ -36,7 +36,10 @@ REPLY_HEAD = 800
 PROMPT = """Bạn đọc hai đoạn liên tiếp trong một phiên làm việc giữa Giám đốc và trợ lý AI. Hãy cho biết ĐOẠN SAU có đang làm tiếp CÙNG MỘT VIỆC với ĐOẠN TRƯỚC không.
 
 Cùng việc khi đoạn sau vẫn làm trên cùng sản phẩm hoặc cùng mục tiêu của đoạn trước: sửa tiếp cùng văn bản, cùng bộ slide, cùng bản thiết kế; trả lời câu hỏi trợ lý vừa nêu; commit hay phát hành phần vừa làm.
-Khác việc khi đoạn sau chuyển sang sản phẩm hoặc mục tiêu khác, kể cả khi vẫn cùng chủ đề lớn, hoặc khi Giám đốc chỉ gõ một câu ngắn để mở việc mới.
+Luôn tính là cùng việc:
+- Câu lệnh mở của đoạn sau chỉ là một con số, một lựa chọn hay một lời đồng ý ngắn ("1", "3", "ok", "làm đi", "commit đi"): đó là trả lời câu hỏi hoặc ra lệnh tiếp cho việc của đoạn trước.
+- Đoạn sau làm trên cùng một bộ slide, cùng một văn bản hay cùng một file với đoạn trước, kể cả khi thêm slide mới, mục mới hay sửa phần khác của nó.
+Khác việc khi đoạn sau chuyển sang sản phẩm hoặc mục tiêu khác, kể cả khi vẫn cùng chủ đề lớn.
 
 ĐOẠN TRƯỚC:
 <<<

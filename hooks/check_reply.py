@@ -16,6 +16,13 @@ viết lại đúng đoạn bị nêu. Đoạn chỉ một lượt nêu nặng v
 đều ghi một dòng vào sổ ngoài repo (`~/.config/qnos/check-reply/log.jsonl`), vì sổ
 chứa đoạn trích từ phiên thật.
 
+Phép kiểm của bài học đã lặp lại (sổ đăng ký `gates/reply_checks.json`, quyết định
+18/12/2026): bài học tái phạm thì lời dặn không đủ, phải có phép kiểm chạy trên câu trả
+lời. Phép kiểm theo mẫu đọc kết quả của `gates/lint_prose.py`; phép kiểm hỏi Haiku chỉ chạy
+khi câu trả lời khớp điều kiện `khi` của nó. Phép kiểm `che_do: chan` chặn ở mọi chế độ của
+hook, trước khi model đọc chung; `che_do: dem` chỉ ghi sổ (trường `lesson_checks`). Phép kiểm
+mới vào ở chế độ đếm một tuần để đo bắt nhầm, rồi mới chuyển sang chặn.
+
 Chống kẹt và chống tự gọi lại:
   - `stop_hook_active` = true (đã qua một vòng viết lại) thì cho qua, không đọc nữa;
   - phiên con do chính hook mở mang biến môi trường `QNOS_CHECK_REPLY_CHILD` nên không tự
@@ -69,6 +76,18 @@ CHILD_CWD = REVIEW_HOME / "cwd"
 KNOWN_TERMS_FILE = REVIEW_HOME / "known-terms.txt"
 MAX_PROMPT_CHARS = 1500                    # trần độ dài câu lệnh gửi kèm cho model
 SEVERITIES = ("NANG", "NHE")
+LESSON_CHECKS_FILE = Path(__file__).resolve().parents[1] / "gates" / "reply_checks.json"
+LESSON_PROMPT = """Bạn là người đọc soát văn tiếng Việt. Không dùng công cụ nào.
+
+{question}
+
+Câu trả lời cần đọc:
+<<<
+{reply}
+>>>
+
+Trả về DUY NHẤT một khối JSON:
+{{"vi_pham": true hoặc false, "doan": "đoạn trích ngắn nhất cho thấy chỗ vi phạm, rỗng nếu không vi phạm"}}"""
 
 PROMPT = """Bạn là người đọc soát văn tiếng Việt. Không dùng công cụ nào.
 
@@ -276,6 +295,54 @@ def confirmed_heavy(votes: list[list[dict]]) -> list[dict]:
                    for other in heavy[1:])]
 
 
+def load_lesson_checks(path: Path = LESSON_CHECKS_FILE) -> list[dict]:
+    """Sổ đăng ký phép kiểm của bài học đã lặp lại. Sổ hỏng thì không kiểm gì (fail open)."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+
+
+def _lesson_verdict(out: str | None) -> dict | None:
+    found = re.search(r"\{.*\}", out or "", re.DOTALL)
+    try:
+        data = json.loads(found.group(0)) if found else None
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) and isinstance(data.get("vi_pham"), bool) else None
+
+
+def lesson_checks(reply: str, call_llm, checks: list[dict] | None = None) -> list[dict]:
+    """Chạy các phép kiểm của bài học đã lặp. Phép kiểm theo mẫu đọc kết quả của
+    `gates/lint_prose.py`; phép kiểm hỏi Haiku chỉ chạy khi câu trả lời khớp điều kiện
+    `khi`. Trả mỗi chỗ vi phạm một dict {id, che_do, mo_ta, quote}."""
+    checks = load_lesson_checks() if checks is None else checks
+    lint_hits = lint_prose.lint(reply) if any(c["loai"] == "mau" for c in checks) else []
+    found = []
+    for c in checks:
+        if c["loai"] == "mau":
+            found += [{"id": c["id"], "che_do": c["che_do"], "mo_ta": c["mo_ta"], "quote": h["quote"]}
+                      for h in lint_hits if h["kind"] == c["lint_kind"]]
+        elif re.search(c.get("khi") or "$^", reply[-1500:]):
+            v = _lesson_verdict(call_llm(LESSON_PROMPT.format(question=c["cau_hoi"], reply=reply[:MAX_CHARS])))
+            if v and v["vi_pham"]:
+                found.append({"id": c["id"], "che_do": c["che_do"], "mo_ta": c["mo_ta"],
+                              "quote": str(v.get("doan") or "")[:300]})
+    return found
+
+
+def _lesson_block_message(hits: list[dict], in_suite: bool) -> str:
+    lines = [f"- «{h['quote']}» — {h['mo_ta']}" for h in hits]
+    head = ("Câu trả lời vừa gửi lặp lại lỗi đã có bài học và phép kiểm. Viết lại ĐÚNG các "
+            "đoạn sau. ")
+    if in_suite:
+        how = "Gửi lại TOÀN BỘ câu trả lời với các đoạn đó đã sửa; không xin lỗi:\n"
+    else:
+        how = ("CHỈ gửi các đoạn đã viết lại, mỗi đoạn mở đầu bằng dòng \"Viết lại đoạn:\" kèm vài "
+               "chữ đầu của đoạn cũ; không gửi lại cả câu trả lời, không xin lỗi:\n")
+    return head + how + "\n".join(lines)
+
+
 def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE,
         parallel: bool = True) -> tuple[int, str]:
     """Trả (mã thoát, lời nhắn). Mã 2 = chặn kết lượt, lời nhắn đi ra stderr.
@@ -294,20 +361,40 @@ def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE,
     # chạy bản ghi cuối có thể chưa kịp xuống file transcript.
     reply = str(data.get("last_assistant_message") or "").strip() \
         or last_reply(data.get("transcript_path", ""))
+    started = time.monotonic()
+    registry = load_lesson_checks()
+    lessons = lesson_checks(reply, call_llm, [c for c in registry if c["loai"] == "mau"])
+    blocking = [h for h in lessons if h["che_do"] == "chan"]
+    if blocking:
+        # Phép kiểm của bài học lặp chặn ở mọi chế độ: Giám đốc đã duyệt chặn cho từng phép kiểm.
+        _log(log_path, {
+            "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "session": str(data.get("session_id", ""))[:8], "chars": len(reply),
+            "blocked": True, "seconds": round(time.monotonic() - started, 1),
+            "lesson_checks": lessons})
+        return 2, _lesson_block_message(blocking, in_suite)
     if len(reply) < MIN_CHARS:
+        if lessons:
+            _log(log_path, {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                            "session": str(data.get("session_id", ""))[:8], "chars": len(reply),
+                            "blocked": False, "lesson_checks": lessons})
         return 0, ""
 
-    started = time.monotonic()
     text = build_prompt(reply, known_words(), last_prompt(data.get("transcript_path", "")))
     try:
         n_votes = max(1, int(os.environ.get(VOTES_ENV, VOTES)))
     except ValueError:
         n_votes = VOTES
+    asked = [c for c in registry if c["loai"] == "haiku"]
+    # Câu hỏi Haiku của bài học lặp chạy song song với các lượt đọc chung, không cộng thêm giờ chờ.
     if parallel and n_votes > 1:
-        with ThreadPoolExecutor(max_workers=n_votes) as pool:
+        with ThreadPoolExecutor(max_workers=n_votes + 1) as pool:
+            asked_future = pool.submit(lesson_checks, reply, call_llm, asked)
             outs = list(pool.map(call_llm, [text] * n_votes))
+            lessons += asked_future.result()
     else:
         outs = [call_llm(text) for _ in range(n_votes)]
+        lessons += lesson_checks(reply, call_llm, asked)
     votes = [parse_flags(out) for out in outs]
     answered = sum(out is not None for out in outs)
     # Thiếu một lượt thì không đủ căn cứ để chặn: cho qua, sổ vẫn ghi.
@@ -317,19 +404,22 @@ def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE,
                    and not any(same_passage(f["quote"], h["quote"]) for h in heavy))
     n_light = sum(1 for f in flags if f["severity"] != "NANG")
     count_only = os.environ.get(MODE_ENV, "count").strip().lower() != "block"
-    blocked = bool(heavy) and not count_only
+    lesson_block = [h for h in lessons if h["che_do"] == "chan"]
+    blocked = (bool(heavy) and not count_only) or bool(lesson_block)
     _log(log_path, {
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "session": str(data.get("session_id", ""))[:8],
         "chars": len(reply), "answered": answered, "votes": n_votes,
         "n_heavy": len(heavy), "n_heavy_one_vote": one_vote, "n_light": n_light,
         "blocked": blocked, "seconds": round(time.monotonic() - started, 1),
-        "flags": flags, "confirmed": heavy,
+        "flags": flags, "confirmed": heavy, "lesson_checks": lessons,
     })
     if not blocked:
         return 0, (f"[qnos-harness] {HOOK_ID}: đã đọc lại {n_votes} lượt — {len(heavy)} đoạn "
                    f"mọi lượt cùng nêu nặng · {one_vote} đoạn chỉ một lượt nêu nặng · "
                    f"{n_light} cờ nhẹ")
+    if lesson_block:
+        return 2, _lesson_block_message(lesson_block, in_suite)
     lines = [f"- «{f['quote']}» — {f['reason']}" for f in heavy]
     head = ("Người đọc lại không hiểu được các đoạn sau trong câu trả lời vừa gửi. "
             "Viết lại ĐÚNG các đoạn đó thành câu đủ chủ ngữ và động từ, nói rõ ai làm "

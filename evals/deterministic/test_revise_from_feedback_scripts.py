@@ -183,6 +183,7 @@ Phần mở đầu không phải mục.
 - **Sản phẩm:** Văn bản gửi người đọc — chương trình hành động
 - **Lĩnh vực:** kế hoạch năm
 - **TÁI PHẠM 2026-12-08:** lặp lại ở ô thứ năm.
+- **Phép kiểm:** ma-dung-tro
 
 ## 2026-12-09 — Mục thiếu nhãn
 - **Chuyện xảy ra:** một ca.
@@ -315,7 +316,7 @@ def test_muc_chua_tai_pham_thi_check_repeat_bao_thieu():
 
 
 def test_cli_check_repeat_khong_doi_nhan_cu(tmp_path):
-    so = SO + "- **TÁI PHẠM 2026-12-11:** lặp thêm.\n"
+    so = SO + "- **TÁI PHẠM 2026-12-11:** lặp thêm.\n- **Phép kiểm:** ma-dung-tro\n"
     f = _ghi(tmp_path, "lessons.md", so)
     assert ll.main(["check", "--ledger", str(f), "--title", "Mục thiếu nhãn"]) == 1
     assert ll.main(["check", "--ledger", str(f), "--title", "Mục thiếu nhãn", "--repeat"]) == 0
@@ -339,3 +340,11 @@ def test_cli_find_in_json(tmp_path, capsys):
 
 def test_cli_so_khong_ton_tai_exit_2(tmp_path):
     assert ll.main(["find", "--ledger", str(tmp_path / "x.md"), "--keywords", "a"]) == 2
+
+
+def test_muc_tai_pham_thieu_phep_kiem_bi_bat():
+    so = SO.replace("- **Phép kiểm:** ma-dung-tro\n", "")
+    assert any("Phép kiểm" in x for x in ll.check_repeat(ll.parse(so)[1]))
+    so = SO.replace("ma-dung-tro", "Mã đứng trơ")
+    assert any("Phép kiểm" in x for x in ll.check_repeat(ll.parse(so)[1]))
+    assert ll.parse(SO)[1]["lesson_check"] == "ma-dung-tro"

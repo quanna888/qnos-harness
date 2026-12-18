@@ -603,3 +603,20 @@ def test_so_rong_thi_khong_rut_bai_nao():
               "trace": "tasks/lessons.md — mục «x»"}]
     kho2, n = learning_loop.retire_removed(store, [])
     assert n == 0 and kho2[0]["status"] == "alive"
+
+
+def test_bai_tai_pham_het_co_do_khi_co_phep_kiem_that():
+    def i(id_, **k):
+        return {"id": id_, "content": "nội dung " + id_, "source": "manual", "confidence": 0.9,
+                "status": "alive", "trace": "", "cue": [], "evidence": "", "verdict": "no_effect", **k}
+    store = [i("a"), i("b", lesson_check="ma-dung-tro"), i("c", lesson_check="khong-co-that")]
+    flags = learning_loop.red_flags(store, known_checks={"ma-dung-tro"})
+    assert len(flags) == 2
+    assert any(" a " in f and "chưa có phép kiểm" in f for f in flags)
+    assert any(" c " in f and "khong-co-that" in f for f in flags)
+
+
+def test_may_chung_doc_nhan_phep_kiem():
+    so = ("## 2026-12-17 — Bài\n- **Chuyện xảy ra:** ca.\n- **Suy ra:** dặn.\n"
+          "- **TÁI PHẠM 2026-12-18:** lặp.\n- **Phép kiểm:** ma-dung-tro\n")
+    assert learning_loop.distill_from_lessons(so)[0]["lesson_check"] == "ma-dung-tro"

@@ -42,7 +42,8 @@ def test_tha_tu_nam_o_cot_canonical():
 
 def test_tha_tu_trong_ma_va_duong_dan():
     text = "Sửa `hook` trong hooks/check_session_end.py rồi chạy lại."
-    assert _kinds(text) == []
+    # Đường dẫn trần vẫn là tên file thiếu link; ca này chỉ kiểm từ trong mã không bị bắt.
+    assert _kinds(text) == ["file-no-link"]
 
 
 def test_tha_tu_trong_wikilink():
@@ -244,3 +245,23 @@ def test_dau_hai_cham_giua_cau_khong_phai_loi_giai_nghia():
 def test_tu_viet_hoa_canh_chu_tieng_viet_khong_phai_ten_rieng():
     assert "english-term" in _kinds("Hãy mở Dashboard Mới để xem số liệu.")
     assert "english-term" in _kinds("Xem Dashboard để biết số liệu hôm nay.")
+
+
+# ------------------------------------------- phép kiểm của bài học lặp lại
+
+def _terms_of(text, kind):
+    return [h["term"] for h in P.lint(text) if h["kind"] == kind]
+
+
+def test_ma_chu_gach_so_dung_tro_bi_bat_con_ma_co_ten_thi_khong():
+    assert _terms_of("Bảng dưới có TV-122 là việc chậm nhất.", "dash-code") == ["TV-122"]
+    assert _terms_of("Hệ FIN-01 (Ví điện tử) đã chạy.", "dash-code") == []
+    assert _terms_of("Băm bằng SHA-1 cho nhanh.", "dash-code") == []
+    assert _terms_of("Mẫu `TV-122` là dạng mã.", "dash-code") == []
+
+
+def test_ten_file_khong_co_link_bi_bat():
+    assert _terms_of("Tôi đã sửa file `map.md` hôm nay.", "file-no-link") == ["map.md"]
+    assert _terms_of("Tôi đã sửa [map.md](tasks/map.md) hôm nay.", "file-no-link") == []
+    assert _terms_of("Mở [(C) Bộ công cụ.md](a/(C)%20Bộ%20công%20cụ.md) ra xem.", "file-no-link") == []
+    assert _terms_of("File `(C) Bộ công cụ trụ cột 01.md`, mục hai.", "file-no-link") == ["(C) Bộ công cụ trụ cột 01.md"]
