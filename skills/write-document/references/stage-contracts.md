@@ -57,7 +57,7 @@ Mỗi văn bản là một thư mục nằm trong project sở hữu văn bản 
 
 Hai lớp script phải sạch rồi mới chạy ba lớp đọc hiểu. Agent viết bài không chạy ba lớp đọc hiểu. Mỗi lần chạy đi cạnh lùi tối đa hai vòng, tính gộp mọi cạnh; hết hai vòng thì dừng và đưa Giám đốc danh sách lỗi còn lại.
 
-Cách chạy lớp mục đích: giao một agent chỉ nhận đường dẫn bản nội dung, hỏi ba câu "Câu chốt của văn bản là gì", "Người đọc phải làm gì sau khi đọc", "Các luận điểm chính là gì". Phiên chính so câu trả lời với `goal.md` và ghi từng dòng mục tiêu là đạt hay không đạt vào `findings.json`.
+Cách chạy lớp mục đích: giao một agent chỉ nhận đường dẫn bản nội dung, hỏi bốn câu "Câu chốt của văn bản là gì", "Người đọc phải làm gì sau khi đọc", "Các luận điểm chính là gì", "Với mỗi tên vấn đề và tên giải pháp, việc gì thay đổi, từ đâu sang đâu". Tên nào agent không nói lại được thì ghi không đạt và lùi về `draft-document`. Phiên chính so câu trả lời với `goal.md` và ghi từng dòng mục tiêu là đạt hay không đạt vào `findings.json`.
 
 Cách chạy lớp giọng văn theo số văn bản đã thu của loại:
 

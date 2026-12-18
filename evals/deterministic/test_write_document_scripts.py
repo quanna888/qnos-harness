@@ -503,3 +503,31 @@ def test_nap_goi_khong_co_run_thi_khong_ghi(tmp_path, monkeypatch):
     monkeypatch.setenv("QNOS_SKILL_RUNS", str(so))
     ltp.main(["investment-procurement"])
     assert not so.exists()
+
+
+# ---------- tên giải pháp theo dạng "Tên: Nghĩa" (phiếu đề xuất duyệt 18/12/2026) ----------
+
+def test_ten_giai_phap_thieu_phan_nghia_bi_bat():
+    draft = ("Giải pháp thứ nhất là **Chuẩn hóa dữ liệu khách hàng**, trả lời vấn đề thứ hai.\n"
+             "**Slide 9: Giải pháp hai: Dọn quy trình duyệt**\n")
+    found = check_draft.unnamed_solutions(draft)
+    assert [f["where"] for f in found] == ["dòng 1", "dòng 2"]
+    assert found[0]["code"] == "solution-name-without-meaning"
+
+
+def test_ten_giai_phap_co_phan_nghia_thi_dat():
+    draft = ("Giải pháp thứ nhất là **Chuẩn hóa dữ liệu khách hàng: gom hồ sơ khách từ năm hệ về "
+             "một kho và chốt một mã khách dùng chung**.\n"
+             "**Slide 9: Giải pháp một: Chuẩn hóa dữ liệu khách hàng**\n")
+    assert check_draft.unnamed_solutions(draft) == []
+
+
+def test_phan_nghia_qua_ngan_van_bi_bat():
+    draft = "Giải pháp ba: Một nền tảng chung: dùng chung.\n"
+    assert len(check_draft.unnamed_solutions(draft)) == 1
+
+
+def test_cau_nhac_giai_phap_khong_co_ten_thi_bo_qua():
+    draft = ("Giải pháp một đảm nhận thiết kế lại cách làm.\n"
+             "Giải pháp 1 (khuyến nghị): duyệt.\n")
+    assert check_draft.unnamed_solutions(draft) == []

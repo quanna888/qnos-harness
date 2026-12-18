@@ -9,7 +9,7 @@ Lớp nội dung của văn bản có mục đích Chiến lược: nói cho ng�
 | 1 | Luận đề | Khoảng 5% | Một câu, chủ ngữ là đơn vị hoặc tổ chức, có động từ chỉ việc làm |
 | 2 | Đặt vấn đề | Khoảng 20% | Mỗi vấn đề là một câu khẳng định in đậm, một đoạn giải thích cơ chế, một nghiên cứu có tên và ngày công bố; kết bằng câu "Như vậy" dẫn thẳng sang giải pháp |
 | 3 | Mức tham vọng | Khoảng 5% | Nêu đơn vị đang ở cấp nào và năm tới lên cấp nào, theo một thang có tên nguồn |
-| 4 | Giải pháp | Ít nhất 40% | Tên mỗi giải pháp nói đủ ai làm gì với cái gì, từ đâu sang đâu; mỗi giải pháp trả lời ít nhất một vấn đề đã đặt; mỗi giải pháp có đích và lợi ích cho người nghe |
+| 4 | Giải pháp | Ít nhất 40% | Lần nhắc đầu của mỗi giải pháp viết dạng "Tên: Nghĩa". Tên giữ tầm và phạm vi của việc lớn; Nghĩa là một câu có động từ nói ai làm gì với cái gì, từ đâu sang đâu. Ví dụ: "Chuẩn hóa dữ liệu khách hàng: gom hồ sơ khách từ năm hệ về một kho và chốt một mã khách dùng chung". Lệnh `check_draft.py form` bắt lần nhắc đầu thiếu phần Nghĩa; mỗi giải pháp trả lời ít nhất một vấn đề đã đặt; mỗi giải pháp có đích và lợi ích cho người nghe |
 | 5 | Lộ trình | Khoảng 10% | Mốc theo quý hoặc giai đoạn; chỉ các mốc người duyệt đã chọn công bố |
 | 6 | Cam kết | Khoảng 10% | Nhắc lại đích có số, không thêm đích mới |
 

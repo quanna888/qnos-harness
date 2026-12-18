@@ -328,7 +328,8 @@ steps:
     description: >
       Lớp chấm hình thức. Loại có script soát riêng thì kết quả của script đó dùng cho cả lớp này.
       Loại khác chạy "python3 scripts/check_draft.py form --dossier <thư mục hồ sơ> --draft
-      <draft_path> --type <loại> --run <run_id>". Mọi loại chạy thêm "python3
+      <draft_path> --type <loại> --run <run_id>"; lệnh này bắt cả lần nhắc đầu của một giải pháp thiếu dạng
+      "Tên: Nghĩa". Mọi loại chạy thêm "python3
       ~/Projects/qnos-harness/gates/lint_document.py <draft_path>" và đưa lỗi máy về 0. Thiếu khối
       bắt buộc, hoặc một luận điểm trong goal.md không được mục nào nêu, thì đi cạnh lùi về draft-document.
     script: scripts/check_draft.py
@@ -346,7 +347,9 @@ steps:
     description: >
       Lớp chấm mục đích, chạy bằng một agent riêng không mang ngữ cảnh của phiên viết, theo cách
       ghi ở references/stage-contracts.md mục 4. Agent chỉ nhận đường dẫn bản nội dung và trả lời
-      ba câu: câu chốt là gì, người đọc phải làm gì, các luận điểm chính là gì. So câu trả lời với
+      bốn câu: câu chốt là gì, người đọc phải làm gì, các luận điểm chính là gì, và với mỗi tên vấn đề
+      và tên giải pháp, việc gì thay đổi, từ đâu sang đâu. Tên nào agent không nói lại được thì ghi
+      không đạt và lùi về draft-document. So câu trả lời với
       goal.md, ghi từng dòng mục tiêu là đạt hay không đạt vào findings.json với layer purpose.
       Không đạt lần đầu thì sửa bản nháp; sau một vòng sửa mà agent vẫn không nói lại được câu chốt
       thì đi cạnh lùi về lock-goal.

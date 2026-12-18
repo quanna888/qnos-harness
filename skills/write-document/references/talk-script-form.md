@@ -82,5 +82,6 @@ Hệ số ước thời lượng mặc định của `scripts/count_slide_words.
 - Câu dài phải lấy hơi hai lần, thường là câu có hai dấu chấm phẩy. Cắt thành hai câu.
 - Ẩn dụ người nghe không hiểu ("nền và tự do", "bánh đà"). Nói thẳng cơ chế.
 - Thuật ngữ tiếng Anh trần ở lần đầu khi người nghe có người ngoài ngành.
+- Tên giải pháp chỉ là cụm danh từ, người nghe không biết việc gì thay đổi. Lần nhắc đầu viết "Tên: Nghĩa", trên slide và trong lời nói, ví dụ "Chuẩn hóa dữ liệu khách hàng: gom hồ sơ khách từ năm hệ về một kho và chốt một mã khách dùng chung". Các lần nhắc sau dùng Tên là đủ.
 - Slide kết thiếu câu đề nghị cụ thể Ban Tổng Giám đốc quyết cái gì.
 - Lời nói mang câu lịch sử của quá trình soạn ("như bản trước đã sửa"); người nghe không cần biết.

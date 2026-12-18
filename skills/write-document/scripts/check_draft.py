@@ -113,6 +113,35 @@ def missing_blocks(draft_text: str, blocks: list[dict]) -> dict:
     return report
 
 
+# Tên giải pháp viết dạng "Tên: Nghĩa": Tên giữ tầm và phạm vi việc lớn, Nghĩa là một câu
+# có động từ nói việc gì thay đổi. Chỉ soát lần nhắc đầu của mỗi giải pháp.
+_SO_THU_TU = {"nhất": 1, "một": 1, "hai": 2, "ba": 3, "bốn": 4, "tư": 4, "năm": 5, "sáu": 6}
+_TEN_GIAI_PHAP = re.compile(
+    r"Giải pháp\s+(?:thứ\s+)?(nhất|một|hai|ba|bốn|tư|năm|sáu|\d+)\s*(?:là|:)\s*", re.IGNORECASE)
+NGHIA_TOI_THIEU = 6  # số chữ tối thiểu của phần Nghĩa
+
+
+def unnamed_solutions(draft_text: str) -> list[dict]:
+    """Lần nhắc đầu của mỗi giải pháp phải có dạng "Tên: Nghĩa", phần Nghĩa đủ một câu."""
+    seen: set[int] = set()
+    found = []
+    for no, line in enumerate(draft_text.splitlines(), start=1):
+        for m in _TEN_GIAI_PHAP.finditer(line):
+            key = m.group(1).lower()
+            so = _SO_THU_TU.get(key) or int(key)
+            if so in seen:
+                continue
+            seen.add(so)
+            rest = line[m.end():].lstrip("*").strip()
+            ten, _, nghia = rest.partition(":")
+            nghia = nghia.replace("*", "").strip(" .,;")
+            if len(nghia.split()) < NGHIA_TOI_THIEU:
+                found.append({"code": "solution-name-without-meaning", "where": f"dòng {no}",
+                              "detail": f"giải pháp {so} «{ten.replace('*', '').strip()[:60]}» thiếu phần "
+                                        f"nghĩa: viết «Tên: một câu nói việc gì thay đổi, từ đâu sang đâu»"})
+    return found
+
+
 def record(path: Path, layer: str, findings: list[dict]) -> list[dict]:
     """Ghi kết quả một lớp chấm vào findings.json, thay kết quả cũ của chính lớp đó."""
     path = Path(path)
@@ -154,6 +183,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 3
             report = missing_blocks(draft, pkg["blocks"])
             findings = [{"code": "missing-block", "where": "cả bài", "detail": b["label"]} for b in report["errors"]]
+            findings += unnamed_solutions(draft)
             for b in report["warnings"]:
                 print(f"CẢNH BÁO: nên có khối {b['label']}", file=sys.stderr)
     except load_type_package.UnknownType as exc:
