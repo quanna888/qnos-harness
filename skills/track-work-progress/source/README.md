@@ -31,7 +31,7 @@ Phép thử: bước này đã có lệnh chạy ra cùng kết quả mỗi lầ
 
 | Nút | Loại | Lý do |
 |---|---|---|
-| start-run, end-run | script `skill_run_log.py` | Ghi vết là việc máy. |
+| start-run, end-run | script `../write-document/scripts/skill_run_log.py` | Ghi vết là việc máy. |
 | prepare-period, check-sheet-layout, check-plan-data, check-progress, check-blockers | script | So khuôn, đếm, so ngày, ghép theo khóa: toàn luật cứng. |
 | grade-plan-vs-result | phán đoán | Kết quả có đạt kế hoạch không là chuyện hiểu nghĩa câu. |
 | conclude-progress, conclude-blockers | script | Luật ghép nhãn thành cờ là hàm cố định trên đầu vào đã chấm. |

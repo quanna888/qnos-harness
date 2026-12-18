@@ -4,11 +4,11 @@
 3–4 slide bằng một prompt "Đọc {WORK}/BRIEF.md rồi dựng slide NN, NN, NN".)
 
 Bạn dựng lại MỘT SỐ slide (được giao trong prompt) từ ảnh chụp thành slide PPTX
-editable, theo đúng skill build-deck-from-images.
+editable, theo đúng chế độ python-pptx của skill build-slide-from-image.
 
 ## Đọc trước khi làm
 
-1. `SKILL.md` của skill build-deck-from-images (thư mục cha của `scripts/`) — quy trình 6 bước + bẫy đã trả giá.
+1. `SKILL.md` của skill build-slide-from-image (thư mục cha của `scripts/`), mục "Chế độ python-pptx": quy trình 6 bước + bẫy đã trả giá.
 2. `common.py` trong thư mục làm việc — hằng số màu, đường dẫn, hàm tiện ích.
 
 Thư mục làm việc (WORK): `{WORK}`

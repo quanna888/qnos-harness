@@ -49,10 +49,10 @@ scope_and_approval: >
 steps:
   - name: start-run
     description: >
-      Mở vết: chạy scripts/skill_run_log.py start --skill track-work-progress, giữ run_id. Mọi script
-      sau tự ghi vết khi được truyền --run. Ba nút phán đoán ghi vết bằng scripts/skill_run_log.py step
+      Mở vết: chạy ../write-document/scripts/skill_run_log.py start --skill track-work-progress, giữ run_id. Mọi script
+      sau tự ghi vết khi được truyền --run. Ba nút phán đoán ghi vết bằng ../write-document/scripts/skill_run_log.py step
       --run <run_id> --node <tên nút> --status ok|fail NGAY khi xong nút, không gom cuối.
-    script: scripts/skill_run_log.py
+    script: ../write-document/scripts/skill_run_log.py
     outputs:
       - name: run_id
         type: string
@@ -216,9 +216,9 @@ steps:
 
   - name: end-run
     description: >
-      Đóng vết: scripts/skill_run_log.py end --run <run_id> --status ok|fail. Trả Giám đốc đường file
+      Đóng vết: ../write-document/scripts/skill_run_log.py end --run <run_id> --status ok|fail. Trả Giám đốc đường file
       bản tổng lược và phần Kết luận; nếu dừng ở cổng khuôn sheet thì trả danh sách ô lệch.
-    script: scripts/skill_run_log.py
+    script: ../write-document/scripts/skill_run_log.py
     depends_on: [write-output]
     inputs:
       - name: run_id

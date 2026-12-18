@@ -34,7 +34,7 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 
 | Tầng | Vai | Dạng tên | Ví dụ trong repo |
 |---|---|---|---|
-| `skills/` | Giám đốc gõ `/…`, tức đang ra lệnh | động từ + đối tượng, thêm `from-<nguồn>` khi cần nói đầu vào; động từ và đối tượng theo mục "Chọn động từ và đối tượng cho tên skill" ngay dưới bảng | `review-c-file` · `write-ops-report` · `build-deck-from-images` |
+| `skills/` | Giám đốc gõ `/…`, tức đang ra lệnh | động từ + đối tượng, thêm `from-<nguồn>` khi cần nói đầu vào; động từ và đối tượng theo mục "Chọn động từ và đối tượng cho tên skill" ngay dưới bảng | `review-c-file` · `write-ops-report` · `build-slide-from-image` |
 | `agents/` | Một người thợ được giao việc, đứng làm chủ ngữ | đối tượng + đuôi chỉ người làm (`-er`) | `report-writer` · `researcher` |
 | `hooks/` (có trong `manifests/hooks.json`) | Máy tự thi hành khi có sự kiện, để chặn · nhắc · nạp · chấm | **động từ trước, bắt buộc** | `block_generated_file_edit` · `guard_agent_write_zone` · `warn_no_read_zone` · `check_session_end` · `catch_up_night_shift` · `load_instincts` |
 | `gates/` | Chạy một phát để chấm một file | **động từ trước, bắt buộc** | `lint_document` · `lint_ea_artifact` |
@@ -49,7 +49,7 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 
 | Hoạt động | Động từ | Skill đang dùng |
 |---|---|---|
-| Tạo mới | `write` (văn bản), `build` (slide và bộ slide) | `write-document` · `write-ea-artifact` · `write-job-post` · `write-repo-docs` · `write-agent-rules` · `build-deck` · `build-deck-from-images` · `build-slide-from-image` |
+| Tạo mới | `write` (văn bản), `build` (slide và bộ slide) | `write-document` · `write-ea-artifact` · `write-repo-docs` · `write-agent-rules` · `build-deck` · `build-slide-from-image` |
 | Sửa theo góp ý | `revise` | `revise-from-feedback` |
 | Soát và kiểm | `review` | `review-c-file` |
 | Nghiên cứu | `research` | `research-technology` |
@@ -72,11 +72,11 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 | `meeting-notes` | Biên bản họp do công cụ ghi họp sinh ra |
 | `workflow` | Một chuỗi skill khai bằng YAML trong `workflows/` |
 | `harness` | Bộ công cụ trong repo này: skill, luật, hook, cổng kiểm, máy chấm |
-| Tên một loại văn bản chưa nhập vào `write-document` (`job-post`, `repo-docs`, `agent-rules`) | Đúng loại đó, khi skill chỉ chạy một loại. Loại đã nhập vào `write-document` thành gói khuôn thì không có skill riêng |
+| Tên một loại văn bản chưa nhập vào `write-document` (`repo-docs`, `agent-rules`) | Đúng loại đó, khi skill chỉ chạy một loại. Loại đã nhập vào `write-document` thành gói khuôn thì không có skill riêng |
 
 Luật này áp cả **bên trong mã**: tên hàm, biến, hằng số, cờ dòng lệnh, khóa dữ liệu trong vết và trong sổ, và giá trị enum mà máy đọc (`pass` · `violations` · `not_applicable` · `pending_judge` · `alive` · `off` · `manual` · `trace` · `transcript`) đều bằng tiếng Anh. Bốn thứ CỐ Ý giữ tiếng Việt: **nhãn hiển thị cho người** trong báo cáo và dashboard (`'ĐẠT'`, `'VI PHẠM'`) · **văn xuôi** trong docstring, ghi chú, tài liệu · **field frontmatter của vault** (`loai:`, `objective:`) vì chuẩn văn bản định nghĩa và hàng trăm file `(C)` đang mang · **tên hàm test** (`test_nhap_kho_boi_tin_cay…`) vì tên đó chính là câu mô tả ca kiểm, và các ca hồi quy trong `evals/dataset/` trỏ tới đúng tên đó qua field `checks:`. Một ngoại lệ về dạng: **đích Makefile** theo quy ước GNU (`all` · `install` · `clean` · `check` trộn danh từ với động từ) nên `make night`, `make adjacency`, `make standard` là hợp lệ.
 
-Ba luật phụ: tên nói VIỆC chứ không nói công nghệ (`sync-meeting-notes` chứ không `fireflies-sync`; ngoại lệ là skill nhập từ ngoài giữ tên upstream) · cấm ẩn dụ (`deck-harness` là ca đã sửa) · cấm viết tắt (`write-job-post` chứ không `viet-jd`). Phép kiểm: `evals/deterministic/test_agents_skills.py` soi ký tự, layout, đuôi `-er` của agent, và danh sách động từ mở đầu hợp lệ cho `hooks/` với `gates/`; thêm động từ mới thì thêm vào danh sách đó, không đặt tên ngoài danh sách.
+Ba luật phụ: tên nói VIỆC chứ không nói công nghệ (`sync-meeting-notes` chứ không `fireflies-sync`; ngoại lệ là skill nhập từ ngoài giữ tên upstream) · cấm ẩn dụ (`deck-harness` là ca đã sửa) · cấm viết tắt (`write-repo-docs` chứ không `viet-readme`). Phép kiểm: `evals/deterministic/test_agents_skills.py` soi ký tự, layout, đuôi `-er` của agent, và danh sách động từ mở đầu hợp lệ cho `hooks/` với `gates/`; thêm động từ mới thì thêm vào danh sách đó, không đặt tên ngoài danh sách.
 
 9. **Một việc, một cách làm.** Một hoạt động trên một sản phẩm chỉ có một cách làm. Trước khi tạo skill, chế độ, script hay luồng mới, chạy skill `improve-harness`: lập bảng mọi thứ đang làm cùng việc, mỗi dòng ghi gỡ, nhập vào cách mới, hoặc giữ kèm lý do là việc khác; Giám đốc duyệt bảng rồi mới sửa, và chưa xử lý hết bảng thì chưa báo xong. Muốn làm thêm một loại hay một đầu vào cho hoạt động đã có skill thì mở rộng skill đó bằng chế độ hoặc gói khuôn. Phép kiểm `test_skill_tu_viet_khong_trung_viec` trong `evals/deterministic/test_agents_skills.py` chặn hai ca lộ: đối tượng chưa đăng ký ở bảng đối tượng, và skill thứ hai cho một hoạt động đã có skill phủ mọi sản phẩm. Trùng việc dưới hai tên khác nhau thì máy không bắt được; bảng của `improve-harness` là lớp chặn chính.
 

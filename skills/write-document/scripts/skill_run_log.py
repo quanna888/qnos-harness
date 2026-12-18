@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Ghi vết một lần chạy skill dạng đồ thị theo từng nút (đợt A của thiết kế ba đồ thị; bản chép từ skill signal-brief).
+"""Ghi vết một lần chạy skill dạng đồ thị theo từng nút (đợt A của thiết kế ba đồ thị).
+
+Bản dùng chung của mọi skill dạng đồ thị: skill khác gọi ../write-document/scripts/skill_run_log.py,
+không chép thêm bản riêng.
 
 Mỗi sự kiện một dòng JSON, gom theo `run_id`; bộ nạp đồ thị ngữ cảnh đọc lại
 và dựng MemoryRun / MemoryStep. File đích: `$QNOS_SKILL_RUNS` nếu đặt, mặc định
 `~/Projects/qnos-harness/traces/skill-runs.jsonl` (traces/*.jsonl đã gitignore).
 Đường dẫn mặc định ghi tuyệt đối, vì script này còn chạy từ bản vật hóa trong vault
-(`QN OS/.claude/skills/review-work-progress/`), nơi thư mục cha không phải repo harness.
+(`QN OS/.claude/skills/write-document/`), nơi thư mục cha không phải repo harness.
 
 Ba lệnh, đều chạy bằng Python thuần:
   start --skill <tên> [--session <id>] [--turn <số>]      -> in run_id ra stdout

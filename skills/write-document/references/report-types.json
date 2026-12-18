@@ -96,6 +96,24 @@
         "cadence": "Một lần cho mỗi buổi chào khách."
       },
       "review_mapping_before_draft": true
+    },
+    "job-post": {
+      "label": "Tin tuyển dụng",
+      "status": "incomplete",
+      "missing_parts": [
+        "Script soát bảy phép thử ở bước 4 của references/job-post.md; hiện soát bằng đọc."
+      ],
+      "five_questions": {
+        "source": "Dữ kiện vị trí do Giám đốc chốt và tối thiểu ba tin cùng vai đang đăng trên thị trường trong ba tháng.",
+        "director_position": "Trong vòng: chốt bốn dữ kiện vị trí ở chặng 1, duyệt bản tin ở chặng 5.",
+        "output_form": "File (C) loại mo-ta-cong-viec trong project sở hữu việc tuyển, gửi bộ phận nhân sự đăng; phần kế hoạch tuyển nội bộ nếu có là văn bản riêng.",
+        "machine_checks": "Chuẩn văn bản của vault; bảy phép thử của gói còn soát bằng đọc.",
+        "cadence": "Một lần cho mỗi vị trí tuyển."
+      },
+      "reference": "references/job-post.md",
+      "scripts": {},
+      "export_format": null,
+      "review_mapping_before_draft": false
     }
   },
   "formats": {

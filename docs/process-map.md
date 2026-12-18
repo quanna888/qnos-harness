@@ -14,24 +14,24 @@
 | Kỹ thuật (khóa kho căn cứ) | `conclusion-first` Kết luận trước (Minto Pyramid; BLUF) · `mayer-multimedia-principles` Nguyên lý học đa phương tiện: dạy từ khóa trước, chia nhỏ, đánh dấu ý chính, bỏ thứ không liên quan, đặt chữ cạnh hình (multimedia learning principles) · `cold-read-review` Soát bằng người ngoài cuộc: một phiên đọc riêng không mang ngữ cảnh của người viết (cold read review) · `model-as-source` Mô hình làm nguồn, tài liệu là bản chiếu (model as source, docs as view) · `poka-yoke` Chống sai tại nguồn (poka-yoke, mistake-proofing) · `aip-skill-graph` Skill của agent biểu diễn thành đồ thị thực thi có kiểm lược đồ: nút là bước chạy script hoặc bước phán đoán, cạnh là đầu vào đầu ra có kiểu (Agent Instruction Protocol, AIP) |
 | Tiêu chuẩn xong | — |
 
-### build-deck-from-images
-
-| Ô | Nội dung |
-|---|---|
-| Việc | Tái tạo slide/sơ đồ từ một ảnh (screenshot, infographic, sơ đồ kiến trúc) thành slide PPTX editable — chữ thành text box, khung/pill thành shape, hình minh họa cắt rời từng ảnh đặt đúng tọa độ gốc |
-| Đầu vào (sản phẩm tiêu thụ) | ảnh gốc user gửi, hoặc link Canva để script chụp · deck PPTX đích nếu chèn vào deck có sẵn |
-| Nguồn tra cứu & công cụ | tra cứu: scripts/pptx_kit.py trong skill (bộ đồ nghề lưới tọa độ · cắt hình · dựng shape và text box) |
-| Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
-| Tiêu chuẩn xong | — |
-
 ### build-slide-from-image
 
 | Ô | Nội dung |
 |---|---|
-| Việc | Dựng slide PPTX giống một ảnh mẫu do Giám đốc gửi, thêm vào deck sinh từ script pptxgenjs |
+| Việc | Dựng slide PPTX sửa được giống một hoặc nhiều ảnh mẫu (screenshot, infographic, sơ đồ kiến trúc, ảnh chụp deck Canva). Deck có script build pptxgenjs thì thêm slide vào script; deck không có script build hoặc dựng lại cả deck từ loạt ảnh thì chạy chế độ python-pptx (chữ thành text box, khung thành shape, hình minh họa cắt rời đặt đúng tọa độ gốc) |
 | Đầu vào (sản phẩm tiêu thụ) | — |
 | Nguồn tra cứu & công cụ | — |
 | Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
+| Tiêu chuẩn xong | — |
+
+### improve-harness
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Sửa hoặc thêm một thành phần của harness (skill, chế độ, script, luật, hook, luồng) theo luật "một việc, một cách làm", biên dịch theo AIP thành đồ thị bảy nút. Trước khi sửa, lập bảng mọi thành phần đang làm cùng việc, mỗi dòng ghi gỡ, nhập vào cách mới, hoặc giữ kèm lý do là việc khác; Giám đốc duyệt bảng rồi mới sửa; script soát bảng đã xử lý hết rồi mới báo xong |
+| Đầu vào (sản phẩm tiêu thụ) | thay đổi định làm trong harness, hoặc lệnh lập bảng trùng việc cho cả bộ skill |
+| Nguồn tra cứu & công cụ | — |
+| Kỹ thuật (khóa kho căn cứ) | `poka-yoke` Chống sai tại nguồn (poka-yoke, mistake-proofing) · `aip-skill-graph` Skill của agent biểu diễn thành đồ thị thực thi có kiểm lược đồ: nút là bước chạy script hoặc bước phán đoán, cạnh là đầu vào đầu ra có kiểu (Agent Instruction Protocol, AIP) |
 | Tiêu chuẩn xong | — |
 
 ### research-technology
@@ -128,7 +128,7 @@
 
 | Ô | Nội dung |
 |---|---|
-| Việc | Viết văn bản gửi người đọc (mọi loại gồm báo cáo, tờ trình, và các loại được đăng ký thêm trong references/report-types.json) theo một pipeline chung năm chặng, biên dịch theo AIP thành đồ thị 27 nút. Chặng 1 chốt mục tiêu (vì sao viết, người đọc cần làm gì, câu chốt, mạch kể) sau một vòng nghiên cứu cách kể và chủ đề; chặng 2 thu thập bằng chứng theo từng luận điểm vào một file dữ liệu; chặng 3 xếp mạch kể vào khuôn của loại văn bản rồi viết; chặng 4 chấm năm lớp (số, hình thức, mục đích, phản biện, giọng văn); chặng 5 khóa bản agent viết, trình Giám đốc duyệt và dựng bản gửi đi. Phần khác nhau giữa các loại văn bản nằm trong gói khuôn đăng ký ở references/report-types.json; loại đã có gói đủ là tờ trình đầu tư mua sắm; loại báo cáo vận hành, loại tham luận chiến lược (ghép lớp thể thức Tham luận với lớp nội dung Chiến lược) và loại bài chào khách hàng có slide (ghép lớp Tham luận với lớp nội dung Chào hàng) có gói chưa đủ. Bài có slide chạy trong chuỗi talk-with-slides của run-workflow; bài đã có deck chỉ cần lời nói thì chạy chế độ speech-for-existing-deck |
+| Việc | Viết văn bản gửi người đọc (mọi loại gồm báo cáo, tờ trình, và các loại được đăng ký thêm trong references/report-types.json) theo một pipeline chung năm chặng, biên dịch theo AIP thành đồ thị 27 nút. Chặng 1 chốt mục tiêu (vì sao viết, người đọc cần làm gì, câu chốt, mạch kể) sau một vòng nghiên cứu cách kể và chủ đề; chặng 2 thu thập bằng chứng theo từng luận điểm vào một file dữ liệu; chặng 3 xếp mạch kể vào khuôn của loại văn bản rồi viết; chặng 4 chấm năm lớp (số, hình thức, mục đích, phản biện, giọng văn); chặng 5 khóa bản agent viết, trình Giám đốc duyệt và dựng bản gửi đi. Phần khác nhau giữa các loại văn bản nằm trong gói khuôn đăng ký ở references/report-types.json; loại đã có gói đủ là tờ trình đầu tư mua sắm; loại báo cáo vận hành, loại tham luận chiến lược (ghép lớp thể thức Tham luận với lớp nội dung Chiến lược) và loại bài chào khách hàng có slide (ghép lớp Tham luận với lớp nội dung Chào hàng) và loại tin tuyển dụng có gói chưa đủ. Bài có slide chạy trong chuỗi talk-with-slides của run-workflow; bài đã có deck chỉ cần lời nói thì chạy chế độ speech-for-existing-deck |
 | Đầu vào (sản phẩm tiêu thụ) | một đến hai câu của Giám đốc: người đọc là ai, họ cần quyết hay cần biết điều gì · nguồn bằng chứng: số đang sống trên GSheet và dashboard của project, số do các phòng giữ, quyết định và tài liệu trong vault, nguồn ngoài từ vòng nghiên cứu · gói khuôn của loại văn bản trong references/report-types.json |
 | Nguồn tra cứu & công cụ | tra cứu: skills/write-document/references/stage-contracts.md · tra cứu: skills/write-document/references/report-types.json · tra cứu: file reference và template của loại văn bản, do nút load-type-package trả về · gate `lint_document` · vòng nghiên cứu: có |
 | Kỹ thuật (khóa kho căn cứ) | `aip-skill-graph` Skill của agent biểu diễn thành đồ thị thực thi có kiểm lược đồ: nút là bước chạy script hoặc bước phán đoán, cạnh là đầu vào đầu ra có kiểu (Agent Instruction Protocol, AIP) · `cold-read-review` Soát bằng người ngoài cuộc: một phiên đọc riêng không mang ngữ cảnh của người viết (cold read review) · `take-vs-fact` Gắn nhãn nguồn gốc mệnh đề (take vs fact) · `plain-language` Ngôn ngữ dễ hiểu (Plain Language) · `humanizer-signs-of-ai` Soát dấu hiệu văn máy (Signs of AI writing) · `model-as-source` Mô hình làm nguồn, tài liệu là bản chiếu (model as source, docs as view) · `poka-yoke` Chống sai tại nguồn (poka-yoke, mistake-proofing) |
@@ -143,16 +143,6 @@
 | Nguồn tra cứu & công cụ | tra cứu: QN OS/.claude/rules/area-07-ea-artifacts.md (luật vùng khai các nguồn phải tra) · gate `lint_document` |
 | Kỹ thuật (khóa kho căn cứ) | `togaf` Khung kiến trúc TOGAF (The Open Group Architecture Framework) |
 | Tiêu chuẩn xong | Lint máy sạch · khung đã được Giám đốc chốt (nếu đổi cấu trúc) · không còn tên/mã viết từ trí nhớ. |
-
-### write-job-post
-
-| Ô | Nội dung |
-|---|---|
-| Việc | Viết tin tuyển dụng (JD) cho một vị trí của TTCN — theo khuôn tin thật đang đăng trên thị trường Việt Nam, không theo khuôn kế hoạch tuyển nội bộ |
-| Đầu vào (sản phẩm tiêu thụ) | dữ kiện vị trí do Giám đốc chốt ở bước chốt dữ kiện · tin tuyển thị trường cùng vai — vòng nghiên cứu kéo về trong lượt |
-| Nguồn tra cứu & công cụ | tra cứu: references/mau-tin-tuyen-2026.md (bộ mẫu tin thật + khuôn rút ra) · vòng nghiên cứu: có |
-| Kỹ thuật (khóa kho căn cứ) | `e-cf-competences` Khung năng lực nghề công nghệ thông tin châu Âu (European e-Competence Framework, e-CF) · `behavioural-anchors` Thang chấm neo bằng hành vi quan sát được (Behaviourally Anchored Rating Scales) |
-| Tiêu chuẩn xong | Tin tuyển đủ bảy mục · zero dòng thuộc kế hoạch tuyển lẫn vào · bảng đối chiếu tối thiểu ba tin thị trường có nguồn · nếu việc gốc có phần nội bộ thì phần đó nằm ở văn bản riêng. |
 
 ### write-repo-docs
 

@@ -25,7 +25,7 @@ purpose: >
   Skill là một đồ thị: nút script chạy bằng CLI cho cùng kết quả mỗi lần (cửa sổ quét, kéo
   Gmail, đối chiếu state, ghi file), nút phán đoán do model làm nhưng đầu ra phải đúng kiểu
   khai ở inputs/outputs để nút sau nhận được. Mọi nút đều ghi vết bằng
-  scripts/skill_run_log.py để đồ thị ngữ cảnh đọc lại được nhánh đã đi.
+  ../write-document/scripts/skill_run_log.py để đồ thị ngữ cảnh đọc lại được nhánh đã đi.
   Skill viết theo dạng đồ thị thực thi có kiểm lược đồ (khóa `aip-skill-graph`).
 
 trigger_when:
@@ -47,13 +47,13 @@ scope_and_approval: >
 steps:
   - name: start-run
     description: >
-      Mở vết lần chạy: chạy scripts/skill_run_log.py start --skill track-signals, giữ run_id
+      Mở vết lần chạy: chạy ../write-document/scripts/skill_run_log.py start --skill track-signals, giữ run_id
       cho mọi nút sau. Ba script compute_window, carry_over, write_output tự ghi vết khi được
       truyền --run <run_id>. Với các nút còn lại (fetch-email và mọi nút phán đoán), NGAY KHI
-      xong nút đó chạy scripts/skill_run_log.py step --run <run_id> --node <tên nút> --status
+      xong nút đó chạy ../write-document/scripts/skill_run_log.py step --run <run_id> --node <tên nút> --status
       ok|fail|skip; không gom lại ghi một lượt ở cuối, vì dấu thời gian từng nút là thứ đồ thị
       ngữ cảnh cần.
-    script: scripts/skill_run_log.py
+    script: ../write-document/scripts/skill_run_log.py
     outputs:
       - name: run_id
         type: string
@@ -277,9 +277,9 @@ steps:
 
   - name: end-run
     description: >
-      Chạy scripts/skill_run_log.py end --run <run_id> --status ok|fail. Rồi báo lại cho
+      Chạy ../write-document/scripts/skill_run_log.py end --run <run_id> --status ok|fail. Rồi báo lại cho
       user: số signal giữ và drop, số carry-over còn treo, đường dẫn brief, nguồn nào lỗi.
-    script: scripts/skill_run_log.py
+    script: ../write-document/scripts/skill_run_log.py
     depends_on: [write-output]
     inputs:
       - name: run_id
@@ -306,7 +306,7 @@ integrations:
       Python thì scripts/setup.sh dựng lại .venv của skill.
   - partner: qnos-harness traces/skill-runs.jsonl
     body: >
-      Vết theo nút do scripts/skill_run_log.py ghi; bộ nạp đồ thị ngữ cảnh (đợt B của thiết
+      Vết theo nút do ../write-document/scripts/skill_run_log.py ghi; bộ nạp đồ thị ngữ cảnh (đợt B của thiết
       kế ba đồ thị) đọc file này để dựng MemoryRun và MemoryStep.
   - partner: Mở rộng
     body: >

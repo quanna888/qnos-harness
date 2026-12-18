@@ -64,3 +64,39 @@ def test_lenh_check_doc_file_bang(tmp_path, capsys):
     f = tmp_path / "bang.json"
     f.write_text(json.dumps([{"component": "skills/a", "action": "giữ", "reason": "việc khác"}]), encoding="utf-8")
     assert m.main(["check", "--table", str(f), "--repo", str(tmp_path)]) == 0
+
+
+# ---------------------------------------------------------------- một bản sổ chạy skill
+
+def test_so_chay_skill_chi_mot_ban_va_moi_cho_import_tro_dung():
+    """Sổ chạy skill dùng chung một bản ở write-document; script import nó phải thêm đúng thư mục đó."""
+    skills = REPO / "skills"
+    assert [p.parts[-3] for p in skills.glob("*/scripts/skill_run_log.py")] == ["write-document"]
+    sai = []
+    for p in skills.glob("*/scripts/*.py"):
+        if p.parts[-3] == "write-document":
+            continue
+        t = p.read_text(encoding="utf-8")
+        if "from skill_run_log" in t or "import skill_run_log" in t:
+            if '"write-document" / "scripts"' not in t:
+                sai.append(str(p.relative_to(REPO)))
+    assert not sai, sai
+
+
+def test_dong_nhap_vao_ma_ban_cu_con_hoac_dich_chua_co_thi_chua_xong(tmp_path):
+    """Đã áp mà bản cũ còn (kể cả dạng glob) hoặc thành phần nhận chưa có thì chưa xong."""
+    _skill(tmp_path, "build-a", "x")
+    for s in ("one", "two"):
+        (tmp_path / "skills" / s / "scripts").mkdir(parents=True)
+        (tmp_path / "skills" / s / "scripts" / "log.py").write_text("x", encoding="utf-8")
+    rows = [
+        {"component": "skills/build-a", "action": "nhập vào", "into": "skills/build-b", "reason": "r"},
+        {"component": "skills/*/scripts/log.py", "action": "nhập vào", "into": "skills/one/scripts/log.py", "reason": "r"},
+    ]
+    errs = m.check_table(rows, tmp_path, applied=True)
+    assert len(errs) == 3, errs  # build-a còn, build-b chưa có, skills/two còn bản chép
+    (tmp_path / "skills" / "build-b").mkdir()
+    import shutil
+    shutil.rmtree(tmp_path / "skills" / "build-a")
+    (tmp_path / "skills" / "two" / "scripts" / "log.py").unlink()
+    assert m.check_table(rows, tmp_path, applied=True) == []

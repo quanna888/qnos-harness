@@ -198,20 +198,8 @@
       "dir": true
     },
     {
-      "src": "skills/build-deck-from-images",
-      "dst": "QN OS/.claude/skills/build-deck-from-images",
-      "stamp": true,
-      "dir": true
-    },
-    {
       "src": "skills/build-slide-from-image",
       "dst": "QN OS/.claude/skills/build-slide-from-image",
-      "stamp": true,
-      "dir": true
-    },
-    {
-      "src": "skills/write-job-post",
-      "dst": "QN OS/.claude/skills/write-job-post",
       "stamp": true,
       "dir": true
     },

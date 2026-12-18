@@ -4,7 +4,8 @@ Luật nền: CLAUDE.md của qnos-harness, điều 9 "Một việc, một cách
 
   list  --repo <qnos-harness>            in JSON: skill theo hoạt động, script trùng tên giữa các skill
   check --table <bang.json> --repo ...   soát mỗi dòng có hành động và lý do;
-        [--applied]                      thêm cờ này sau khi sửa: dòng "gỡ" mà thành phần còn thì lỗi
+        [--applied]                      thêm cờ này sau khi sửa: dòng "gỡ" mà thành phần còn, dòng "nhập vào" mà bản cũ còn
+                                         hoặc thành phần nhận chưa có, thì lỗi
 
 Mỗi dòng của bảng: {"component", "action": "gỡ" | "nhập vào" | "giữ", "reason", "into" (khi nhập vào)}.
 """
@@ -85,8 +86,27 @@ def check_table(rows: list[dict], repo: Path, applied: bool = False) -> list[str
             errs.append(f"{comp}: thiếu lý do")
         elif r["action"] == "nhập vào" and not (r.get("into") or "").strip():
             errs.append(f"{comp}: dòng nhập vào phải ghi nhập vào thành phần nào")
-        elif applied and r["action"] == "gỡ" and (repo / comp).exists():
+        elif applied and r["action"] == "gỡ" and _con_lai(repo, comp, None):
             errs.append(f"{comp}: bảng ghi gỡ mà thành phần vẫn còn")
+        elif applied and r["action"] == "nhập vào":
+            errs += _chua_nhap_xong(repo, comp, r["into"])
+    return errs
+
+
+def _con_lai(repo: Path, comp: str, into: str | None) -> list[Path]:
+    """Các đường còn tồn tại của thành phần; component được viết dạng glob, trừ chính chỗ nhận."""
+    keep = repo / into if into else None
+    if any(c in comp for c in "*?["):
+        return [p for p in repo.glob(comp) if p != keep]
+    path = repo / comp
+    return [path] if path.exists() and path != keep else []
+
+
+def _chua_nhap_xong(repo: Path, comp: str, into: str) -> list[str]:
+    errs = [f"{comp}: bảng ghi nhập vào mà bản cũ vẫn còn ở {p.relative_to(repo)}"
+            for p in _con_lai(repo, comp, into)]
+    if not (repo / into).exists():
+        errs.append(f"{comp}: thành phần nhận {into} chưa có")
     return errs
 
 

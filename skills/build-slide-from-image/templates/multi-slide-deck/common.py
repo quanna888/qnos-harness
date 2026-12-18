@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Khung dung chung cho harness dung deck NHIEU slide tu anh (skill build-deck-from-images).
+"""Khung dung chung cho harness dung deck NHIEU slide tu anh (skill build-slide-from-image, che do python-pptx).
 
 Cach dung: CHEP ca thu muc templates/multi-slide-deck/ ra thu muc lam viec (WORK) roi sua
 khoi CAU HINH duoi day cho tung deck. Moi slide la mot module slides/sNN.py
@@ -11,9 +11,9 @@ import sys
 WORK = os.path.dirname(os.path.abspath(__file__))
 
 # ==== CAU HINH — SUA CHO TUNG DECK ==========================================
-# Thu muc chua pptx_kit.py (skill build-deck-from-images da vat hoa)
+# Thu muc chua pptx_kit.py (skill build-slide-from-image da vat hoa)
 KIT_DIR = os.path.expanduser(
-    "~/Projects/AI Brain/QN OS/.claude/skills/build-deck-from-images/scripts")
+    "~/Projects/AI Brain/QN OS/.claude/skills/build-slide-from-image/scripts")
 SRC_SIZE = (3068, 1726)   # kich thuoc pixel anh nguon (sau crop_slides.py)
 N_SLIDES = 38             # tong so slide cua deck
 FONT = "Arial"

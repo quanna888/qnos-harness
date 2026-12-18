@@ -1,21 +1,8 @@
----
-name: write-job-post
-description: Viết tin tuyển dụng (JD) cho một vị trí của TTCN — theo khuôn tin thật đang đăng trên thị trường Việt Nam, không theo khuôn kế hoạch tuyển nội bộ. Dùng khi user nói "viết JD", "viết tin tuyển dụng", "mô tả công việc cho vị trí", "đăng tuyển vị trí", hoặc chê một bản JD sai format.
-vong_nghien_cuu: co
-nap_bat_buoc:
-  - "references/mau-tin-tuyen-2026.md (bộ mẫu tin thật + khuôn rút ra)"
-gates: []
-techniques: [e-cf-competences, behavioural-anchors]
-inputs:
-  - "dữ kiện vị trí do Giám đốc chốt ở bước chốt dữ kiện"
-  - "tin tuyển thị trường cùng vai — vòng nghiên cứu kéo về trong lượt"
----
+# Gói khuôn job-post: tin tuyển dụng
 
-# Viết tin tuyển dụng — chốt dữ kiện → đối chiếu thị trường → viết theo khuôn → soát
+Gói khuôn của loại `job-post` trong skill write-document. Bốn bước dưới đây chạy trong pipeline năm chặng: bước 1 chốt dữ kiện thuộc chặng 1 (chốt mục tiêu); bước 2 đối chiếu thị trường là vòng nghiên cứu của chặng 1 và bằng chứng của chặng 2; bước 3 viết thuộc chặng 3; bước 4 soát thuộc chặng 4. Bộ mẫu tin thật ở `references/job-post-samples.md`.
 
-Skill này đóng khuôn loại việc viết tin tuyển dụng. Nội dung chính của nó là một ranh giới hay bị vi phạm: **tin tuyển là văn bản đăng cho ứng viên đọc, khác hoàn toàn kế hoạch tuyển dụng là văn bản cho hội đồng tuyển dùng.** Trộn hai thứ vào một file là lỗi thường gặp nhất, và người đọc nhận ra ngay vì tin tuyển hiện ra không giống bất cứ tin nào họ từng thấy.
-
-Bản MÁY-SINH từ qnos-harness (`skills/write-job-post/SKILL.md`). Sửa ở đó rồi `make release`.
+Gói này đóng khuôn loại việc viết tin tuyển dụng. Nội dung chính của nó là một ranh giới hay bị vi phạm: **tin tuyển là văn bản đăng cho ứng viên đọc, khác hoàn toàn kế hoạch tuyển dụng là văn bản cho hội đồng tuyển dùng.** Trộn hai thứ vào một file là lỗi thường gặp nhất, và người đọc nhận ra ngay vì tin tuyển hiện ra không giống bất cứ tin nào họ từng thấy.
 
 ## Ranh giới: cái gì thuộc tin tuyển, cái gì thuộc kế hoạch tuyển
 
@@ -32,7 +19,7 @@ Khi user đưa một việc gồm cả hai phần: viết HAI văn bản, nói r
 
 ## Khuôn tin tuyển — bảy mục, đúng thứ tự này
 
-Khuôn rút từ tin thật đang đăng của các tập đoàn Việt Nam và khu vực (mẫu nguyên văn ở `references/mau-tin-tuyen-2026.md`):
+Khuôn rút từ tin thật đang đăng của các tập đoàn Việt Nam và khu vực (mẫu nguyên văn ở `references/job-post-samples.md`):
 
 1. **Tên vị trí** — tiếng Việt trước, tên tiếng Anh trong ngoặc nếu vai này thị trường gọi bằng tiếng Anh. Kèm mã tin nếu tổ chức có hệ mã.
 2. **Khối thông tin hành chính** — mức lương, kinh nghiệm yêu cầu, cấp bậc, hình thức làm việc, địa điểm, hạn nộp. Đặt thành khối ngắn, không viết thành đoạn văn.
@@ -80,7 +67,7 @@ Hai ô hành chính KHÔNG hỏi user vì bộ phận nhân sự điền theo qu
 
 Trước khi viết, quét tối thiểu **ba tin đang tuyển cùng vai, đăng trong vòng ba tháng**, trong đó ít nhất một tin của tổ chức Việt Nam cùng ngành. Ghi lại: tên tổ chức · chức danh nguyên văn · cấp bậc · số năm kinh nghiệm · mức lương công bố · nguồn.
 
-Nguồn hay có tin: careerviet.vn · vietnamworks.com · topdev.vn · saramin.vn · trang tuyển dụng riêng của tổ chức. Bộ mẫu đã gom sẵn ở `references/mau-tin-tuyen-2026.md`; nếu bộ mẫu cũ hơn ba tháng thì quét mới, không dùng lại số cũ.
+Nguồn hay có tin: careerviet.vn · vietnamworks.com · topdev.vn · saramin.vn · trang tuyển dụng riêng của tổ chức. Bộ mẫu đã gom sẵn ở `references/job-post-samples.md`; nếu bộ mẫu cũ hơn ba tháng thì quét mới, không dùng lại số cũ.
 
 Ba điều bảng đối chiếu này quyết định: chức danh đặt thế nào cho hồ sơ đúng bậc chịu nộp · số năm kinh nghiệm đòi bao nhiêu là đúng thị trường · dải thu nhập của mình đứng đâu so với đối thủ.
 
@@ -108,4 +95,4 @@ Tin tuyển đủ bảy mục · zero dòng thuộc kế hoạch tuyển lẫn v
 
 ## Chỗ lưu kết quả
 
-Tin tuyển là văn bản đăng ra ngoài, không phải artifact tri thức của vault, nên **mặc định trả trong phiên để chuyển cho nhân sự đăng**. Vault hiện chưa có giá trị `loai:` nào cho loại văn bản này trong chuẩn viết file `(C)`, nên đừng tự gán một `loai` sai để lách hàng rào lint. Muốn lưu thành file `(C)` trong project sở hữu việc tuyển thì phải xin Giám đốc bổ sung một giá trị `loai` mới cho chuẩn văn bản trước.
+Tin tuyển lưu thành file `(C)` loại `mo-ta-cong-viec` trong project sở hữu việc tuyển. Chuẩn văn bản của vault (mục Mô tả công việc) miễn cho loại này ba câu mở đầu và callout luật vận hành, nhưng vẫn bắt buộc frontmatter ba trường. Bản gửi bộ phận nhân sự đăng là chính nội dung file, không kèm phần kế hoạch tuyển.

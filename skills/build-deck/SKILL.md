@@ -1,6 +1,6 @@
 ---
 name: build-deck
-description: Dựng bộ slide PPTX từ nội dung đã chốt, biên dịch theo AIP thành đồ thị mười nút. Chốt một câu cho mỗi slide, phác hình bằng sáu ý (vật cần thấy, vật đó đổi ra sao, đường nối mang nghĩa gì, thứ phải nổi nhất, câu hỏi người xem phải tự trả lời được từ hình, đáp án), khai nguồn cho mọi số trên slide, trình Giám đốc duyệt bảng phác trước khi vẽ, vẽ chính vật đó bằng các khối PowerPoint dùng chung, soát hình học bằng máy, rồi cho một agent chỉ xem ảnh trả lời câu hỏi của từng slide. Dùng khi user nói "làm slide", "dựng slide", "dựng deck", "trình bày nội dung bằng hình", "slide nhiều chữ quá", "vẽ lại slide cho dễ hiểu". KHÔNG dùng khi user gửi ảnh mẫu cần dựng giống (đi build-slide-from-image hoặc build-deck-from-images).
+description: Dựng bộ slide PPTX từ nội dung đã chốt, biên dịch theo AIP thành đồ thị mười nút. Chốt một câu cho mỗi slide, phác hình bằng sáu ý (vật cần thấy, vật đó đổi ra sao, đường nối mang nghĩa gì, thứ phải nổi nhất, câu hỏi người xem phải tự trả lời được từ hình, đáp án), khai nguồn cho mọi số trên slide, trình Giám đốc duyệt bảng phác trước khi vẽ, vẽ chính vật đó bằng các khối PowerPoint dùng chung, soát hình học bằng máy, rồi cho một agent chỉ xem ảnh trả lời câu hỏi của từng slide. Dùng khi user nói "làm slide", "dựng slide", "dựng deck", "trình bày nội dung bằng hình", "slide nhiều chữ quá", "vẽ lại slide cho dễ hiểu". KHÔNG dùng khi user gửi ảnh mẫu cần dựng giống (đi build-slide-from-image).
 vong_nghien_cuu: khong
 nap_bat_buoc:
   - "scripts/deck_kit.js, trước nút draw-figure"
@@ -35,7 +35,7 @@ trigger_when:
   - User chê slide nhiều chữ, khó hiểu, hoặc hình không nói lên ý của slide, và nội dung của slide giữ nguyên.
 
 do_not_use_when:
-  - User gửi ảnh mẫu và muốn slide giống ảnh. Dùng build-slide-from-image hoặc build-deck-from-images.
+  - User gửi ảnh mẫu và muốn slide giống ảnh. Dùng build-slide-from-image.
   - Nội dung chưa chốt. Chốt nội dung bằng write-document hoặc skill viết riêng của loại bài trước.
   - Chỉ cần một sơ đồ kiến trúc, sơ đồ luồng hoặc biểu đồ đứng riêng. Dùng diagram-design.
   - Bộ slide đang dựng bằng script riêng của nó. Sửa script đó qua revise-from-feedback.
@@ -49,8 +49,8 @@ scope_and_approval: >
 steps:
   - name: state-slide-message
     description: >
-      Mở vết: scripts/skill_run_log.py start --skill build-deck, giữ run_id; mỗi nút sau ghi
-      scripts/skill_run_log.py step --run <run_id> --node <tên nút> --status ok|fail|skip ngay
+      Mở vết: ../write-document/scripts/skill_run_log.py start --skill build-deck, giữ run_id; mỗi nút sau ghi
+      ../write-document/scripts/skill_run_log.py step --run <run_id> --node <tên nút> --status ok|fail|skip ngay
       khi xong. Tra bài học của đồ thị này: "python3
       ../revise-from-feedback/scripts/lessons_ledger.py find --address build-deck". Mỗi bài mang
       address_hits dạng build-deck/<nút>; đọc trường rule và áp bài đúng ở nút ấy, ghi vào vết bài
@@ -69,7 +69,7 @@ steps:
       khẳng định; số chỉ cùng chủ đề thì bỏ.
       Căn cứ áp ở nút này: khóa `conclusion-first` (đọc riêng tiêu đề đã biết kết luận).
       Căn cứ áp ở nút này: khóa `mayer-multimedia-principles` (mỗi slide chỉ giữ thứ phục vụ câu chốt).
-    script: scripts/skill_run_log.py
+    script: ../write-document/scripts/skill_run_log.py
     outputs:
       - name: run_id
         type: string
@@ -261,8 +261,8 @@ steps:
       duyệt thì không rút gì. Góp ý của Giám đốc ghi vào sổ bài học theo nút record-lesson của
       revise-from-feedback, địa chỉ là build-deck kèm nút đã sinh ra lỗi; ưu tiên sửa thẳng vào
       khối dùng chung, script hoặc nút đó thay vì chỉ ghi lời dặn. Đóng vết:
-      scripts/skill_run_log.py end --run <run_id> --status ok|fail.
-    script: scripts/skill_run_log.py
+      ../write-document/scripts/skill_run_log.py end --run <run_id> --status ok|fail.
+    script: ../write-document/scripts/skill_run_log.py
     depends_on: [director-review]
     inputs:
       - name: verdict

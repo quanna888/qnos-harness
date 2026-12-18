@@ -95,7 +95,7 @@ steps:
   - name: check-applied
     description: >
       Chạy "python3 scripts/map_same_job.py check --table <bảng> --applied": dòng gỡ mà thành phần
-      còn thì quay lại apply-changes. Chạy bộ đề của harness; phép kiểm
+      còn, hoặc dòng nhập vào mà bản cũ còn hay thành phần nhận chưa có, thì quay lại apply-changes. Chạy bộ đề của harness; phép kiểm
       test_skill_tu_viet_khong_trung_viec phải xanh.
       Căn cứ áp ở nút này: khóa `poka-yoke` (bảng chưa xử lý hết thì máy chặn báo xong).
     script: scripts/map_same_job.py

@@ -17,7 +17,8 @@ SCRIPTS = REPO / "skills" / "track-signals" / "scripts"
 
 
 def _load(name: str):
-    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    base = REPO / "skills" / "write-document" / "scripts" if name == "skill_run_log" else SCRIPTS
+    spec = importlib.util.spec_from_file_location(name, base / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
     spec.loader.exec_module(mod)

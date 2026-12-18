@@ -17,7 +17,7 @@ Phép thử: bước này đã có lệnh chạy ra cùng kết quả mỗi lầ
 
 | Nút | Loại | Lý do |
 |---|---|---|
-| start-run, end-run | script `skill_run_log.py` | Ghi vết là việc máy, không có phán đoán. |
+| start-run, end-run | script `../write-document/scripts/skill_run_log.py` | Ghi vết là việc máy, không có phán đoán. |
 | compute-window | script `compute_window.py` | Tính mốc `since`, số ngày, trần email, hotlist cũ hay không: toàn số học trên config và state. |
 | fetch-email | script `gmail_fetch.py` (có sẵn) | Gọi Gmail API theo tham số, output đã map về Signal. |
 | fetch-telegram | phán đoán | Gọi hai script có sẵn của skill telegram-reader, nhưng chọn tin nào thành Signal và gắn `needs_you` phải đọc nội dung. |
@@ -64,7 +64,7 @@ Không có mục nào bị bỏ có chủ ý.
 | `scripts/gmail_auth.py` | Lấy và làm mới refresh token Gmail; hướng dẫn cấp quyền ở `SETUP-gmail.md`. |
 | `scripts/gmail_fetch.py` | Kéo thư theo cửa sổ, và kéo full thread khi nút enrich cần. |
 | `scripts/rank_my_groups.py` | Xếp hạng nhóm Telegram theo mức tham gia của anh, dựng hotlist trong state. |
-| `scripts/skill_run_log.py` | Ghi vết lần chạy theo nút vào `traces/skill-runs.jsonl` của qnos-harness. |
+| `../write-document/scripts/skill_run_log.py` | Ghi vết lần chạy theo nút vào `traces/skill-runs.jsonl` của qnos-harness. |
 | `scripts/compute_window.py` | Tính cửa sổ quét và dịch config thành tham số chạy (JSON). |
 | `scripts/carry_over.py` | Đối chiếu signal với state các lần trước. |
 | `scripts/write_output.py` | Ghi brief vào vault, cập nhật state. |

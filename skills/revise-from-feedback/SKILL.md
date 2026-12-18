@@ -30,7 +30,7 @@ purpose: >
   mục sổ bài học là script, chạy ra cùng kết quả mỗi lần; phần hiểu góp ý, tìm nguyên nhân và
   sửa là phán đoán của agent. Mọi lệnh "scripts/..." chạy từ thư mục của skill, tức
   "QN OS/.claude/skills/revise-from-feedback/" trong vault; phiên đứng ở thư mục khác thì ghi
-  đường dẫn đầy đủ. Mỗi nút ghi vết bằng scripts/skill_run_log.py để vòng học đọc lại được.
+  đường dẫn đầy đủ. Mỗi nút ghi vết bằng ../write-document/scripts/skill_run_log.py để vòng học đọc lại được.
   Skill viết theo dạng đồ thị thực thi có kiểm lược đồ (khóa `aip-skill-graph`).
 
 trigger_when:
@@ -56,8 +56,8 @@ scope_and_approval: >
 steps:
   - name: restate-feedback
     description: >
-      Mở vết: scripts/skill_run_log.py start --skill revise-from-feedback, giữ run_id; mỗi nút
-      sau ghi scripts/skill_run_log.py step --run <run_id> --node <tên nút> --status ok|fail|skip
+      Mở vết: ../write-document/scripts/skill_run_log.py start --skill revise-from-feedback, giữ run_id; mỗi nút
+      sau ghi ../write-document/scripts/skill_run_log.py step --run <run_id> --node <tên nút> --status ok|fail|skip
       NGAY khi xong nút. Với từng ý góp ý: trích nguyên văn đoạn bị góp ý kèm vị trí (đề mục, số
       dòng hoặc ô bảng), nói lại bằng một câu vì sao người đọc vướng ở đó, và khoanh vùng được
       góp ý (mục hoặc đoạn Giám đốc chỉ ra). Xác định nguồn gốc sản phẩm theo thứ tự: trường
@@ -73,7 +73,7 @@ steps:
       ý có hai cách hiểu dẫn tới hai bản sửa khác nhau thì hỏi Giám đốc muốn cách hiểu nào; còn
       lại làm tiếp, không xin xác nhận.
       Căn cứ áp ở nút này: khóa `pstack-bug-fix-playbook`.
-    script: scripts/skill_run_log.py
+    script: ../write-document/scripts/skill_run_log.py
     outputs:
       - name: run_id
         type: string
@@ -304,14 +304,14 @@ steps:
 
   - name: report
     description: >
-      Đóng vết: scripts/skill_run_log.py end --run <run_id> --status ok|fail, kèm --note handoff
+      Đóng vết: ../write-document/scripts/skill_run_log.py end --run <run_id> --status ok|fail, kèm --note handoff
       khi đi nhánh chuyển giao. Mode handoff: báo góp ý nói lại bằng một câu, lý do phải quay về
       chốt mục đích, và skill tạo sản phẩm cần chạy lại (origin); không sửa gì. Mode fix và
       rewrite: báo đủ sáu phần gồm góp ý nói lại bằng một câu; nguyên nhân gốc; bảng chỗ đã
       sửa lấy từ edits; chỗ cùng lỗi đã sửa theo và chỗ ngoài vùng chưa sửa (elsewhere); kết quả
       kiểm lại theo ba trạng thái kèm kết quả so số và lỗi lint có sẵn còn lại; bài học đã ghi
       hoặc lý do không ghi (lesson_ref).
-    script: scripts/skill_run_log.py
+    script: ../write-document/scripts/skill_run_log.py
     depends_on: [check-lesson-entry]
     inputs:
       - name: run_id

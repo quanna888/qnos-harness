@@ -28,7 +28,7 @@ def _log_step(run_id: str | None, node: str, status: str, note: str | None = Non
     if not run_id:
         return
     try:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "write-document" / "scripts"))
         from skill_run_log import append  # noqa: WPS433
         append({"ts": datetime.now().astimezone().isoformat(timespec="seconds"), "event": "step",
                 "run_id": run_id, "node": node, "status": status, "branch": None, "note": note})
