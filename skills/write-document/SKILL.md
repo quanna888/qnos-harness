@@ -63,15 +63,20 @@ steps:
 
   - name: state-purpose
     description: >
-      Điểm dừng thứ nhất. Lấy từ Giám đốc bốn thứ, thiếu thứ nào thì hỏi từng câu: tên văn bản,
-      loại văn bản, người đọc là ai, và sau khi đọc họ cần quyết hay cần biết điều gì. Với văn bản
-      lặp lại theo kỳ đã có thư mục hồ sơ kỳ trước, đọc goal.md kỳ trước và hỏi một câu: giữ
-      nguyên mục tiêu hay đổi.
+      Điểm dừng thứ nhất. Lấy từ Giám đốc sáu thứ, thiếu thứ nào thì hỏi từng câu: tên văn bản,
+      loại văn bản, người đọc là ai, sau khi đọc họ cần quyết hay cần biết điều gì, luận đề, và
+      tài liệu nguồn. Luận đề là điều Giám đốc muốn người đọc mang về, ghi nguyên văn lời Giám
+      đốc trong một đến ba câu; Giám đốc chưa có thì ghi "chưa có". Tài liệu nguồn là các file
+      nội bộ chứa nội dung bài (báo cáo đã làm, Chess Move, file trong vault); Giám đốc chưa chỉ
+      thì tra vault theo chủ đề và trình danh sách để Giám đốc chọn, không tự chọn. Phần riêng của
+      gói khuôn đã trả lời câu nào (ví dụ nguồn dữ liệu sống của báo cáo vận hành) thì không hỏi lại
+      câu đó. Với văn bản lặp lại theo kỳ đã có thư mục hồ sơ kỳ trước, đọc goal.md kỳ trước và
+      hỏi một câu: giữ nguyên mục tiêu hay đổi.
     depends_on: [start-run]
     outputs:
       - name: raw_purpose
         type: object
-        description: Tên văn bản, loại, người đọc, việc người đọc cần làm, kỳ nếu có.
+        description: Tên văn bản, loại, người đọc, việc người đọc cần làm, luận đề nguyên văn hoặc "chưa có", danh sách tài liệu nguồn, kỳ nếu có.
 
   - name: load-type-package
     description: >
@@ -133,8 +138,11 @@ steps:
 
   - name: propose-storylines
     description: >
-      Đề xuất tối đa ba phương án mạch kể. Mỗi phương án có câu chốt viết sẵn thành một câu, ba
-      đến năm luận điểm theo thứ tự, bằng chứng mỗi luận điểm cần, và khung nó dựa vào. Mỗi
+      Luận đề của Giám đốc có trong raw_purpose thì dựng MỘT mạch kể: câu chốt giữ ý của luận đề
+      (chỉ gọt câu chữ, không đổi ý, không thêm ý), luận điểm lấy từ tài liệu nguồn; kết quả nghiên
+      cứu cách kể và chủ đề chỉ dùng để xếp thứ tự, tỷ trọng và bổ sung bằng chứng. Luận đề là
+      "chưa có" thì đề xuất tối đa ba phương án mạch kể. Mỗi phương án có câu chốt viết sẵn thành
+      một câu, ba đến năm luận điểm theo thứ tự, bằng chứng mỗi luận điểm cần, và khung nó dựa vào. Mỗi
       phương án xếp theo mạch nội dung của gói khuôn đã nạp (khối, thứ tự, tỷ trọng gợi ý) và ghi
       tỷ trọng dự kiến cạnh từng luận điểm; phương án nào lệch tỷ trọng của khuôn thì nói rõ lệch
       ở đâu. Cấu trúc không lấy từ khung kết luận trước: khung đó chỉ áp cho câu trả lời Claude

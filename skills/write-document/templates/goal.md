@@ -6,6 +6,14 @@ Bảng này chốt ở chặng 1, trước khi thu thập bất cứ thứ gì. 
 
 <Người đọc là ai. Sau khi đọc, họ cần quyết điều gì hoặc cần biết điều gì.>
 
+## Luận đề của Giám đốc
+
+<Nguyên văn lời Giám đốc ở bước state-purpose, một đến ba câu; Giám đốc chưa có thì ghi "chưa có". Câu chốt bên dưới giữ ý của luận đề này.>
+
+## Tài liệu nguồn
+
+<Danh sách file nội bộ chứa nội dung bài, mỗi dòng một đường dẫn. Luận điểm của mạch kể lấy từ các file này trước.>
+
 ## Phạm vi
 
 <Một câu: bài nói về phần nào của đơn vị, phần nào không. Luận điểm và bằng chứng nằm ngoài phạm vi này thì không đưa vào.>

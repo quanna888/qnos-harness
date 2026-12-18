@@ -9,7 +9,7 @@ Mỗi văn bản là một thư mục nằm trong project sở hữu văn bản 
 | File | Chặng ghi | Nội dung |
 |---|---|---|
 | `document.json` | Chặng 1, chặng 5 và chặng 6 | Tên, loại, người đọc, kỳ, mã lần chạy, mã mạch kể, khung đã dùng, ngày gửi, kết quả sau khi gửi, tỷ lệ câu Giám đốc sửa |
-| `goal.md` | Chặng 1 | Bảng mục tiêu bốn phần, khuôn ở `templates/goal.md` |
+| `goal.md` | Chặng 1 | Bảng mục tiêu (luận đề của Giám đốc, tài liệu nguồn, phạm vi, câu chốt, mạch kể), khuôn ở `templates/goal.md` |
 | `evidence.json` | Chặng 2 | File dữ liệu, mỗi dòng một bằng chứng |
 | `agent-draft.md` | Chặng 5 | Bản agent viết, bị khóa chỉ đọc |
 | `(C) <tên văn bản>.md` | Chặng 3 và chặng 5 | Bản nội dung |
