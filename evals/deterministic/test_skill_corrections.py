@@ -30,3 +30,29 @@ def test_bang_markdown_xep_skill_nhieu_viec_truoc():
 
 def test_dong_ngay_hong_bi_bo_qua():
     assert S.tally([{"started": "x", "skills": ["a"], "n_corrections": 1}], NOW, weeks=1) == {}
+
+
+def _seg_ep(eid, skills, follows="", corrections=0, day=16):
+    return {"id": eid, "started": f"2026-12-{day:02d}T03:00:00Z", "skills": skills,
+            "n_corrections": corrections,
+            "segments": [{"id": eid, "follows": follows, "started": f"2026-12-{day:02d}T03:00:00Z"}]}
+
+
+def test_viec_tiep_noi_nhan_skill_san_pham_cua_viec_truoc():
+    eps = [_seg_ep("s-1", ["write-document"]), _seg_ep("s-5", [], "s-1"), _seg_ep("s-9", [], "s-5", 2)]
+    assert S.attribute(eps) == [["write-document"], ["write-document"], ["write-document"]]
+    assert S.tally(eps, NOW, weeks=1)["write-document"] == [{"viec": 3, "bi_sua": 1}]
+
+
+def test_skill_tro_giup_khong_truyen_nhung_chuoi_van_di_qua():
+    eps = [_seg_ep("s-1", ["build-deck"]), _seg_ep("s-3", ["in-your-own-words"], "s-1"),
+           _seg_ep("s-4", [], "s-3"), _seg_ep("t-1", ["explain-options"]), _seg_ep("t-2", [], "t-1")]
+    assert S.attribute(eps) == [["build-deck"], ["build-deck", "in-your-own-words"], ["build-deck"],
+                                ["explain-options"], []]
+
+
+def test_ten_skill_rac_bi_bo_va_chuoi_vong_khong_treo():
+    eps = [_seg_ep("a-1", ["$s", "<ten>", "([^"], "a-2"), _seg_ep("a-2", [], "a-1"),
+           _seg_ep("b-1", ["$s", "write-document"])]
+    assert S.attribute(eps) == [[], [], ["write-document"]]
+    assert S.NO_SKILL in S.tally(eps, NOW, weeks=1)
