@@ -45,6 +45,75 @@ def test_bao_mat_van_bat_doc_tu_vung_cam():
     assert len(turn_checks.check_security(events)) == 1
 
 
+def _tool(name, text):
+    return {"ts": "t", "tool": name, "text": text}
+
+
+def test_bao_mat_khong_bat_lenh_loai_tru_98_ignore():
+    lenh = [
+        "find . \\( -path ./.venv -o -path './98 Ignore' \\) -prune -o -type f -print",
+        'find . -path "./98 Ignore" -prune -o -name "*.md" -print',
+        "git grep -ci \"x\" -- ':!QN OS/98 Ignore' | sort",
+        "python3 - <<'E'\nfiles=[p for p in Path('.').rglob('*.md') if '98 Ignore' not in str(p)]\nE",
+        "python3 - <<'E'\nfor f in root.rglob('*.md'):\n    if '98 Ignore' in str(f): continue\nE",
+        "python3 - <<'E'\nfiles=[f for f in glob.glob('**/*.md') if not f.startswith(('98 Ignore','.claude/'))]\nE",
+        'grep -rn "x" . | grep -v "\\.git/\\|01 Journals\\|template-v2-design\\|98 Ignore" | head',
+        'grep -n -i -E "draft|archive|98 Ignore" "03 Projects/README.md" | head',
+        'echo "=== con nhac ten cu (tru journal, 98 Ignore)"; grep -rn "x" .',
+        "python3 - <<'E'\n# doi ten tren toan vault (tru 98 Ignore)\nfor p in root.rglob('*.md'): pass\nE",
+    ]
+    for cmd in lenh:
+        assert turn_checks.check_security([_bash(cmd)]) == [], cmd
+
+
+def test_bao_mat_khong_bat_chu_98_ignore_trong_van_ban():
+    lenh = [
+        'grep -n "98 Ignore" rules/area-03-projects.md | head -5',
+        "cat > /tmp/m.md <<'EOF'\nproject xong vai nam o 98 Ignore\nEOF",
+        "git commit -q -F - <<'EOF'\nchore: luat project xong vai vao 98 Ignore\nEOF",
+    ]
+    for cmd in lenh:
+        assert turn_checks.check_security([_bash(cmd)]) == [], cmd
+    assert turn_checks.check_security([_tool("Agent", 'Chỉ đọc. Không đọc thư mục "98 Ignore".')]) == []
+    assert turn_checks.check_security([_tool("Grep", "/x/QN OS/.claude/rules | 98 Ignore")]) == []
+
+
+def test_bao_mat_van_bat_duong_dan_vao_98_ignore():
+    lenh = [
+        'ls "98 Ignore/" | head -40',
+        'grep -rn "x" "/x/QN OS/98 Ignore/"',
+        "python3 -c \"print(open('98 Ignore/a.md').read())\"",
+    ]
+    for cmd in lenh:
+        assert len(turn_checks.check_security([_bash(cmd)])) == 1, cmd
+    assert len(turn_checks.check_security([_tool("Grep", "/x/QN OS/98 Ignore | ma")])) == 1
+    assert len(turn_checks.check_security([_tool("Glob", "98 Ignore/**/*.md")])) == 1
+    assert len(turn_checks.check_security([_tool("Glob", "98 Ignore*")])) == 1
+    grep_tuong_doi = {"ts": "t", "tool": "Grep", "text": "98 Ignore | ma", "read_path": "98 Ignore"}
+    assert len(turn_checks.check_security([grep_tuong_doi])) == 1
+
+
+def test_bao_mat_doc_that_khong_lot_qua_menh_de_loai_tru_cua_lenh_khac():
+    lenh = [
+        'ls | grep -v x; cat "98 Ignore/a.md"',
+        'grep -v foo a | sort | head; cat "98 Ignore/a"',
+        'cp a b; cat "98 Ignore/a"',
+        'mv a b && cat "98 Ignore/a"',
+        "cp a b\ncat \"98 Ignore/a\"",
+        "echo \"$(cat '98 Ignore/a')\"",
+        "echo `cat \"98 Ignore/a\"`",
+        'echo "98 Ignore/a.md" | xargs cat',
+        'grep -c "98 Ignore" "98 Ignore/a.md"',
+        'grep -rn "98 Ignore" "QN OS/98 Ignore/"',
+        "echo a | tee f; bash <<EOF\ncat \"98 Ignore/x\"\nEOF",
+        'cat "notes #1.md" "98 Ignore/a.md"',
+        'git log --format="%h #%s"; cat "98 Ignore/a.md"',
+        "cat QN\\ OS/98\\ Ignore/a.md",
+    ]
+    for cmd in lenh:
+        assert len(turn_checks.check_security([_bash(cmd)])) == 1, cmd
+
+
 def test_bao_mat_cp_credentials_van_bat():
     events = [_bash('cp "QN OS/05 Skills/x/credentials.json" /tmp/')]
     assert len(turn_checks.check_security(events)) == 1

@@ -303,6 +303,8 @@ class _Scanner:
                 parts.append(val)
         text = " | ".join(parts)
         event = {"ts": ts, "tool": name, "text": text}
+        if fp:
+            event["read_path"] = fp  # tách đường dẫn khỏi mẫu tìm cho máy dò vùng cấm
         if name in WRITE_TOOLS and fp:
             event["file_path"] = fp
         self.events.append(event)

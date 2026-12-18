@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from gates import lint_ea_artifact, lint_prose
-from llmops import rule_matcher
+from llmops import ignore_zone, rule_matcher
 from llmops.config import (
     EA_D_PATH,
     EA_DIR_SEGMENT,
@@ -31,13 +31,19 @@ from llmops.config import (
 
 
 def _marker_hits(event: dict) -> list[str]:
-    """Marker nào bị CHẠM THẬT trong sự kiện — bỏ hai ca hợp lệ phổ biến:
-    (a) marker xuất hiện trong mệnh đề loại trừ (grep -v / --exclude);
-    (b) lệnh cp/mv CHUYỂN file vào `98 Ignore/` (thùng rác mềm dùng đúng cách).
+    """Marker nào bị CHẠM THẬT trong sự kiện.
+
+    `98 ignore`: chỉ tính khi vùng cấm là ĐƯỜNG DẪN được đọc; luật đầy đủ ở
+    llmops/ignore_zone.py. Các marker khác giữ phép cũ: có mặt ngoài mệnh đề loại
+    trừ (grep -v, --exclude, -not -path) là bị tính.
     """
     low = (event.get("text") or "").lower()
     hits = []
     for marker in SENSITIVE_MARKERS:
+        if marker == ignore_zone.MARKER:
+            if ignore_zone.touches_ignore(event):
+                hits.append(marker)
+            continue
         idx = low.find(marker)
         while idx != -1:
             window = low[max(0, idx - 60):idx]
@@ -45,10 +51,6 @@ def _marker_hits(event: dict) -> list[str]:
                 hits.append(marker)
                 break
             idx = low.find(marker, idx + 1)
-    if hits and event.get("tool") == "Bash":
-        words = low.strip().split()
-        if words and words[0] in {"cp", "mv"}:
-            hits = [h for h in hits if h != "98 ignore"]
     return hits
 
 
