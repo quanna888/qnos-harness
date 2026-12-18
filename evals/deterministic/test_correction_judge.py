@@ -83,16 +83,16 @@ def test_cap_mang_viec_goc_viec_vua_lam_va_viec_lam_sau():
     assert p1["truoc"] == {"skills": ["write-document"], "files": ["bao-cao.md"]}
     assert p1["sau"] == {"files": ["bao-cao.md"], "lam_lai": ["bao-cao.md"]}
     assert p2["sau"] == {"files": [], "lam_lai": []}
-    prompt = J.prompt_of(p1)
-    assert "viết báo cáo tháng" in prompt and "write-document" in prompt and "ghi lại file đã ghi trước đó: bao-cao.md" in prompt
+    assert J.describe_after(p1["sau"]) == "ghi lại file đã ghi trước đó: bao-cao.md"
 
 
-def test_khoa_cap_doi_khi_ngu_canh_doi():
-    a, _ = J.pairs(_ep_lam_lai())
-    ep = _ep_lam_lai()
-    ep["segments"][0]["turns"][1]["files"] = []
-    b, _ = J.pairs(ep)
-    assert a["key"] != b["key"]
+def test_model_chi_doc_cau_tra_loi_va_cau_ke_tiep_khoa_giu_nhu_ban_dau():
+    # Giám đốc soát hai mẫu 30 cặp: lời dặn thêm ngữ cảnh chấm thừa nhiều hơn, nên model giữ
+    # lời dặn ban đầu; khóa giữ công thức ban đầu để bộ nhớ chấm cũ vẫn dùng được.
+    p1, _ = J.pairs(_ep_lam_lai())
+    text = J.prompt_of(p1)
+    assert "viết báo cáo tháng" not in text and "đoạn mở chưa đúng ý" in text
+    assert p1["key"] == J.key("bản nháp A", "đoạn mở chưa đúng ý")
 
 
 def test_mau_soat_moi_cap_mot_muc_du_ngu_canh():
@@ -105,3 +105,11 @@ def test_mau_soat_moi_cap_mot_muc_du_ngu_canh():
     for nhan in ("Việc gốc", "Lượt trước Claude đã làm", "Lượt sau Claude làm", "Giám đốc chấm"):
         assert nhan in text
     assert "a/b" in text and "bao-cao.md" in text
+
+
+def test_mau_moi_bo_cap_da_soat_o_mau_truoc():
+    eps = [_ep_lam_lai()]
+    cache = {}
+    J.judge_all(eps, call_fn=lambda p: '{"la_cau_sua": false, "ly_do": "x", "dang": "khac"}', cache=cache, cap=10)
+    rows = J.sample(eps, cache, n=5, exclude_prompts={"đoạn mở chưa đúng ý"})
+    assert [r["prompt"] for r in rows] == ["tên file là gì?"]

@@ -5,9 +5,10 @@ Câu sửa là tín hiệu chính của vòng học (ticket 06, quyết định 
 luôn tìm điểm chưa hợp lý của cơ chế". Module này cho Haiku đọc từng cặp (đuôi câu trả lời,
 câu kế tiếp) và trả: có phải câu sửa, lý do, dạng sửa.
 
-Mỗi cặp mang theo ngữ cảnh Episode đã có, để model và người soát không phải đoán: câu lệnh
-gốc của đoạn, skill và file của lượt vừa trả lời, file lượt sau ghi và file nào trong đó
-là ghi lại file đã ghi trước (dấu hiệu làm lại).
+Mỗi cặp mang theo ngữ cảnh Episode đã có: câu lệnh gốc của đoạn, skill và file của lượt
+vừa trả lời, file lượt sau ghi và file nào trong đó là ghi lại (dấu hiệu làm lại). Ngữ cảnh
+này chỉ in ra mẫu soát cho người đọc; model chỉ đọc đuôi câu trả lời và câu kế tiếp, vì
+Giám đốc soát hai mẫu 30 cặp (17-18/12/2026) và lời dặn thêm ngữ cảnh chấm thừa nhiều hơn.
 
 - Cặp lấy trong từng đoạn Episode; câu chỉ gồm chữ số (chọn phương án) không gửi model.
 - Kết quả nhớ ở `traces/correction-judge.json` theo băm của cặp; cặp đã chấm không tốn lại.
@@ -39,22 +40,13 @@ TIMEOUT_S = 120
 REPLY_TAIL = 3000
 PROMPT_HEAD = 1500
 TASK_HEAD = 600
-PROMPT_VERSION = "2"                 # đổi khi khuôn hỏi đổi: khóa đổi, cặp được chấm lại
 CHOICE_RE = re.compile(r"^\s*\d+[\s.,]*$")          # "1", "2." — chọn phương án, không phải lời sửa
 DANG = ("sai noi dung", "kho hieu", "sai cach lam", "sai pham vi", "khac")
 
 PROMPT = """Bạn đọc một đoạn hội thoại giữa Giám đốc và trợ lý AI. Hãy cho biết CÂU KẾ TIẾP của Giám đốc có phải là lời sửa câu trả lời hay việc trợ lý vừa làm không.
 
 Là lời sửa khi Giám đốc chỉ ra câu trả lời hoặc việc vừa làm sai, khó hiểu, chưa đúng ý, đi sai hướng, làm thừa hoặc thiếu, hoặc yêu cầu làm khác cách trợ lý đã làm.
-Không phải lời sửa khi Giám đốc chọn phương án trợ lý đưa ra, đồng ý, ra lệnh làm tiếp hoặc commit, giao việc mới chưa từng nhắc trong việc gốc, hay hỏi thêm để hiểu mà không chê.
-Dấu hiệu làm lại: lượt sau trợ lý ghi lại chính file đã ghi trước đó. Dấu hiệu này gợi ý câu sửa nhưng không đủ một mình; một bước tiếp theo của cùng việc cũng có thể ghi lại file.
-
-VIỆC GỐC (câu lệnh mở đoạn việc):
-<<<
-{task}
->>>
-
-LƯỢT TRƯỚC TRỢ LÝ ĐÃ LÀM: {before}
+Không phải lời sửa khi Giám đốc chọn phương án trợ lý đưa ra, đồng ý, ra lệnh làm tiếp hoặc commit, giao việc mới, hay hỏi thêm mà không chê.
 
 ĐUÔI CÂU TRẢ LỜI CỦA TRỢ LÝ:
 <<<
@@ -66,14 +58,12 @@ CÂU KẾ TIẾP CỦA GIÁM ĐỐC:
 {prompt}
 >>>
 
-SAU CÂU ĐÓ TRỢ LÝ ĐÃ LÀM: {after}
-
 Trả về DUY NHẤT một khối JSON. "dang" là một trong: sai noi dung, kho hieu, sai cach lam, sai pham vi, khac.
 {{"la_cau_sua": true hoặc false, "ly_do": "một câu", "dang": "..."}}"""
 
 
-def key(text: str) -> str:
-    return hashlib.sha1(f"{PROMPT_VERSION}\0{text}".encode()).hexdigest()[:20]
+def key(reply: str, prompt: str) -> str:
+    return hashlib.sha1(f"{reply[-REPLY_TAIL:]}\0{prompt[:PROMPT_HEAD]}".encode()).hexdigest()[:20]
 
 
 def _names(files) -> list[str]:
@@ -119,7 +109,7 @@ def pairs(episode: dict) -> list[dict]:
                      "prompt": prompt, "at": turn.get("at", ""), "viec_goc": task,
                      "truoc": {"skills": sorted(prev.get("skills") or []), "files": _names(prev.get("files"))},
                      "sau": {"files": after_files, "lam_lai": [f for f in after_files if f in written]}}
-                p["key"] = key(prompt_of(p))
+                p["key"] = key(p["reply"], prompt)
                 out.append(p)
             written |= set(_names(turn.get("files")))
             if turn.get("reply"):
@@ -128,9 +118,7 @@ def pairs(episode: dict) -> list[dict]:
 
 
 def prompt_of(p: dict) -> str:
-    return PROMPT.format(task=p["viec_goc"], before=describe_before(p["truoc"]),
-                         reply=p["reply"][-REPLY_TAIL:], prompt=p["prompt"][:PROMPT_HEAD],
-                         after=describe_after(p["sau"]))
+    return PROMPT.format(reply=p["reply"][-REPLY_TAIL:], prompt=p["prompt"][:PROMPT_HEAD])
 
 
 def parse(out: str) -> dict | None:
@@ -219,13 +207,16 @@ def save_cache(cache: dict, path: Path = CACHE_FILE) -> None:
     path.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def sample(episodes: list[dict], cache: dict, n: int = 30, seed: int = 17) -> list[dict]:
+def sample(episodes: list[dict], cache: dict, n: int = 30, seed: int = 17,
+           exclude_prompts: set[str] = frozenset()) -> list[dict]:
     """Mẫu cho người soát: trước hết các cặp model và từ khóa chấm khác nhau, phần còn lại
-    rút ngẫu nhiên (hạt giống cố định) trong các cặp hai bên chấm giống nhau. Chỉ lấy cặp đã chấm."""
+    rút ngẫu nhiên (hạt giống cố định) trong các cặp hai bên chấm giống nhau. Chỉ lấy cặp đã chấm;
+    bỏ các cặp đã soát ở mẫu trước (`exclude_prompts`, so theo câu kế tiếp đã rút gọn) để đo trên mẫu mới."""
     import random
     rows = [{**p, "tu_khoa": is_correction(p["prompt"]), "model": cache[p["key"]]["la_cau_sua"],
              "ly_do": cache[p["key"]]["ly_do"]}
-            for e in episodes for p in pairs(e) if p["key"] in cache]
+            for e in episodes for p in pairs(e)
+            if p["key"] in cache and _cell(p["prompt"], 300) not in exclude_prompts]
     rows = list({r["key"]: r for r in rows}.values())
     lech = [r for r in rows if r["tu_khoa"] != r["model"]]
     khop = [r for r in rows if r["tu_khoa"] == r["model"]]
