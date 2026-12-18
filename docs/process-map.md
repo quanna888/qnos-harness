@@ -24,6 +24,16 @@
 | Kỹ thuật (khóa kho căn cứ) | — (skill thuần công cụ, không viện khung) |
 | Tiêu chuẩn xong | — |
 
+### explain-concept
+
+| Ô | Nội dung |
+|---|---|
+| Việc | Giúp Giám đốc tìm hiểu một thứ mới (khái niệm, cơ chế, khung, sản phẩm, đoạn tài liệu) mà đáp án đã có sẵn trong nguồn, biên dịch theo AIP thành đồ thị sáu nút của hoạt động Tìm hiểu. Xác định Giám đốc hỏi gì và đã biết gì, đọc nguồn và ghi tên tệp cùng tên mục cho từng ý, định khung một câu, giải thích theo thứ tự khái niệm, nguyên tắc, cơ chế với một ví dụ đi xuyên và đoạn ELI5 cho phần phức tạp, đặt một câu kiểm hiểu, rồi đề xuất đăng ký thuật ngữ mới quay lại nhiều lần |
+| Đầu vào (sản phẩm tiêu thụ) | câu hỏi của Giám đốc về một thứ chưa hiểu, kèm nguồn được chỉ nếu có (tệp, mục, đường link) |
+| Nguồn tra cứu & công cụ | — |
+| Kỹ thuật (khóa kho căn cứ) | `mayer-multimedia-principles` Nguyên lý học đa phương tiện: dạy từ khóa trước, chia nhỏ, đánh dấu ý chính, bỏ thứ không liên quan, đặt chữ cạnh hình (multimedia learning principles) · `worked-example-effect` Hiệu ứng ví dụ mẫu: một ví dụ cụ thể giải trọn vẹn qua mọi bước dạy hiệu quả hơn mô tả trừu tượng (worked example effect) · `ai-assisted-skill-formation` Dùng AI khi đang học một kỹ năng làm giảm mức nắm kỹ năng, trừ khi người học tự hiểu bài trước hoặc hỏi AI để hiểu chứ không để giao việc (AI-assisted skill formation) · `bloom-taxonomy` Thang phân loại nhận thức Bloom bản hiệu chỉnh (revised Bloom's taxonomy) |
+| Tiêu chuẩn xong | — |
+
 ### improve-harness
 
 | Ô | Nội dung |
