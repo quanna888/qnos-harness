@@ -56,3 +56,10 @@ def test_ten_skill_rac_bi_bo_va_chuoi_vong_khong_treo():
            _seg_ep("b-1", ["$s", "write-document"])]
     assert S.attribute(eps) == [[], [], ["write-document"]]
     assert S.NO_SKILL in S.tally(eps, NOW, weeks=1)
+
+
+def test_chuoi_dung_o_buoc_may_phan_khac_viec():
+    eps = [_seg_ep("s-1", ["write-document"]), _seg_ep("s-5", [], "s-1"), _seg_ep("s-9", [], "s-5")]
+    assert S.attribute(eps, same={"s-5": True, "s-9": False}) == [["write-document"], ["write-document"], []]
+    assert S.attribute(eps, same={"s-5": False}) == [["write-document"], [], []]
+    assert S.attribute(eps, same={}) == [["write-document"], ["write-document"], ["write-document"]]

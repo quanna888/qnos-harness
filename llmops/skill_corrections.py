@@ -15,7 +15,8 @@ Giới hạn của số đo:
     thì lần ngược chuỗi tiếp nối (`follows` của đoạn đầu) tới Episode gần nhất có skill đó và
     nhận skill ấy. Skill trợ giúp (`HELPER_SKILLS`: giải thích, hỏi lại, soát, chuyển đổi)
     vẫn tính cho Episode gọi nó, nhưng không truyền theo chuỗi. Chuỗi trôi sang việc khác mà
-    vẫn khai tiếp nối thì gắn sai; quyết định 18/12/2026 chấp nhận sai số này.
+    vẫn khai tiếp nối thì gắn sai, nên mỗi bước của chuỗi được Haiku phán cùng việc hay khác
+    việc (`llmops/same_task_judge.py`, quyết định 18/12/2026); khác việc thì chuỗi dừng.
 Chạy:  python3 -m llmops.skill_corrections
 """
 
@@ -55,8 +56,9 @@ def _product(skills: list[str]) -> list[str]:
     return [s for s in skills if s not in HELPER_SKILLS]
 
 
-def _inherited(episode: dict, by_seg: dict[str, dict]) -> list[str]:
-    """Skill sản phẩm của Episode gần nhất trên chuỗi tiếp nối, kể cả chính nó."""
+def _inherited(episode: dict, by_seg: dict[str, dict], same: dict[str, bool] | None) -> list[str]:
+    """Skill sản phẩm của Episode gần nhất trên chuỗi tiếp nối, kể cả chính nó. Bước nào máy
+    phán cùng việc (`same`) kết luận khác việc thì chuỗi dừng ở đó; bước chưa phán thì đi tiếp."""
     seen: set[int] = set()
     e = episode
     while e is not None and id(e) not in seen:
@@ -64,27 +66,30 @@ def _inherited(episode: dict, by_seg: dict[str, dict]) -> list[str]:
         product = _product(_clean(e.get("skills")))
         if product:
             return product
+        if same is not None and same.get(e.get("id")) is False:
+            return []
         first = min(e.get("segments") or [], key=lambda s: s.get("started", ""), default=None)
         e = by_seg.get(first.get("follows") or "") if first else None
     return []
 
 
-def attribute(episodes: list[dict]) -> list[list[str]]:
+def attribute(episodes: list[dict], same: dict[str, bool] | None = None) -> list[list[str]]:
     """Skill tính cho từng Episode: skill nó gọi (bỏ tên rác); chưa gọi skill sản phẩm thì
     thêm skill sản phẩm nhận theo chuỗi tiếp nối. Hàm thuần, thứ tự giữ như đầu vào."""
     by_seg = {s["id"]: e for e in episodes for s in e.get("segments") or [] if s.get("id")}
     out = []
     for e in episodes:
         own = _clean(e.get("skills"))
-        out.append(own if _product(own) else sorted(set(own) | set(_inherited(e, by_seg))))
+        out.append(own if _product(own) else sorted(set(own) | set(_inherited(e, by_seg, same))))
     return out
 
 
-def tally(episodes: list[dict], now: datetime, weeks: int = WEEKS) -> dict[str, list[dict]]:
+def tally(episodes: list[dict], now: datetime, weeks: int = WEEKS,
+          same: dict[str, bool] | None = None) -> dict[str, list[dict]]:
     """Với từng skill: danh sách theo tuần (tuần mới nhất đứng đầu) gồm số việc và số việc bị sửa."""
     now = now if now.tzinfo else now.astimezone()
     out: dict[str, list[dict]] = {}
-    for e, skills in zip(episodes, attribute(episodes)):
+    for e, skills in zip(episodes, attribute(episodes, same)):
         w = _week(e.get("started", ""), now)
         if w is None or w >= weeks:
             continue
@@ -111,8 +116,9 @@ def table(rows: dict[str, list[dict]], weeks: int = WEEKS, top: int = TOP) -> li
 
 def run(now: datetime) -> list[str]:
     """Dựng lại Episode của bốn tuần từ transcript rồi trả bảng cho báo cáo sáng."""
-    from llmops import episodes
-    return table(tally(episodes.build(days=DAYS, judge=True), now))
+    from llmops import episodes, same_task_judge
+    eps = episodes.build(days=DAYS, judge=True)
+    return table(tally(eps, now, same=same_task_judge.run(eps)))
 
 
 if __name__ == "__main__":
