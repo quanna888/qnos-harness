@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 from datetime import datetime
@@ -309,6 +310,15 @@ def _newest_trace_ts() -> str | None:
     return newest
 
 
+def model_cli_flags(which=shutil.which) -> list[str]:
+    """Các máy gọi model (dò chuỗi, chấm câu sửa, tóm tắt phiên, chưng transcript) chạy lệnh
+    `claude`; thiếu lệnh thì chúng hỏng mà vẫn exit 0, nên phải lên cờ đỏ."""
+    if which("claude"):
+        return []
+    return ["Ca đêm không tìm thấy lệnh `claude` trong PATH, nên mọi máy gọi model đêm nay đều hỏng. "
+            "Sửa PATH trong `workflows/com.qnos.night-shift.plist` của qnos-harness rồi chạy `make night-schedule`."]
+
+
 def trace_lag_flags(newest_ts: str | None, now: datetime) -> list[str]:
     """Cờ đỏ khi nhật ký lượt không theo kịp: máy dò chuỗi toàn trình và mọi bảng điểm
     đều đọc nhật ký này, nên nhật ký cũ làm mọi số trong báo cáo sáng sai mà không ai biết.
@@ -461,7 +471,7 @@ def main() -> None:
     # Bài học mang nhãn no_effect / hurt đã rời cửa nạp — việc của người, nên lên cờ đỏ.
     from llmops import learning_loop as _learning_loop
     lesson_flags = _learning_loop.red_flags(_learning_loop.read_store())
-    red_flags = (trace_lag_flags(_newest_trace_ts(), now) + _red_flags_from_trace(now, in_window)
+    red_flags = (model_cli_flags() + trace_lag_flags(_newest_trace_ts(), now) + _red_flags_from_trace(now, in_window)
                  + lint_errors + dead_rule_noms + lesson_flags)
     stats = {"lint_failed_files": len(lint_errors), "red_flag_turns_24h": len(red_flags) - len(lint_errors),
                 "blind_spots": len(blind_spots)}

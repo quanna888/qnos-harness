@@ -14,6 +14,12 @@
         <string>-m</string>
         <string>llmops.night_shift</string>
     </array>
+    <!-- launchd chỉ tìm lệnh trong /usr/bin:/bin; lệnh claude (gọi model) cài ở ~/.local/bin. -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>__HOME__/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
     <key>WorkingDirectory</key>
     <string>__REPO__</string>
     <key>StartCalendarInterval</key>

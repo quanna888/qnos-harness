@@ -170,3 +170,17 @@ def test_bao_cao_sang_dat_phieu_cho_duyet_len_dau():
     now = datetime(2026, 12, 17, 2, 0)
     body = write_report(now, {"a": "b"}, [], {}, proposal_lines=["## Phiếu chờ Giám đốc duyệt", "", "### Phiếu: A"])
     assert body.index("### Phiếu: A") < body.index("## Việc đã làm")
+
+
+# ---------- ca đêm chạy dưới launchd: phải tìm thấy lệnh claude ----------
+
+def test_lich_ca_dem_khai_path_co_thu_muc_cua_lenh_claude():
+    plist = (REPO / "workflows" / "com.qnos.night-shift.plist").read_text(encoding="utf-8")
+    assert "<key>PATH</key>" in plist and "__HOME__/.local/bin" in plist
+    assert "__HOME__" in (REPO / "Makefile").read_text(encoding="utf-8")
+
+
+def test_co_do_khi_ca_dem_khong_tim_thay_lenh_claude():
+    from llmops.night_shift import model_cli_flags
+    assert model_cli_flags(lambda name: None)[0].startswith("Ca đêm không tìm thấy lệnh `claude`")
+    assert model_cli_flags(lambda name: "/x/claude") == []
