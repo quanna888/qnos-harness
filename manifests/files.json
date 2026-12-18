@@ -248,6 +248,12 @@
       "dst": "~/.claude/rules",
       "dir": true,
       "stamp": true
+    },
+    {
+      "src": "skills/explain-concept",
+      "dst": "~/.claude/skills/explain-concept",
+      "dir": true,
+      "stamp": true
     }
   ]
 }

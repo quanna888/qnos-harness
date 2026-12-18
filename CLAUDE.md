@@ -54,7 +54,8 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 | Soát và kiểm | `review` | `review-c-file` |
 | Nghiên cứu | `research` | `research-technology` |
 | Theo dõi định kỳ | `track` | `track-work-progress` · `track-signals` |
-| Hỗ trợ quyết định | `grill`, `explain` | chưa có skill tự viết |
+| Tìm hiểu | `explain` | `explain-concept` |
+| Hỗ trợ quyết định | `grill`, `present` | chưa có skill tự viết |
 | Đồng bộ dữ liệu | `sync` | `sync-action-items` · `sync-meeting-notes` |
 | Cải tiến bộ công cụ | `improve` | `improve-harness` |
 | Điều phối (hạ tầng nối các đồ thị, không phải một hoạt động) | `run`, `route` | `run-workflow` |
@@ -68,6 +69,7 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 | `work-progress` | Tiến độ nhiệm vụ và công việc của Trung tâm |
 | `signals` | Tín hiệu từ email, chat, meeting note cần Giám đốc biết |
 | `technology` | Một sản phẩm hoặc một công nghệ được nghiên cứu |
+| `concept` | Một khái niệm, cơ chế, khung hay đoạn tài liệu Giám đốc đang tìm hiểu, đáp án đã có sẵn trong nguồn |
 | `action-items` | Danh sách việc cần làm rút từ tín hiệu, đồng bộ hai chiều với vault |
 | `meeting-notes` | Biên bản họp do công cụ ghi họp sinh ra |
 | `workflow` | Một chuỗi skill khai bằng YAML trong `workflows/` |

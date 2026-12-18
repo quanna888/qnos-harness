@@ -75,6 +75,7 @@ def test_manifest_cai_du_nguon_ton_tai():
     for src, dst in FILES:
         assert src.exists(), f"manifest trỏ nguồn không tồn tại: {src}"
         assert "/QN OS/.claude/" in str(dst) or str(dst) == str(Path.home() / ".claude" / "rules") \
+            or str(dst).startswith(str(Path.home() / ".claude" / "skills") + "/") \
             or dst.name in {"CLAUDE.md", "(C) Chuẩn văn bản.md", "(C) Bản đồ quy trình làm việc.md"}
     ten_dich = {dst.name for _, dst in FILES} | {dst.parent.name for _, dst in FILES}
     for required in ("researcher.md", "strategy-talk-writer.md", "report-writer.md",
@@ -239,7 +240,8 @@ DONG_TU_SKILL = {
     "review": "Soát và kiểm",
     "research": "Nghiên cứu",
     "track": "Theo dõi định kỳ",
-    "grill": "Hỗ trợ quyết định", "explain": "Hỗ trợ quyết định",
+    "explain": "Tìm hiểu",
+    "grill": "Hỗ trợ quyết định", "present": "Hỗ trợ quyết định",
     "sync": "Đồng bộ dữ liệu",
     "improve": "Cải tiến bộ công cụ",
     "run": "Điều phối", "route": "Điều phối",
