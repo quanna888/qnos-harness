@@ -270,3 +270,57 @@ def test_thu_muc_learned_cua_skill_khong_vao_git():
     mau = "skills/write-document/learned/bao-cao-tgd/voice-pairs.jsonl"
     r = subprocess.run(["git", "-C", str(REPO), "check-ignore", "-q", mau])
     assert r.returncode == 0, "skills/*/learned/ phải nằm trong .gitignore"
+
+
+# --- Một việc, một cách làm (CLAUDE.md điều 9) ---
+
+def _tach_ten_skill(ten: str) -> tuple[str, str]:
+    """`build-deck-from-images` → ("build", "deck"); `revise-from-feedback` → ("revise", "")."""
+    dong_tu, _, con_lai = ten.partition("-")
+    return dong_tu, con_lai.split("from-", 1)[0].rstrip("-")
+
+
+def _doi_tuong_da_dang_ky() -> set[str]:
+    """Chữ đối tượng trong bảng "Chữ đối tượng | Chỉ thứ gì" của CLAUDE.md."""
+    than = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    bang = than.split("| Chữ đối tượng |", 1)[1].split("\n\n", 1)[0]
+    cot_dau = [dong.split("|")[1] for dong in bang.splitlines()[2:] if dong.startswith("|")]
+    return {t for o in cot_dau for t in re.findall(r"`([a-z0-9-]+)`", o)}
+
+
+def _vi_pham_mot_viec(ten_moi: str, ten_dang_co: list[str], doi_tuong: set[str]) -> list[str]:
+    dong_tu, dt = _tach_ten_skill(ten_moi)
+    loi = []
+    if dt and dt not in doi_tuong:
+        loi.append(f"{ten_moi}: đối tượng '{dt}' chưa có trong bảng đối tượng của CLAUDE.md")
+    phu_moi_san_pham = [t for t in ten_dang_co if t != ten_moi and _tach_ten_skill(t) == (dong_tu, "")]
+    if phu_moi_san_pham:
+        loi.append(f"{ten_moi}: hoạt động '{dong_tu}' đã có {phu_moi_san_pham[0]} phủ mọi sản phẩm; "
+                   f"mở rộng skill đó bằng một chế độ, không tạo skill thứ hai")
+    return loi
+
+
+def _skill_tu_viet() -> list[str]:
+    return sorted(f.parent.name for f in (REPO / "skills").glob("*/SKILL.md") if not _skill_nhap_tu_ngoai(f))
+
+
+def test_tach_ten_skill_lay_dong_tu_va_doi_tuong():
+    assert _tach_ten_skill("build-deck-from-images") == ("build", "deck")
+    assert _tach_ten_skill("revise-from-feedback") == ("revise", "")
+    assert _tach_ten_skill("track-work-progress") == ("track", "work-progress")
+
+
+def test_ca_hoi_quy_skill_trung_viec_bi_bat():
+    """Hai ca đã xảy ra: skill riêng cho một loại văn bản đã nhập vào write-document, và
+    skill sửa slide theo comment trong khi revise-from-feedback đã sửa mọi sản phẩm."""
+    doi_tuong = _doi_tuong_da_dang_ky()
+    co_san = _skill_tu_viet()
+    assert _vi_pham_mot_viec("write-approval-memo", co_san, doi_tuong)
+    assert _vi_pham_mot_viec("revise-deck-from-comments", co_san, doi_tuong)
+
+
+def test_skill_tu_viet_khong_trung_viec():
+    doi_tuong = _doi_tuong_da_dang_ky()
+    co_san = _skill_tu_viet()
+    for ten in co_san:
+        assert not _vi_pham_mot_viec(ten, co_san, doi_tuong), _vi_pham_mot_viec(ten, co_san, doi_tuong)

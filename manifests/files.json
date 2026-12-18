@@ -228,6 +228,12 @@
       "dir": true
     },
     {
+      "src": "skills/improve-harness",
+      "dst": "QN OS/.claude/skills/improve-harness",
+      "stamp": true,
+      "dir": true
+    },
+    {
       "src": "skills/build-deck",
       "dst": "QN OS/.claude/skills/build-deck",
       "stamp": true,
