@@ -14,6 +14,8 @@ Giám đốc soát hai mẫu 30 cặp (17-18/12/2026) và lời dặn thêm ng�
 - Kết quả nhớ ở `traces/correction-judge.json` theo băm của cặp; cặp đã chấm không tốn lại.
 - Mỗi lần chạy chấm mới tối đa `QNOS_CORRECTION_MAX` cặp (mặc định 300), mới nhất trước;
   cặp chưa chấm lùi về bộ dò từ khóa, và số cặp đó được báo ra.
+- Câu Giám đốc gắn dấu `#sua` là đáp án: luôn tính là câu sửa. Model vẫn chấm câu đã gỡ dấu,
+  để đếm model bắt được bao nhiêu câu sửa thật.
 - Ranh giới Episode vẫn cắt bằng từ khóa trong `episodes.group_episodes`.
 """
 
@@ -30,7 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from llmops.config import TRACES_DIR
-from llmops.episodes import is_correction
+from llmops.episodes import MARK_RE, is_correction
 
 CACHE_FILE = TRACES_DIR / "correction-judge.json"
 MODEL = "claude-haiku-4-5-20251001"
@@ -101,12 +103,14 @@ def pairs(episode: dict) -> list[dict]:
         task = (turns[0].get("prompt") or "")[:TASK_HEAD] if turns else ""
         answered, written = None, set()
         for ti, turn in enumerate(turns):
-            prompt = turn.get("prompt") or ""
+            raw = turn.get("prompt") or ""
+            prompt = " ".join(MARK_RE.sub(" ", raw).split()) if MARK_RE.search(raw) else raw
             if answered is not None and not turn.get("brief") and prompt and not CHOICE_RE.match(prompt):
                 prev = turns[answered]
                 after_files = _names(turn.get("files"))
                 p = {"seg": si, "turn": ti, "answered": answered, "reply": prev["reply"],
                      "prompt": prompt, "at": turn.get("at", ""), "viec_goc": task,
+                     "dau_sua": prompt != raw,
                      "truoc": {"skills": sorted(prev.get("skills") or []), "files": _names(prev.get("files"))},
                      "sau": {"files": after_files, "lam_lai": [f for f in after_files if f in written]}}
                 p["key"] = key(p["reply"], prompt)
@@ -156,6 +160,10 @@ def _annotate(episode: dict, verdicts: dict[str, dict]) -> dict:
         sua = []
         for p in by_seg.get(si, []):
             v = verdicts.get(p["key"])
+            if p["dau_sua"]:          # nhãn của Giám đốc đè kết quả model; giữ kết quả model để đo
+                v = {"la_cau_sua": True, "ly_do": "Giám đốc gắn dấu #sua",
+                     "dang": v["dang"] if v else "khac", "nguon": "giam-doc",
+                     "model": v["la_cau_sua"] if v else None}
             if v:
                 seg["turns"][p["turn"]]["correction"] = v
             if (v["la_cau_sua"] if v else is_correction(p["prompt"])):
@@ -192,6 +200,9 @@ def judge_all(episodes: list[dict], call_fn=None, cache: dict | None = None,
     all_keys = {p["key"] for e in episodes for p in pairs(e)}
     stats = {"moi": len(picked) - failed, "cache": len(all_keys & cache.keys()) - (len(picked) - failed),
              "loi": failed, "chua_cham": len(all_keys - cache.keys())}
+    marked = {p["key"] for e in episodes for p in pairs(e) if p["dau_sua"]}
+    stats["dau_sua"] = len(marked)
+    stats["model_bat"] = sum(1 for k in marked if cache.get(k, {}).get("la_cau_sua"))
     return [_annotate(e, cache) for e in episodes], stats
 
 

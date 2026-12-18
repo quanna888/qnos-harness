@@ -46,6 +46,9 @@ MAX_TEXT = 20000                       # trần độ dài một câu lệnh ho�
 CORRECTION_RE = re.compile(
     r"(?<!\w)(?<!không )(?<!đừng )(sai(?! số)|khó hiểu|chưa đúng|chưa rõ|không đúng|"
     r"không phải vậy|không phải thế|nhầm(?! lẫn)|vẫn chưa|vẫn khó|chưa hiểu|đọc không hiểu)(?!\w)", re.IGNORECASE)
+# Dấu Giám đốc tự gắn khi sửa: nhãn đúng tại nguồn, máy chấm coi là đáp án. Câu nói về chính
+# cái dấu ("dựng dấu #sua") không tính.
+MARK_RE = re.compile(r"(?<![\w#])(?<!dấu )#s[uưử]a(?![\w])", re.IGNORECASE)
 PASTED_RE = re.compile(r"<pasted_content[^>]*>.*?(</pasted_content>|$)", re.DOTALL)
 SELF_SLIP_RE = re.compile(r"(?<!\w)(tôi|em|mình) nhầm(?!\w)", re.IGNORECASE)
 # Skill chạy theo ba đường: công cụ Skill, lệnh gạch chéo người dùng gõ, đọc thẳng SKILL.md.
@@ -78,6 +81,8 @@ MID_TURN = re.compile(r"^The user sent a new message while you were working:\s*(
 def is_correction(prompt: str) -> bool:
     """Câu lệnh mang dấu hiệu người dùng sửa câu trả lời trước. Chỉ là tín hiệu đề cử."""
     own = PASTED_RE.sub(" ", prompt)          # chữ trong khối dán vào không phải lời chê
+    if MARK_RE.search(own):                   # Giám đốc tự gắn dấu #sua
+        return True
     own = SELF_SLIP_RE.sub(" ", own)          # người dùng tự nhận nhầm không chê câu trả lời
     return bool(CORRECTION_RE.search(own))
 
@@ -304,7 +309,8 @@ def build(days: int = DEFAULT_DAYS, out: Path = EPISODE_FILE, judge: bool = Fals
         episodes, stats = correction_judge.judge_all(episodes, cache=cache)
         correction_judge.save_cache(cache)
         print(f"  chấm câu sửa: {stats['moi']} cặp chấm mới, {stats['cache']} cặp lấy từ bộ nhớ, "
-              f"{stats['loi']} cặp model trả sai khuôn, {stats['chua_cham']} cặp chưa chấm (lùi về từ khóa)")
+              f"{stats['loi']} cặp model trả sai khuôn, {stats['chua_cham']} cặp chưa chấm (lùi về từ khóa); "
+              f"{stats['dau_sua']} câu Giám đốc gắn dấu #sua, model bắt được {stats['model_bat']}")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in episodes), encoding="utf-8")
     return episodes

@@ -34,7 +34,7 @@ def test_model_cham_roi_tinh_lai_so_cau_sua_va_ung_vien():
         return json.dumps({"la_cau_sua": sua, "ly_do": "x", "dang": "sai cach lam" if sua else "khac"})
 
     eps, stats = J.judge_all([_episode()], call_fn=fake, cache={}, cap=10)
-    assert len(calls) == 2 and stats == {"moi": 2, "cache": 0, "loi": 0, "chua_cham": 0}
+    assert len(calls) == 2 and stats == {"moi": 2, "cache": 0, "loi": 0, "chua_cham": 0, "dau_sua": 0, "model_bat": 0}
     ep = eps[0]
     assert ep["n_corrections"] == 1 and ep["segments"][0]["n_corrections"] == 1
     sua = [c for c in ep["candidates"] if c["kind"] == "sua"]
@@ -50,7 +50,7 @@ def test_cache_khong_goi_lai_va_vuot_tran_thi_lui_ve_tu_khoa():
                 cache=cache, cap=1)
     assert len(cache) == 1
     eps, stats = J.judge_all([_episode()], call_fn=lambda p: None, cache=cache, cap=0)
-    assert stats == {"moi": 0, "cache": 1, "loi": 0, "chua_cham": 1}
+    assert stats == {"moi": 0, "cache": 1, "loi": 0, "chua_cham": 1, "dau_sua": 0, "model_bat": 0}
 
 
 def test_doc_ket_qua_model_sai_khuon_thi_bo():
@@ -113,3 +113,34 @@ def test_mau_moi_bo_cap_da_soat_o_mau_truoc():
     J.judge_all(eps, call_fn=lambda p: '{"la_cau_sua": false, "ly_do": "x", "dang": "khac"}', cache=cache, cap=10)
     rows = J.sample(eps, cache, n=5, exclude_prompts={"đoạn mở chưa đúng ý"})
     assert [r["prompt"] for r in rows] == ["tên file là gì?"]
+
+
+def _ep_dau_sua():
+    seg = {"id": "s3-1", "turns": [_turn(1, "dựng phương pháp phân bổ chi phí", "Anh duyệt bản nháp chưa?"),
+                                   _turn(2, "chưa sửa gì cả, làm xong việc thiết kế đã #sua", "đã làm tiếp"),
+                                   _turn(3, "commit", "đã commit")],
+           "candidates": [], "n_corrections": 0}
+    return {"id": "s3-1", "segments": [seg], "candidates": [], "n_corrections": 0}
+
+
+def test_dau_sua_la_nhan_giam_doc_de_len_ket_qua_model():
+    calls = []
+
+    def fake(prompt):
+        calls.append(prompt)
+        return '{"la_cau_sua": false, "ly_do": "x", "dang": "khac"}'
+
+    eps, stats = J.judge_all([_ep_dau_sua()], call_fn=fake, cache={}, cap=10)
+    assert all("#sua" not in c for c in calls)            # model chấm câu đã gỡ dấu, để đo được nó
+    turn = eps[0]["segments"][0]["turns"][1]
+    assert turn["correction"]["la_cau_sua"] is True and turn["correction"]["nguon"] == "giam-doc"
+    assert turn["correction"]["model"] is False
+    assert eps[0]["n_corrections"] == 1
+    assert stats["dau_sua"] == 1 and stats["model_bat"] == 0
+
+
+def test_bo_do_tu_khoa_nhan_dau_sua():
+    from llmops.episodes import is_correction
+    assert is_correction("làm xong việc thiết kế đã #sua") and is_correction("#sửa bỏ đoạn này")
+    assert not is_correction("đặt tên nhánh #suaxe") and not is_correction("làm xong việc thiết kế đã")
+    assert not is_correction("Dựng dấu #sua")             # nói về cái dấu, không phải gắn dấu
