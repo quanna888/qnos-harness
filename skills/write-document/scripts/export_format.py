@@ -38,7 +38,7 @@ def command(pkg: dict, draft: Path, out: Path) -> list[str]:
     if script:
         if not Path(script).is_file():
             raise ExportError(f"Gói khuôn trỏ script xuất không tồn tại: {script}")
-        return [sys.executable, script, str(draft), str(out)]
+        return [sys.executable, script, str(draft), str(out), *pkg.get("export_args", [])]
     if pkg.get("export_format") == "docx":
         pandoc = shutil.which("pandoc")
         if pandoc:

@@ -1,6 +1,6 @@
 ---
 name: write-document
-description: Viết văn bản gửi người đọc (mọi loại gồm báo cáo, tờ trình, và các loại được đăng ký thêm trong references/report-types.json) theo một pipeline chung năm chặng, biên dịch theo AIP thành đồ thị 27 nút. Chặng 1 chốt mục tiêu (vì sao viết, người đọc cần làm gì, câu chốt, mạch kể) sau một vòng nghiên cứu cách kể và chủ đề; chặng 2 thu thập bằng chứng theo từng luận điểm vào một file dữ liệu; chặng 3 xếp mạch kể vào khuôn của loại văn bản rồi viết; chặng 4 chấm năm lớp (số, hình thức, mục đích, phản biện, giọng văn); chặng 5 khóa bản agent viết, trình Giám đốc duyệt và dựng bản gửi đi. Phần khác nhau giữa các loại văn bản nằm trong gói khuôn đăng ký ở references/report-types.json; loại đã có gói đủ là tờ trình đầu tư mua sắm; loại báo cáo vận hành, loại tham luận chiến lược (ghép lớp thể thức Tham luận với lớp nội dung Chiến lược) và loại bài chào khách hàng có slide (ghép lớp Tham luận với lớp nội dung Chào hàng) và loại tin tuyển dụng có gói chưa đủ. Bài có slide chạy trong chuỗi talk-with-slides của run-workflow; bài đã có deck chỉ cần lời nói thì chạy chế độ speech-for-existing-deck. Dùng khi user nói "viết báo cáo", "viết tờ trình", "soạn báo cáo gửi Tổng Giám đốc", "báo cáo tháng", "tờ trình xin kinh phí", "soạn TTr", "tờ trình mua sắm", "xin chủ trương đầu tư", "tờ trình thuê ngoài", "tổng hợp số liệu", "viết script thuyết trình", "viết lời dẫn cho deck", "kịch bản nói cho slide", "viết JD", "viết tin tuyển dụng", "mô tả công việc cho vị trí", "đăng tuyển vị trí".
+description: Viết văn bản gửi người đọc (mọi loại gồm báo cáo, tờ trình, và các loại được đăng ký thêm trong references/report-types.json) theo một pipeline chung năm chặng, biên dịch theo AIP thành đồ thị 27 nút. Chặng 1 chốt mục tiêu (vì sao viết, người đọc cần làm gì, câu chốt, mạch kể) sau một vòng nghiên cứu cách kể và chủ đề; chặng 2 thu thập bằng chứng theo từng luận điểm vào một file dữ liệu; chặng 3 xếp mạch kể vào khuôn của loại văn bản rồi viết; chặng 4 chấm năm lớp (số, hình thức, mục đích, phản biện, giọng văn); chặng 5 khóa bản agent viết, trình Giám đốc duyệt và dựng bản gửi đi. Phần khác nhau giữa các loại văn bản nằm trong gói khuôn đăng ký ở references/report-types.json; loại đã có gói đủ là tờ trình đầu tư mua sắm; loại báo cáo vận hành, loại tham luận chiến lược (ghép lớp thể thức Tham luận với lớp nội dung Chiến lược) và loại bài chào khách hàng có slide (ghép lớp Tham luận với lớp nội dung Chào hàng) và loại tin tuyển dụng có gói chưa đủ. Hai loại góp ý dự thảo văn bản của cấp trên (văn bản góp ý và phát biểu góp ý tại hội nghị, ghép lớp nội dung Góp ý dự thảo với hai lớp thể thức) có gói chưa đủ; cả hai sinh từ một bảng các chỗ đề nghị sửa đã đối chiếu với file dự thảo. Bài có slide chạy trong chuỗi talk-with-slides của run-workflow; bài đã có deck chỉ cần lời nói thì chạy chế độ speech-for-existing-deck. Dùng khi user nói "viết báo cáo", "viết tờ trình", "soạn báo cáo gửi Tổng Giám đốc", "báo cáo tháng", "tờ trình xin kinh phí", "soạn TTr", "tờ trình mua sắm", "xin chủ trương đầu tư", "tờ trình thuê ngoài", "tổng hợp số liệu", "viết script thuyết trình", "viết lời dẫn cho deck", "kịch bản nói cho slide", "viết JD", "viết tin tuyển dụng", "mô tả công việc cho vị trí", "đăng tuyển vị trí", "góp ý dự thảo", "góp ý nghị quyết", "tham gia ý kiến vào dự thảo", "phát biểu góp ý tại hội nghị".
 vong_nghien_cuu: co
 nap_bat_buoc:
   - "skills/write-document/references/stage-contracts.md"
@@ -32,6 +32,7 @@ purpose: >
 
 trigger_when:
   - User nói "viết báo cáo", "viết tờ trình", "soạn báo cáo gửi Tổng Giám đốc", "báo cáo tháng", "tờ trình xin kinh phí", "soạn TTr", "tờ trình mua sắm", "xin chủ trương đầu tư", "tờ trình thuê ngoài", "tổng hợp số liệu".
+  - User được gửi một dự thảo của cấp trên để lấy ý kiến và nói "góp ý dự thảo", "góp ý nghị quyết", "tham gia ý kiến vào dự thảo", "phát biểu góp ý tại hội nghị" (loại draft-comment-letter và draft-comment-remarks).
   - User đã có deck và nói "viết script thuyết trình", "viết lời dẫn cho deck", "kịch bản nói cho slide", "lời thuyết minh từng slide" (chế độ speech-for-existing-deck).
   - Cần một văn bản gửi cấp trên mà người đọc phải quyết hoặc phải nắm một điều cụ thể sau khi đọc.
   - Đã có bản nháp và cần chấm lại theo năm lớp trước khi gửi.
@@ -552,7 +553,14 @@ integrations:
       source/investment-procurement.md. Báo cáo vận hành: references/ops-report.md. Lớp thể thức
       tham luận: references/talk-format.md, references/talk-script-form.md, templates/talk/script.md,
       scripts/count_slide_words.py, scripts/export_talk_docx.py. Lớp nội dung: references/strategy-content.md,
-      references/sales-content.md.
+      references/sales-content.md. Góp ý dự thảo văn bản của cấp trên: lớp nội dung
+      references/draft-comment-content.md (mục 5 ghi việc riêng ở từng nút), hai lớp thể thức
+      references/comment-letter-format.md và references/meeting-remarks-format.md, khuôn bảng các chỗ
+      đề nghị sửa templates/draft-comment/proposals.json, scripts/map_draft.py lập bảng bố cục dự thảo
+      từ file DOCX, scripts/check_proposals.py kiểm bảng so với dự thảo, scripts/render_proposals.py
+      sinh văn bản góp ý và bài phát biểu từ bảng; bài phát biểu đếm thời lượng bằng
+      scripts/count_slide_words.py --whole và xuất bằng scripts/export_talk_docx.py --table-borders;
+      lý lẽ dựng gói ở source/draft-comment.md.
   - partner: Mở gói khuôn cho loại văn bản mới
     body: >
       Đúc khuôn từ chính văn bản thật đang viết, không xin mẫu trước. Trả lời năm câu hỏi của khung
@@ -573,6 +581,13 @@ scenarios:
     context: Loại ops-report; thư mục hồ sơ kỳ trước đã có goal.md.
     action: Chế độ recurring; kéo lại số sống, tính chênh lệch so với kỳ trước bằng formula, viết và chấm.
     outcome: Không tốn vòng nghiên cứu lặp lại; số trong bài đều truy được về link ô và giờ kéo.
+  - need: Tổng công ty gửi dự thảo nghị quyết lấy ý kiến, Giám đốc cần phát biểu tại hội nghị và gửi văn bản góp ý.
+    context: Loại draft-comment-remarks và draft-comment-letter, chung một thư mục hồ sơ; đã có file DOCX của dự thảo.
+    action: >
+      map_draft.py lập bảng bố cục dự thảo; chặng 1 chốt các ý kiến; điền proposals.json và chạy
+      check_proposals.py tới 0 lỗi; Giám đốc duyệt từng dòng; render_proposals.py sinh hai bản nội
+      dung; chặng 5 xuất hai file DOCX.
+    outcome: Câu trích trùng nguyên văn dự thảo, ô vị trí đủ phần, mục, trang, và hai văn bản không lệch nhau.
   - need: Số ngân sách thật không đủ cho khoản xin.
     context: check-counter-evidence thấy một dòng contradicts cho luận điểm "chi phí nằm trong ngân sách năm".
     action: evidence.py validate thoát mã 4; đi cạnh lùi về lock-goal; trình Giám đốc bằng chứng trái và hỏi sửa mạch kể.

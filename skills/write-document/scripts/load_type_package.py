@@ -44,13 +44,16 @@ def _blocks(skill_dir: Path, spec: dict) -> list[dict]:
 
 def _merge_layers(reg: dict, spec: dict) -> dict:
     """Loại khai hai lớp (format = thể thức theo loại văn bản, purpose = nội dung theo
-    mục đích) thì gộp: khối bắt buộc của hai lớp nối nhau, script và đường xuất lấy
-    từ lớp thể thức, khai trực tiếp trong loại thì đè lên lớp."""
+    mục đích) thì gộp: khối bắt buộc của hai lớp nối nhau; script của hai lớp gộp
+    lại (lớp nội dung giữ script tính và soát, lớp thể thức giữ đường xuất, trùng
+    tên thì lớp thể thức thắng); khai trực tiếp trong loại thì đè lên lớp."""
     fmt = reg.get("formats", {}).get(spec.get("format"), {}) if "format" in spec else {}
     pur = reg.get("purposes", {}).get(spec.get("purpose"), {}) if "purpose" in spec else {}
     merged = {**fmt, **{k: v for k, v in spec.items() if k not in ("format", "purpose")}}
     if "blocks" not in spec and (fmt or pur):
         merged["blocks"] = fmt.get("blocks", []) + pur.get("blocks", [])
+    if fmt or pur:
+        merged["scripts"] = {**pur.get("scripts", {}), **fmt.get("scripts", {}), **spec.get("scripts", {})}
     merged["purpose_reference"] = pur.get("reference")
     return merged
 
@@ -87,6 +90,7 @@ def load(type_key: str, skill_dir: Path = SKILL_DIR) -> dict:
         "blocks": [] if missing_files else _blocks(skill_dir, spec),
         "scripts": scripts,
         "export_format": spec.get("export_format"),
+        "export_args": spec.get("export_args", []),
         "review_mapping_before_draft": spec.get("review_mapping_before_draft", False),
         "learned_root": reg.get("learned_root"),
         "missing_files": missing_files,

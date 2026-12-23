@@ -1,5 +1,5 @@
 {
-  "_doc": "Bảng đăng ký loại văn bản của skill write-document. Mỗi loại là một gói khuôn: năm câu trả lời của khung năm câu hỏi thiết kế workflow, khuôn, khối bắt buộc, script tính và soát, đường xuất. scripts/load_type_package.py đọc file này. Đường dẫn tính từ thư mục skill write-document. Trường status thuộc bộ từ đóng ready | incomplete; loại incomplete phải khai missing_parts. Thêm loại mới: đúc khuôn từ chính văn bản thật đang viết. Khuôn có hai lớp: lớp thể thức theo loại văn bản (formats) và lớp nội dung theo mục đích (purposes); một loại dưới types khai format và purpose để ghép hai lớp. Loại cũ khai gói trọn vẫn chạy. Hai loại có cùng năm câu trả lời thì dùng chung một gói.",
+  "_doc": "Bảng đăng ký loại văn bản của skill write-document. Mỗi loại là một gói khuôn: năm câu trả lời của khung năm câu hỏi thiết kế workflow, khuôn, khối bắt buộc, script tính và soát, đường xuất. scripts/load_type_package.py đọc file này. Đường dẫn tính từ thư mục skill write-document. Trường status thuộc bộ từ đóng ready | incomplete; loại incomplete phải khai missing_parts. Thêm loại mới: đúc khuôn từ chính văn bản thật đang viết. Khuôn có hai lớp: lớp thể thức theo loại văn bản (formats) và lớp nội dung theo mục đích (purposes); một loại dưới types khai format và purpose để ghép hai lớp. Loại cũ khai gói trọn vẫn chạy. Hai loại có cùng năm câu trả lời thì dùng chung một gói. Lớp nội dung được khai scripts (tính, soát, sinh bản nội dung) khi việc đó không đổi theo thể thức; lớp thể thức khai export_args khi script xuất cần thêm tham số.",
   "learned_root": "learned",
   "_learned_root_doc": "Thư mục learned/ trong thư mục skill write-document, bị gitignore: giữ nửa học được của gói khuôn (mẫu giọng, bảng mẫu thật cùng thể loại, kết quả nghiên cứu cách kể). Nửa này chứa câu văn và số liệu thật nên không vào repo công khai.",
   "types": {
@@ -114,6 +114,43 @@
       "scripts": {},
       "export_format": null,
       "review_mapping_before_draft": false
+    },
+    "draft-comment-remarks": {
+      "label": "Phát biểu góp ý dự thảo tại hội nghị",
+      "status": "incomplete",
+      "missing_parts": [
+        "Mẫu giọng của loại: mới đúc từ một bài thật; lớp giọng văn chấm theo ba phép thử đọc của khuôn nội dung.",
+        "Chưa chạy trọn năm chặng cho bài thật thứ hai."
+      ],
+      "format": "meeting-remarks",
+      "purpose": "draft-comment",
+      "five_questions": {
+        "source": "File DOCX của dự thảo do cơ quan soạn thảo gửi lấy ý kiến; bảng bố cục dự thảo do scripts/map_draft.py lập.",
+        "director_position": "Trong vòng: chốt phạm vi góp ý và các ý kiến ở chặng 1, duyệt từng dòng của bảng các chỗ đề nghị sửa trước khi sinh văn bản, duyệt bản nội dung ở chặng 5.",
+        "machine_checks": "Câu hiện tại trùng nguyên văn dự thảo; ô vị trí đủ phần, mục, số trang và khớp chỗ câu trích nằm; câu đề nghị không có số hay tên lạ với dự thảo; khối thể thức bắt buộc.",
+        "cadence": "Một lần cho mỗi dự thảo được gửi lấy ý kiến.",
+        "output_form": "Bản nội dung trong thư mục hồ sơ, kèm bản DOCX cầm đọc có bảng đối chiếu kẻ viền."
+      },
+      "review_mapping_before_draft": true
+    },
+    "draft-comment-letter": {
+      "label": "Văn bản góp ý dự thảo",
+      "status": "incomplete",
+      "missing_parts": [
+        "Khuôn thể thức chưa được Giám đốc duyệt trên một văn bản góp ý thật đã gửi đi.",
+        "Khối đầu và khối ký theo thể thức văn bản của đơn vị gửi: hiện chỉ có dòng Kính gửi và câu căn cứ.",
+        "Chưa đối chiếu ba phần của khuôn với bản gốc Hướng dẫn 29-HD/VPTW; căn cứ đang ở trạng thái nháp."
+      ],
+      "format": "comment-letter",
+      "purpose": "draft-comment",
+      "five_questions": {
+        "source": "File DOCX của dự thảo do cơ quan soạn thảo gửi lấy ý kiến; bảng bố cục dự thảo do scripts/map_draft.py lập.",
+        "director_position": "Trong vòng: chốt phạm vi góp ý và các ý kiến ở chặng 1, duyệt từng dòng của bảng các chỗ đề nghị sửa trước khi sinh văn bản, duyệt bản nội dung ở chặng 5.",
+        "machine_checks": "Câu hiện tại trùng nguyên văn dự thảo; ô vị trí đủ phần, mục, số trang và khớp chỗ câu trích nằm; câu đề nghị không có số hay tên lạ với dự thảo; khối thể thức bắt buộc.",
+        "cadence": "Một lần cho mỗi dự thảo được gửi lấy ý kiến.",
+        "output_form": "Bản nội dung trong thư mục hồ sơ, kèm bản DOCX gửi cơ quan soạn thảo."
+      },
+      "review_mapping_before_draft": true
     }
   },
   "formats": {
@@ -157,6 +194,71 @@
         "export": "scripts/export_talk_docx.py"
       },
       "export_format": "docx"
+    },
+    "meeting-remarks": {
+      "label": "Phát biểu ý kiến tại hội nghị",
+      "reference": "references/meeting-remarks-format.md",
+      "blocks": [
+        {
+          "id": "greeting",
+          "label": "Lời chào",
+          "pattern": "^Kính thưa",
+          "level": "error"
+        },
+        {
+          "id": "comparison-table",
+          "label": "Bảng đối chiếu nội dung hiện tại và đề nghị sửa",
+          "pattern": "^\\|\\s*Vị trí trong dự thảo\\s*\\|",
+          "level": "error"
+        },
+        {
+          "id": "closing",
+          "label": "Câu kết bài phát biểu",
+          "pattern": "hết ý kiến",
+          "level": "warning"
+        }
+      ],
+      "scripts": {
+        "export": "scripts/export_talk_docx.py"
+      },
+      "export_format": "docx",
+      "export_args": [
+        "--table-borders"
+      ]
+    },
+    "comment-letter": {
+      "label": "Văn bản góp ý",
+      "reference": "references/comment-letter-format.md",
+      "blocks": [
+        {
+          "id": "recipient",
+          "label": "Dòng Kính gửi",
+          "pattern": "^\\*\\*Kính gửi:\\*\\*",
+          "level": "error"
+        },
+        {
+          "id": "general-remarks",
+          "label": "Phần nhận xét chung",
+          "pattern": "^#{1,3}\\s*I\\.\\s*NHẬN XÉT CHUNG",
+          "level": "error"
+        },
+        {
+          "id": "specific-comments",
+          "label": "Phần góp ý cụ thể",
+          "pattern": "^#{1,3}\\s*II\\.\\s*GÓP Ý CỤ THỂ",
+          "level": "error"
+        },
+        {
+          "id": "recommendations",
+          "label": "Phần đề xuất, kiến nghị",
+          "pattern": "^#{1,3}\\s*III\\.\\s*ĐỀ XUẤT, KIẾN NGHỊ",
+          "level": "error"
+        }
+      ],
+      "scripts": {
+        "export": "scripts/export_talk_docx.py"
+      },
+      "export_format": "docx"
     }
   },
   "purposes": {
@@ -182,6 +284,16 @@
       "label": "Chào hàng",
       "reference": "references/sales-content.md",
       "blocks": []
+    },
+    "draft-comment": {
+      "label": "Góp ý dự thảo văn bản của cấp trên",
+      "reference": "references/draft-comment-content.md",
+      "blocks": [],
+      "scripts": {
+        "compute": "scripts/map_draft.py",
+        "check": "scripts/check_proposals.py",
+        "render": "scripts/render_proposals.py"
+      }
     }
   }
 }

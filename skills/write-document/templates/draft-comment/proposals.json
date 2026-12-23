@@ -1,0 +1,63 @@
+{
+  "_doc": "Khuôn của bảng các chỗ đề nghị sửa. Chép vào thư mục hồ sơ thành proposals.json rồi điền. Mỗi ý kiến có một câu phát biểu (statement), đoạn lập luận để nói (argument), một câu tóm để viết vào văn bản góp ý (summary) và các dòng đề nghị sửa. Một dòng là một chỗ sửa: vị trí, câu hiện tại, câu đề nghị, lý do. Trường pages là danh sách số trang; quotes là các đoạn trích nguyên văn dự thảo, không kèm số thứ tự đầu dòng; không trích được thì để quotes rỗng và tả nội dung hiện tại ở note. Trong proposed, lead là lời dẫn đứng trước câu đề nghị, tail là chỉ dẫn đứng sau (ví dụ chuyển một đoạn sang chỗ khác); cả hai được để null. allow_new liệt kê con số hay tên mà Giám đốc chủ ý đưa vào dù dự thảo không có. approved chỉ đổi thành true khi Giám đốc đã duyệt dòng đó.",
+  "draft": {
+    "title": "dự thảo <tên văn bản>",
+    "version": "bản ngày <dd/mm/yyyy>",
+    "outline": "outline.json"
+  },
+  "scope": "<phạm vi góp ý, viết thành một cụm đứng sau chữ Nội dung>",
+  "sender": "<đơn vị góp ý>",
+  "letter": {
+    "recipient": null,
+    "request_ref": null,
+    "general_remarks": [
+      "<một đến hai đoạn nhận xét chung về dự thảo>"
+    ],
+    "recommendations": [
+      "<đề xuất, kiến nghị với cơ quan soạn thảo>"
+    ]
+  },
+  "remarks": {
+    "greeting": "<lời chào theo thành phần hội nghị>",
+    "opening": "<mức nhất trí với dự thảo và số ý kiến sẽ tham gia>",
+    "closing": "<câu kết bài phát biểu>"
+  },
+  "opinions": [
+    {
+      "statement": "<câu chốt của ý kiến>",
+      "argument": "<đoạn lập luận để nói tại hội nghị>",
+      "summary": "<một đến hai câu tóm ý kiến, viết cho văn bản góp ý>",
+      "proposed_header": "Đề nghị sửa",
+      "proposals": [
+        {
+          "location": {
+            "part": "<Phần thứ ...>",
+            "section": "<số La Mã của mục>",
+            "section_title": "<tên mục, viết hoa chữ đầu>",
+            "item": "<số của điểm, hoặc null>",
+            "label": "<cách gọi điểm đó khi nói, ví dụ: nhiệm vụ 3>",
+            "pages": [
+              0
+            ]
+          },
+          "current": {
+            "quotes": [
+              "<đoạn trích nguyên văn dự thảo>"
+            ],
+            "note": null
+          },
+          "proposed": {
+            "lead": null,
+            "texts": [
+              "<câu đề nghị>"
+            ],
+            "tail": null
+          },
+          "reason": "<vì sao đề nghị sửa, một câu>",
+          "allow_new": [],
+          "approved": false
+        }
+      ]
+    }
+  ]
+}

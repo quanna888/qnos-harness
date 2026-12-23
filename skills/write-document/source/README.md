@@ -46,7 +46,7 @@ Mỗi lần chạy đi cạnh lùi tối đa hai vòng, tính gộp cả năm c�
 
 ## Gói khuôn mượn file của skill khác
 
-Mỗi việc viết chỉ có một cách làm: mọi loại văn bản gửi người đọc chạy qua `write-document`, phần riêng của loại nằm trong gói khuôn. Loại `investment-procurement` giữ file reference, template, bảng khối bắt buộc và ba script tính, soát, xuất ngay trong thư mục skill; lý lẽ dựng gói ở `source/investment-procurement.md`. Lời nói theo slide (lớp thể thức talk) có khuôn `references/talk-script-form.md` và chế độ speech-for-existing-deck cho bài đã có deck. Bài có slide chạy chuỗi talk-with-slides của run-workflow.
+Mỗi việc viết chỉ có một cách làm: mọi loại văn bản gửi người đọc chạy qua `write-document`, phần riêng của loại nằm trong gói khuôn. Loại `investment-procurement` giữ file reference, template, bảng khối bắt buộc và ba script tính, soát, xuất ngay trong thư mục skill; lý lẽ dựng gói ở `source/investment-procurement.md`. Hai loại góp ý dự thảo văn bản của cấp trên dùng chung một lớp nội dung và ba chương trình lập bảng bố cục, kiểm bảng đề nghị sửa, sinh hai văn bản; lý lẽ dựng gói ở `source/draft-comment.md`. Lời nói theo slide (lớp thể thức talk) có khuôn `references/talk-script-form.md` và chế độ speech-for-existing-deck cho bài đã có deck. Bài có slide chạy chuỗi talk-with-slides của run-workflow.
 
 ## Sáu chặng và thứ mỗi chặng trao cho chặng sau
 
