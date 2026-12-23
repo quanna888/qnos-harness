@@ -6,7 +6,7 @@ objective: "Luật kho căn cứ — việc không tầm thường tra kho found
 
 # Kho căn cứ — mọi việc có khái niệm · triết lý · kỹ thuật đi kèm
 
-> Kho: `06 Ontology/foundations.md` — danh mục căn cứ, mỗi mục đủ nguồn dẫn được + phép thử áp được. Luật này là phần THI HÀNH của luật 5 «Có gốc, có phương pháp» (`vault-c-file-standard.md`) và bậc nguồn 2 của `vault-take-vs-fact.md`: nó không thêm yêu cầu mới về nguồn, nó quy định nguồn sống ở đâu và nạp thế nào để các lần làm việc nhất quán với nhau. Cơ chế mượn Knowledge Card của Qoder (căn cứ đăng ký một lần, nạp lại mọi lần đụng việc liên quan) — bài chưng ở `00 Notes/03 Concepts/`.
+> Kho: `06 Ontology/foundations.md` — danh mục căn cứ, mỗi mục đủ nguồn dẫn được + phép thử áp được. Luật này là phần THI HÀNH của luật 5 «Có gốc, có phương pháp» (`vault-c-file-standard.md`) và bậc nguồn 2 của `vault-take-vs-fact.md`: nó không thêm yêu cầu mới về nguồn, nó quy định nguồn sống ở đâu và nạp thế nào để các lần làm việc nhất quán với nhau. Cơ chế mượn Knowledge Card của Qoder (khóa `qoder-repo-wiki`) (căn cứ đăng ký một lần, nạp lại mọi lần đụng việc liên quan) — bài chưng ở `00 Notes/03 Concepts/`.
 
 **Việc không tầm thường** = việc tạo sản phẩm cho Giám đốc dùng hoặc quyết: viết / sửa lớn file `(C)` · trình phương án cho Giám đốc quyết · thiết kế cơ chế, kiến trúc · review, phản biện. Trả lời tra cứu nhanh, xác nhận một câu, thao tác file thuần túy: miễn.
 

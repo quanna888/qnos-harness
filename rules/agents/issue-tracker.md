@@ -9,7 +9,7 @@ status: active
 
 File này là "tracker doc" mà skill `mattpocock-skills:wayfinder` đi tìm. Nó ghi ở dòng 25 của SKILL.md: "Consult the tracker doc's 'Wayfinding operations' section for how _this_ repo expresses them. If no tracker has been provided, default to the local-markdown tracker." Mặc định đó dùng `.scratch/`, sai với vault, nên phải có file này.
 
-Repo AI Brain không có git remote, nên không có GitHub Issues. Ticket sống thành file markdown trong `QN OS/tasks/<effort-slug>/`. Quy ước dưới đây là quy ước ĐANG CHẠY, không phải mặc định của bộ skill: hai effort đang mở là `QN OS/tasks/wayfinder-quy-hoach-tctd/` và `QN OS/tasks/wayfinder-bc-cnl/`. Cấm tạo thư mục `.scratch/` song song.
+Repo AI Brain không có git remote, nên không có GitHub Issues. Ticket sống thành file markdown trong `QN OS/tasks/<effort-slug>/`. Quy ước dưới đây là quy ước ĐANG CHẠY, không phải mặc định của bộ skill. Danh sách effort đang có: liệt kê thư mục `QN OS/tasks/`; effort xong việc thì xóa cả thư mục, không lưu trữ. Cấm tạo thư mục `.scratch/` song song.
 
 ## Conventions
 

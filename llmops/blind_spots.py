@@ -17,7 +17,7 @@ file thay vì một file, nên chúng lấy dữ liệu từ hai module riêng:
   6. LỆCH DẤU CHUẨN   — file chấm sạch dưới bộ chuẩn nay đã đổi (llmops/standard_ledger.py).
 
 Máy dò thứ bảy hiện thực hạng mục 5 (phiếu nguồn) của cùng ticket, mượn cơ chế
-canh lệch của Qoder Repo Wiki rút về mức file:
+canh lệch của Qoder Repo Wiki (căn cứ `qoder-repo-wiki`) rút về mức file:
 
   7. NGUỒN ĐỔI        — file (C) khai phiếu nguồn trong frontmatter (sources:
                      danh sách nguồn · sources_checked: mốc tra nguồn web ·
@@ -74,14 +74,17 @@ _DETECTOR_LABELS = {"so-song-cu": "sổ sống nguội", "nhan-treo": "nhãn tre
          "wikilink-gay": "liên kết gãy", "mo-coi": "file mồ côi",
          "co-lap": "cô lập hai chiều", "lech-dau": "lệch dấu chuẩn",
          "nguon-doi": "nguồn đổi", "can-cu-tu-che": "căn cứ tự chế",
-         "can-cu-mo-coi": "căn cứ mồ côi"}
+         "can-cu-mo-coi": "căn cứ mồ côi", "can-cu-nhap-het-han": "căn cứ nháp quá hạn"}
 
 
 # ---------------------------------------------------------------- hàm thuần
 
 def is_living_doc(text: str) -> bool:
+    """Sổ sống còn mở: loai so-song và chưa đóng (ticket closed thì không còn phải lớn dần)."""
     m = re.match(r"^---\n(.*?)\n---", text, re.DOTALL)
-    return bool(m and re.search(r'^loai:\s*"?so-song"?\s*$', m.group(1), re.MULTILINE))
+    if not (m and re.search(r'^loai:\s*"?so-song"?\s*$', m.group(1), re.MULTILINE)):
+        return False
+    return not re.search(r'^status:\s*"?closed"?\s*$', m.group(1), re.MULTILINE)
 
 
 def find_dangling_labels(text: str) -> list[tuple[int, str]]:
@@ -159,18 +162,54 @@ def url_source_stale(checked: str, now: datetime, cap_days: int) -> int | None:
     return age if age > cap_days else None
 
 
+BACKTICK_TOKEN = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*)`")
+# Vùng không tính là "đang dùng" khi đếm chỗ nhắc khóa căn cứ: ảnh chụp lịch sử,
+# thùng rác mềm, khuôn gốc, rác công cụ.
+MENTION_EXCLUDES = ("/01 Journals/", "/98 Ignore/", "/99 Templates/", "/.obsidian/",
+                    "/node_modules/", "/.venv/", "/.git/")
+
+
+def mentioned_keys(text: str, kho_keys: set[str]) -> set[str]:
+    """Khóa căn cứ được nhắc trong dấu nháy ngược ở bất kỳ đâu trong tài liệu.
+    Ghi chú nghiên cứu, ticket, backlog dùng khóa mà không có mục Căn cứ vẫn là đang dùng."""
+    return {k for k in BACKTICK_TOKEN.findall(text) if k in kho_keys}
+
+
+def _mention_files(harness_root: Path):
+    """Tài liệu sống của vault (cả 00 Notes, tasks), agent và bản gốc luật của harness
+    (bản gốc đổi trước, bản vật hóa trong vault chỉ đổi theo ở lần make release)."""
+    for f in sorted(VAULT_QN_OS.rglob("*.md")):
+        if not any(seg in str(f) for seg in MENTION_EXCLUDES):
+            yield f
+    yield from sorted((harness_root / "agents").glob("*.md"))
+    yield from sorted((harness_root / "rules").rglob("*.md"))
+
+
 def can_cu_keys(text: str) -> list[str]:
     """Khóa căn cứ nêu trong các mục tiêu đề chứa «Căn cứ» của một tài liệu —
-    dùng chung regex khóa với lint máy (một sự thật một nơi)."""
-    from gates.lint_document import KHOA_CAN_CU
+    dùng chung regex khóa với lint máy (một sự thật một nơi).
+
+    Ô đầu của dòng bảng Căn cứ luôn là khóa, kể cả khóa một từ (`okr`, `kaizen`)
+    hay bắt đầu bằng số (`4dx-execution`) mà KHOA_CAN_CU cố ý không bắt trong văn
+    xuôi; đọc ô đó bằng KHO_KEY_ROW để không báo oan căn cứ mồ côi."""
+    from gates.lint_document import CAN_CU_HEADER, KHO_KEY_ROW, KHOA_CAN_CU
     lines = text.splitlines()
     out: list[str] = []
     i = 0
     while i < len(lines):
         if lines[i].lstrip().startswith("#") and "Căn cứ" in lines[i]:
             j = i + 1
+            in_table = False  # chỉ đọc ô đầu trong bảng có khuôn Khóa · Tên · Áp vào đâu
             while j < len(lines) and not lines[j].lstrip().startswith("#"):
-                out += KHOA_CAN_CU.findall(lines[j])
+                line = lines[j].strip()
+                if CAN_CU_HEADER.match(line):
+                    in_table = True
+                elif not line.startswith("|"):
+                    in_table = False
+                row = KHO_KEY_ROW.match(line) if in_table else None
+                if row:
+                    out.append(row.group(1))
+                out += [k for k in KHOA_CAN_CU.findall(lines[j]) if not row or k != row.group(1)]
                 j += 1
             i = j
         else:
@@ -407,11 +446,13 @@ def scan(now: datetime | None = None) -> list[str]:
     try:
         from llmops.wikilink_adjacency import summary, filter_isolated, filter_orphans
         b = summary()
-        for d in filter_orphans(b["candidates"], b["incoming"], b["dirs_with_index"]):
+        for d in filter_orphans(b["candidates"], b["incoming"], b["dirs_with_index"],
+                                 b["dataview_covered"]):
             orphans.append(blind_spot_rows(
                 "mo-coi", d,
                 "không file nào trỏ tới — tài liệu viết xong mà không mạch nào dùng"))
-        for d in filter_isolated(b["candidates"], b["outgoing"], b["incoming"], b["has_objective"]):
+        for d in filter_isolated(b["candidates"], b["outgoing"], b["incoming"],
+                                  set(b["has_objective"]), b["dataview_covered"]):
             isolated.append(blind_spot_rows(
                 "co-lap", d,
                 "khai objective nhưng không có liên kết vào lẫn ra — tự nhận có vai mà không nối vào đâu"))
@@ -457,6 +498,19 @@ def scan(now: datetime | None = None) -> list[str]:
                 for k in set(doc_keys):
                     if k in ref_counts:
                         ref_counts[k] += 1
+            # chỗ nhắc khóa trong tài liệu sống ngoài mục Căn cứ (ghi chú, ticket, agent)
+            harness_root = Path(__file__).resolve().parents[1]
+            doc_names = {name for name, _ in doc_texts}  # file đã đếm qua mục Căn cứ ở trên
+            for f in _mention_files(harness_root):
+                if f.resolve() == kho_file.resolve():  # so đường dẫn: luật gốc cũng tên foundations.md
+                    continue
+                try:
+                    text = f.read_text(encoding="utf-8")
+                except OSError:
+                    continue
+                already = set(can_cu_keys(text)) if f.name in doc_names else set()
+                for k in mentioned_keys(text, kho_keys) - already:
+                    ref_counts[k] += 1
             # hai đường khai của skill (luật hai đường) cũng là tham chiếu
             for skill_name, keys in skill_technique_keys(Path(__file__).resolve().parents[1]).items():
                 can_cu_tu_che += unknown_key_rows(skill_name, keys, kho_keys)

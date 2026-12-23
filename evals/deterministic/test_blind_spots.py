@@ -23,6 +23,12 @@ def test_nhan_dien_so_song_qua_frontmatter():
     assert is_living_doc('không frontmatter') is False
 
 
+def test_so_song_da_dong_khong_con_phai_lon_dan():
+    assert is_living_doc('---\nloai: so-song\nstatus: closed\n---\nthân') is False
+    assert is_living_doc('---\nloai: "so-song"\nstatus: "closed"\n---\nthân') is False
+    assert is_living_doc('---\nloai: so-song\nstatus: open\n---\nthân') is True
+
+
 def test_nguong_so_song_hop_ly():
     assert 7 <= LIVING_DOC_STALE_DAYS <= 90
 
@@ -152,3 +158,9 @@ def test_lech_dau_khong_file_thi_khong_co_dong_nao():
 
 def test_nguong_goi_ten_tung_file_du_nho_de_khong_lan_bao_cao():
     assert 1 <= INLINE_NAMES_CAP <= 5
+
+
+def test_moi_loai_diem_mu_co_nhan_tieng_viet():
+    """Báo cáo sáng không in mã máy thô (luật cấm mã trong văn cho người đọc)."""
+    from llmops.blind_spots import blind_spot_rows
+    assert blind_spot_rows("can-cu-nhap-het-han", "`k`", "x").startswith("[căn cứ nháp quá hạn]")

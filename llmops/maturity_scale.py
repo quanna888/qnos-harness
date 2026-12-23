@@ -2,7 +2,7 @@
 (project Harness vận hành vault): trả lời câu "harness kỳ này khá hơn kỳ trước
 không" bằng số đếm tất định trên vết, không giám khảo LLM.
 
-Khung 5 chiều mượn Better Harness của Qoder (nguồn: file (C) Cơ chế — Qoder
+Khung 5 chiều mượn Better Harness của Qoder (căn cứ `qoder-repo-wiki`; nguồn: file (C) Cơ chế — Qoder
 Knowledge Engine trong vault, mục Better Harness); cách chấm thì khác nguyên
 bản có chủ đích — Qoder chấm bằng agent nên điểm dao động, harness có vết tất
 định nên neo mỗi chiều vào một số đếm:

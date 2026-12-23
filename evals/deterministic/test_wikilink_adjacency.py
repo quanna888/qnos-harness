@@ -9,7 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from llmops.wikilink_adjacency import (_is_candidate, index_names, has_objective, reverse_map,
                             gloss, filter_orphans, filter_isolated,
-                            tim_dataview_folder)
+                            tim_dataview_folder, parse_dataview_blocks,
+                            dataview_covered)
 
 
 # --------------------------------------------- ai được xét làm ứng viên mồ côi
@@ -119,3 +120,104 @@ def test_co_objective_doc_frontmatter():
     assert has_objective('---\nobjective: "làm gì"\nstatus: nháp\n---\nthân') is True
     assert has_objective('---\nstatus: nháp\n---\nthân') is False
     assert has_objective("không frontmatter") is False
+
+
+# ------------------------------- mục lục Dataview liệt kê cả cây thư mục con
+
+KHOI_CA_CAY = """```dataview
+TABLE WITHOUT ID file.link AS "File"
+FROM "QN OS/03 Projects/P"
+WHERE file.name != "README" AND file.name != "CLAUDE" AND !contains(file.name, "Index")
+SORT file.mtime DESC
+LIMIT 2
+```"""
+
+
+def test_doc_khoi_dataview_chi_loai_theo_ten():
+    [b] = parse_dataview_blocks(KHOI_CA_CAY)
+    assert b["folder"] == "QN OS/03 Projects/P"
+    assert b["name_only"] is True
+    assert b["limit"] == 2 and b["sort_mtime_desc"] is True
+    assert b["excluded_names"] == ["README", "CLAUDE"] and b["excluded_contains"] == ["Index"]
+
+
+def test_doc_khoi_dataview_loc_hep_khong_phai_chi_loai_theo_ten():
+    khoi = '```dataview\nLIST\nFROM "QN OS/03 Projects"\nWHERE file.name = "README"\n```'
+    [b] = parse_dataview_blocks(khoi)
+    assert b["name_only"] is False
+
+
+def test_phu_ca_cay_theo_limit_va_thu_tu_sua_moi_nhat():
+    mtimes = {
+        "QN OS/03 Projects/P/README.md": 99,
+        "QN OS/03 Projects/P/(C) 00 — P Index.md": 98,
+        "QN OS/03 Projects/P/con/(C) moi.md": 30,
+        "QN OS/03 Projects/P/con/(C) giua.md": 20,
+        "QN OS/03 Projects/P/con/(C) cu.md": 10,
+        "QN OS/03 Projects/Q/(C) khac.md": 50,
+    }
+    covered = dataview_covered(parse_dataview_blocks(KHOI_CA_CAY), mtimes)
+    assert covered == {"QN OS/03 Projects/P/con/(C) moi.md", "QN OS/03 Projects/P/con/(C) giua.md"}
+
+
+def test_phu_ca_cay_khi_khong_co_limit():
+    khoi = KHOI_CA_CAY.replace("LIMIT 2\n", "")
+    mtimes = {"QN OS/03 Projects/P/a/(C) x.md": 1, "QN OS/03 Projects/P/b/(C) y.md": 2}
+    assert dataview_covered(parse_dataview_blocks(khoi), mtimes) == set(mtimes)
+
+
+def test_khong_phu_khi_limit_ma_khong_sap_theo_ngay_sua():
+    khoi = KHOI_CA_CAY.replace("SORT file.mtime DESC", "SORT file.name ASC")
+    mtimes = {"QN OS/03 Projects/P/a/(C) x.md": 1}
+    assert dataview_covered(parse_dataview_blocks(khoi), mtimes) == set()
+
+
+def test_khong_phu_khi_loc_hep():
+    khoi = '```dataview\nLIST\nFROM "QN OS/03 Projects"\nWHERE file.name = "README"\n```'
+    mtimes = {"QN OS/03 Projects/P/con/(C) x.md": 1}
+    assert dataview_covered(parse_dataview_blocks(khoi), mtimes) == set()
+
+
+def test_loc_mo_coi_va_co_lap_mien_file_da_duoc_muc_luc_liet_ke():
+    d = "QN OS/03 Projects/P/con/(C) x.md"
+    assert filter_orphans([d], {}, [], covered={d}) == []
+    assert filter_isolated([d], {}, {}, {d}, covered={d}) == []
+
+
+def test_khong_phu_khi_khoi_chi_dem_theo_nhom():
+    """Khối GROUP BY chỉ đếm số file theo thư mục, không liệt kê từng file."""
+    khoi = KHOI_CA_CAY.replace("SORT file.mtime DESC\nLIMIT 2\n", "GROUP BY file.folder\n")
+    mtimes = {"QN OS/03 Projects/P/a/(C) x.md": 1}
+    assert dataview_covered(parse_dataview_blocks(khoi), mtimes) == set()
+
+
+def _khong_phu(khoi):
+    mtimes = {"QN OS/03 Projects/P/a/(C) x.md": 1}
+    return dataview_covered(parse_dataview_blocks(khoi), mtimes) == set()
+
+
+def test_khong_phu_khi_where_thu_hai_hoac_vế_and_xuong_dong():
+    assert _khong_phu('```dataview\nLIST\nFROM "QN OS/03 Projects/P"\nWHERE file.name != "A"\nWHERE contains(file.tags, "x")\n```')
+    assert _khong_phu('```dataview\nLIST\nFROM "QN OS/03 Projects/P"\nWHERE file.name != "A"\n  AND contains(file.tags, "x")\n```')
+
+
+def test_khong_phu_khi_from_co_them_dieu_kien():
+    assert _khong_phu('```dataview\nLIST\nFROM "QN OS/03 Projects/P" AND #tag\n```')
+    assert _khong_phu('```dataview\nLIST\nFROM "QN OS/03 Projects/P" AND -"QN OS/03 Projects/P/a"\n```')
+
+
+def test_khong_phu_khi_truy_van_task_hoac_flatten():
+    assert _khong_phu('```dataview\nTASK\nFROM "QN OS/03 Projects/P"\n```')
+    assert _khong_phu('```dataview\nLIST\nFROM "QN OS/03 Projects/P"\nFLATTEN file.lists AS l\n```')
+
+
+def test_khong_phu_khi_sort_cuoi_khong_phai_ngay_sua():
+    khoi = KHOI_CA_CAY.replace("SORT file.mtime DESC", "SORT file.mtime DESC\nSORT file.name ASC")
+    assert _khong_phu(khoi)
+
+
+def test_limit_xep_hang_tinh_ca_file_ngoai_vung_quet():
+    """File ngoài vùng quét (ví dụ thư mục bị loại khỏi ứng viên) vẫn chiếm chỗ trong N dòng đầu."""
+    mtimes = {"QN OS/03 Projects/P/con/(C) moi.md": 30, "QN OS/03 Projects/P/con/(C) cu.md": 10}
+    rank = {**mtimes, "QN OS/03 Projects/P/.venv/x.md": 40, "QN OS/03 Projects/P/z/y.md": 35}
+    assert dataview_covered(parse_dataview_blocks(KHOI_CA_CAY), mtimes, rank) == set()

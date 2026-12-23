@@ -166,7 +166,7 @@ Logic chuẩn ngành để soi cột Nguồn cung (Build/Buy/Partner) — chỉ 
 
 - **TOGAF ADM** — gap analysis (baseline/target/consolidated gaps → work package), building block ABB/SBB, capability-based planning, cấu trúc nguyên tắc.
 - **Ross · Weill · Robertson — "Enterprise Architecture as Strategy"** — operating model (chuẩn hóa × tích hợp), core diagram một trang cho lãnh đạo, 4 nấc trưởng thành, EA phải nằm trong quy trình quyết định (không thì là shelfware).
-- **Kotusev — "The Practice of Enterprise Architecture"** — mô hình CSVLOD (Considerations · Standards · Visions · Landscapes · Outlines · Designs), vòng đời sống vs gắn-dự-án, 8 loại artifact thực sự được dùng, "duality" = artifact tốt phục vụ đồng thời 2 nhóm stakeholder.
+- **Kotusev — "The Practice of Enterprise Architecture"** (khóa `kotusev-csvlod` trong kho căn cứ) — mô hình CSVLOD (Considerations · Standards · Visions · Landscapes · Outlines · Designs), vòng đời sống vs gắn-dự-án, 8 loại artifact thực sự được dùng, "duality" = artifact tốt phục vụ đồng thời 2 nhóm stakeholder.
 - **ISO/IEC/IEEE 42010** — stakeholder · concern · viewpoint/view · correspondence rules (mọi app phải map capability, không mồ côi).
 - **Greefhorst & Proper — "Architecture Principles"** — nguyên tắc = Phát biểu + Lý do + Hệ quả; phải kiểm được và được dùng.
 - **BIZBOK (Business Architecture Guild)** — kiểm định capability, leveling/MECE, đặt tên, anti-pattern giả danh.

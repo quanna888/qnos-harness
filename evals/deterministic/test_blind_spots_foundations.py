@@ -94,3 +94,22 @@ def test_draft_expiry_khoa_chua_commit_thi_tha():
     rows = B.foundation_draft_expiry_rows({"a": "nháp"}, {"a": 1}, {"a": None})
     assert rows == []
 
+
+
+def test_can_cu_keys_doc_khoa_mot_tu_va_khoa_bat_dau_bang_so_o_o_dau_bang():
+    doc = ("# Tài liệu\n\n## Căn cứ\n\n| Khóa | Tên | Áp vào đâu trong file này |\n|---|---|---|\n"
+           "| `okr` | OKR | Bước 1 |\n| `4dx-execution` | 4DX | Bước 3 |\n"
+           "| `kaizen` | Kaizen | Bước 4 |\n| `five-whys` | Năm lần tại sao | Bước 2 |\n")
+    assert B.can_cu_keys(doc) == ["okr", "4dx-execution", "kaizen", "five-whys"]
+
+
+
+def test_can_cu_keys_khong_doc_o_dau_cua_bang_khac_trong_muc():
+    doc = ("# Tài liệu\n\n## Căn cứ\n\n| Công cụ | Ghi chú |\n|---|---|\n| `python` | chạy script |\n")
+    assert B.can_cu_keys(doc) == []
+
+
+def test_mentioned_keys_bat_khoa_trong_dau_nhay_nguoc_o_bat_ky_dau():
+    kho = {"wardley-mapping", "okr", "five-whys"}
+    text = "Ghi chú dùng `wardley-mapping` để vẽ, và `okr` cho mục tiêu; `khong-co` thì bỏ; five-whys trần thì bỏ."
+    assert B.mentioned_keys(text, kho) == {"wardley-mapping", "okr"}
