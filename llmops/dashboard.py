@@ -1,6 +1,6 @@
 """Dashboard local — bàn khám nghiệm theo LƯỢT, đọc traces/turn-traces.jsonl.
 
-Bố cục (thiết kế đã duyệt, xem docs/architecture.md):
+Bố cục (thiết kế đã duyệt, xem llmops/README.md):
   - Thanh đầu: ô TÌM toàn kho vết — dán câu văn sai, nhảy đến lượt đã viết nó.
   - Nav trái: các phiên trong cửa sổ gom.
   - Dải lượt ngang: mỗi vạch một lượt (xanh = có ghi file · đỏ = có cờ);

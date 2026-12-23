@@ -2,7 +2,7 @@
 
 Harness vận hành vault QN OS: Claude Code là cỗ máy chính, repo này là toàn bộ máy móc quản trị quanh nó — quy trình từng loại việc, hợp đồng agent, cổng kiểm, vết chạy, bộ đề và dashboard.
 
-Chi tiết thi công: [docs/architecture.md](docs/architecture.md). Bản thiết kế đã duyệt sống trong vault riêng, không công khai ở đây.
+Kiến trúc: [docs/architecture.md](docs/architecture.md), bản đồ tổng trỏ tới tài liệu thiết kế của từng khối.
 
 > **In English.** A governance harness for Claude Code driving a large Obsidian knowledge
 > vault. It answers one question: when the model writes something wrong into the vault,

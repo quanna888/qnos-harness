@@ -18,7 +18,7 @@ Giám đốc gõ lệnh → Claude chọn tool → PreToolUse hook → tool ch�
 - **SessionStart** — chạy khi phiên mở; stdout của hook được đưa vào NGỮ CẢNH phiên — harness dùng để tiêm instinct từ kho vòng học (bài không có từ khóa kích hoạt).
 - **UserPromptSubmit** — chạy khi Giám đốc gõ mỗi câu lệnh, trước khi model đọc; stdout được đưa vào ngữ cảnh của chính lượt đó — harness dùng để tiêm bài học có từ khóa kích hoạt khớp câu lệnh. **SessionEnd / PreCompact** chưa dùng.
 
-Bản thiết kế các hook (danh sách, quyền, phạm vi) sống ở vault: `QN OS/03 Projects/Harness vận hành vault/(C) Ticket — Áp quy ước everything-claude-code vào Đợt 2 harness.md` — lệch nhau thì ticket thắng, file này sửa theo.
+File này là bản thiết kế của khối hook (danh sách, quyền, phạm vi); danh mục cài nằm ở `manifests/hooks.json`.
 
 ## Cài đặt
 
@@ -127,10 +127,9 @@ if __name__ == "__main__":
 ## Ghi chú
 
 - Mọi lần hook chạy đều để vết trong transcript (`hook_success` / `hookEvent`) — bộ gom `llmops/turn_traces.py` đọc được, quyết định chặn hiện trên dashboard khám nghiệm theo lượt.
-- Nghiệm thu mỗi hook = một ca kiểm trong `evals/deterministic/` + một ca chạy thật ghi trong ticket thiết kế.
+- Nghiệm thu mỗi hook = một ca kiểm trong `evals/deterministic/` + một ca chạy thật.
 
 ## Liên quan
 
-- Ticket thiết kế (nguồn quyết định): `QN OS/03 Projects/Harness vận hành vault/(C) Ticket — Áp quy ước everything-claude-code vào Đợt 2 harness.md`
-- Kiến trúc thi công: `docs/architecture.md`
+- Bản đồ cả sản phẩm: `docs/architecture.md`
 - Khuôn gốc: [everything-claude-code — hooks/README.md](https://github.com/affaan-m/ECC/blob/main/hooks/README.md)

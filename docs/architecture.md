@@ -1,64 +1,100 @@
-# Kiến trúc thi công — ghi chú kỹ thuật
+# Kiến trúc qnos-harness — bản đồ tổng
 
-Tài liệu này ghi cách hiện thực; quyết định thiết kế (intent 8 thuộc tính, 6 mảnh, 3 đợt) sống ở bản thiết kế trong vault — lệch nhau thì bản trong vault thắng.
+File này là bản đồ của cả sản phẩm: harness để làm gì, gồm những khối nào, việc chảy qua các khối ra sao, luật nào áp cho mọi khối. Thiết kế chi tiết của từng khối nằm cạnh mã của khối đó; file này chỉ trỏ tới. Luật đặt tài liệu ở điều 5 của `CLAUDE.md` ở gốc kho.
 
-## Nguồn dữ liệu của LLMops
+Số đếm và danh sách (skill, hook, agent, luật) không ghi ở đây. Chúng đọc từ mã: `skills/`, `agents/`, `manifests/hooks.json`, `manifests/files.json`.
 
-- **Transcript JSONL của Claude Code** (`~/.claude/projects/<slug dự án>/*.jsonl`): mỗi phiên một file, mỗi dòng một sự kiện — máy ghi, không phải model tự khai. Hai slug đang quét khai ở `llmops/config.py`.
-- **Thư mục con của phiên** `<phiên>/subagents/`: mỗi subagent một cặp `agent-*.jsonl` + `agent-*.meta.json`; nối với lượt cha qua `toolUseId`.
-- Các trường giàu tín hiệu đã dùng: `entrypoint`/`version`/`permissionMode` (cửa vào) · attachment `nested_memory` (CLAUDE.md nạp giữa phiên, kèm toàn văn) · `compactMetadata` + `isCompactSummary` (nén ngữ cảnh: token vứt + bản tóm tắt) · attachment `hook_success`/`async_hook_response` với `hookEvent` (pre/post/stop, cả `PostToolUseFailure`) · `attributionSkill` + attachment `invoked_skills` (skill chạy trong lượt).
+## Harness để làm gì
 
-## Đơn vị vết = LƯỢT
+Harness là bộ công cụ bọc quanh Claude Code để việc Claude làm cho Giám đốc trong vault đúng chuẩn mà không dựa vào lời dặn. Nó phải đạt tám thuộc tính:
 
-Một lượt = một lần Giám đốc gõ lệnh, tới khi Claude dừng lại chờ. Ranh giới cắt theo dòng `type=user` không meta / không sidechain / nội dung là chuỗi người gõ. Subagent nhúng làm bản ghi con của lượt; reads/writes/skill của subagent gộp vào lượt cha khi chấm.
+| Thuộc tính | Nghĩa một câu | Khối giữ |
+|---|---|---|
+| Định tuyến | Việc vào được xếp đúng loại; mỗi loại một quy trình chuẩn | `skills/` |
+| Nạp tri thức | Mỗi loại việc có danh sách nguồn phải đọc trước khi làm | `rules/`, `skills/`, `hooks/` |
+| Cổng kiểm cưỡng bức | Máy kiểm tự chạy khi ghi file và trước khi kết phiên; trượt là phải sửa | `hooks/`, `gates/` |
+| Vết theo lượt | Mỗi lượt để lại một dòng ghi: làm gì, cổng nào chạy, đạt hay trượt, file nào đổi | `llmops/`, `traces/` |
+| Vòng học | Lỗi bị bắt thành bài học và ca kiểm hồi quy; đổi luật hay skill phải qua bộ đề và Giám đốc duyệt | `llmops/`, `instincts/`, `evals/`, `install/` |
+| Thợ chuyên biệt | Mỗi loại việc lặp lại có skill và agent riêng, khai khuôn và quyền dùng công cụ | `skills/`, `agents/` |
+| Kho riêng, vault nhận bản máy sinh | Kho này là bản gốc của mọi máy móc; vault chỉ nhận bản vật hóa và sản phẩm đầu ra | `install/`, `manifests/` |
+| Đo trước, dựng thợ sau | Vết, dashboard và phép chấm có trước; thợ mới được đo ngay từ lần chạy đầu | `llmops/` |
 
-## Luật tra-trước-viết — sống ở vault, không sống ở config
+Năm nguyên tắc mà mọi thiết kế trong kho phải quy về được:
 
-- Luật khai thành bảng kẹp giữa cặp dấu `<!-- tra-truoc-viet:start/end -->` trong CLAUDE.md của vault (`QN OS/CLAUDE.md` = luật chung; CLAUDE.md vùng nào giữ luật vùng đó, vd `07 EA Artifacts/CLAUDE.md`). Một file hai độc giả: người đọc thấy bảng thường, máy bóc theo cặp dấu.
-- Quy ước ô nguồn: mỗi token backtick là một điều kiện AND · `HOẶC` tách phương án · `skill:tên` = lượt chạy skill đó tính là đã nạp chuẩn.
-- `llmops/rule_matcher.py` bóc luật từ HAI phía: (a) ngữ cảnh thật của lượt (khối claudeMd đầu phiên + `nested_memory`, tích lũy cả phiên) và (b) vault hiện hành. Từ đó verdict 3 trạng thái: **đạt** · **vi phạm** (luật nạp mà tra thiếu — lỗi vùng LLM agent) · **luật chưa nạp** (luật hiện hành nhưng không vào ngữ cảnh — lỗi vùng System prompt, sửa cấu hình nạp chứ không sửa model). "Tra" tính đến TRƯỚC lần ghi đầu vào mỗi (file × luật); tra sau khi viết không tính.
+1. **Cỗ máy chính là Claude Code, dùng nguyên sức.** Không có chương trình trung gian gọi model. Mọi cấu phần là đồ chính hãng của Claude Code (skill, subagent, hook) cộng script Python thuần.
+2. **Quản trị bằng cơ chế, không bằng lời dặn.** Luật muốn có hiệu lực phải thành file, script hoặc hook chạy được. Phần không ép cứng được thì phát hiện qua vết.
+3. **Kiểm tất định tách khỏi giám khảo.** Thứ máy kiểm được thì script kiểm và chặn. Thứ phải đọc hiểu thì một phiên riêng không mang ngữ cảnh của người viết chấm sau.
+4. **Vault chỉ nhận bản máy sinh.** Sửa ở kho này rồi `make release`; bản trong vault mang `generated_from:` và bị hook chặn sửa tay.
+5. **Một file hai độc giả.** Quy trình cho model và dữ liệu cho máy chấm nằm cùng một file skill, không nuôi hai nguồn song song.
 
-## Đường ống
+Phạm vi: harness phục vụ phiên Giám đốc ra lệnh và hai việc chạy theo lịch (ca đêm, theo dõi tín hiệu).
+
+## Các khối
+
+Mỗi khối là một thư mục cấp một. Cột "Tài liệu thiết kế" là nơi đọc tiếp.
+
+| Khối | Trách nhiệm | Tài liệu thiết kế |
+|---|---|---|
+| `rules/` | Bản gốc luật của vault và luật cá nhân, nạp vào ngữ cảnh theo `paths:` | `CLAUDE.md` gốc kho, điều 1 |
+| `skills/` | Quy trình từng loại việc. Skill dạng đồ thị có nút script, nút phán đoán và điểm dừng hỏi Giám đốc | `skills/<tên>/source/README.md` |
+| `agents/` | Hợp đồng của từng thợ: vai, quy trình, bảo mật, format, tiêu chí dừng, quyền dùng công cụ, cách xử lý khi thiếu dữ liệu | Từng file trong `agents/` |
+| `hooks/` | Máy chạy theo sự kiện của Claude Code: chặn, nhắc, nạp, chấm ngay trong phiên | `hooks/README.md` |
+| `gates/` | Máy kiểm chạy trên một file sản phẩm | `gates/README.md` |
+| `llmops/` | Gom vết theo lượt, chấm, dashboard, ca đêm, bảng điểm skill và luật | `llmops/README.md` |
+| `instincts/` | Mẫu kho bài học; kho thật nằm ngoài git ở `~/.config/qnos/instincts/` | `docs/learning-loop.md` |
+| `evals/` | Bộ đề máy (`deterministic/`), bộ đề giám khảo (`judged/`), ca hồi quy từ lỗi thật (`dataset/`); ba ngăn tách hẳn | `evals/dataset/README.md`, `evals/judged/README.md` |
+| `install/`, `manifests/` | Vật hóa kho vào vault theo danh mục; nghi thức phát hành | `install/README.md` |
+| `workflows/` | Việc máy tự chạy: pre-commit chạy bộ đề, lịch ca đêm | `workflows/README.md` |
+| `tools/` | Script tiện ích của kho | `tools/README.md` |
+| `traces/` | Vết chạy, không vào git | `llmops/README.md` |
+
+Mức ép của hợp đồng agent: ba mục ép cứng được (quyền dùng công cụ do Claude Code chặn theo khai báo, đường dẫn cấm do hook chặn, format do hook lint và hook kết phiên). Bốn mục còn lại (đúng thứ tự quy trình, nạp đủ tri thức, tiêu chí dừng, xử lý thiếu dữ liệu) máy phát hiện qua vết và giám khảo chấm sau.
+
+## Một việc chảy qua các khối
 
 ```
-turn_traces.py  đọc transcript + subagents MỘT LẦN → traces/turn-traces.jsonl
-              (mỗi dòng MỘT LƯỢT: dữ liệu từng ô sơ đồ + hooks + nén ngữ cảnh
-               + luật đã nạp + gate verdict + 4 phép chấm + subagent nhúng)
-turn_checks.py     4 phép chấm mức lượt: bảo mật · format (lint_document) ·
-              tra-trước-viết (qua rule_matcher.py) · mã EA (gates/lint_ea_artifact theo artifact D)
-session_recap.py      sinh recap 2–3 câu mỗi phiên bằng Haiku (`claude -p`) lúc build —
-              cache traces/session-recap.json theo (phiên, số lượt); phiên không đổi
-              không tốn token lại; QNOS_RECAP=0 tắt sinh mới (chỉ dùng cache)
-dashboard.py  → dashboard/index.html (tự chứa, mở local, make serve → :9831)
+Giám đốc gõ lệnh
+  → hook nạp bài học khớp câu lệnh        hooks/
+  → skill của loại việc nạp nguồn phải đọc skills/, rules/
+  → agent làm việc trong vault            agents/
+  → mỗi lần ghi file: hook lint, trượt
+    thì trả lỗi cho model tự sửa          hooks/, gates/
+  → kết phiên: hook tổng kiểm             hooks/
+  → sản phẩm vào vault
+
+Sau phiên
+  → gom vết theo lượt, chấm               llmops/
+  → ca đêm: chưng bài học, lint toàn
+    vault, báo cáo sáng                   llmops/
+  → Giám đốc duyệt đề xuất → sửa kho
+    → bộ đề xanh → make release           evals/, install/
 ```
 
-## Dashboard — bàn khám nghiệm theo lượt
+Loại việc có vòng nghiên cứu thì agent nghiên cứu chạy trước, agent viết chỉ viết từ bản tóm có nguồn. Skill không gọi skill khác; chuỗi nhiều skill do `skills/run-workflow` xâu theo file YAML trong `skills/run-workflow/workflows/`.
 
-- **Mục đích:** Giám đốc cầm một lỗi, lần ngược ra lượt gây lỗi, khoanh vùng nguyên nhân trên sơ đồ để chọn giải pháp đúng vùng.
-- **Cửa chính:** ô tìm trên thanh đầu — dán câu văn sai, máy quét nội dung các lần Edit/Write của mọi lượt đã gom (kể cả trong subagent) → bấm kết quả nhảy thẳng vào lượt.
-- **Điều hướng ba tầng:** nav phiên → dải lượt ngang (vạch xanh = có ghi file · đỏ = có cờ) → sơ đồ đổ số của MỘT lượt đang chọn; bấm subagent trong ô Agentic Tools thì sơ đồ đổi chủ thể (breadcrumb + nút quay ra).
-- **Sơ đồ:** bản vẽ tọa độ tĩnh 1300×900, giữ bố cục ba khung (đỏ Harness · cam Loop · xanh LLM Ops). Khác bản phiên cũ: thêm ô **Hooks** (pre/post/stop + lần báo lỗi) trong khung Loop · **Reply đổi thành Result** (file ghi, đoạn cũ so đoạn mới) · Gateway chỉ nói cửa vào (`entrypoint · version · permissionMode`) · Deterministic = 4 phép chấm. Tên ô cố định, số liệu đứng SAU tên.
-- **Luật gắn nhãn (đã chốt):** theo CƠ CHẾ — mỗi sự kiện đúng một nhà (mọi tool call ở Agentic Tools); ô vay mượn không giữ log, chỉ hiện chỉ số suy ra (Retrieval Gate = verdict của rule_matcher.py). LLM-as-judge · Gate · Release vẽ mờ "chưa lắp" (Đợt 2–3).
+## Ba mặt tổ chức mọi việc
 
-## Giới hạn hiện tại — biết mà không giấu
+Mọi việc được xếp theo ba mặt độc lập, mỗi mặt quyết một phần của harness:
 
-- Phiên trước ngày khối luật vào vault chấm ra "luật chưa nạp" (đúng sự thật lịch sử), không ra "vi phạm".
-- Phép format lint TRẠNG THÁI HIỆN TẠI của file — file đã được phiên sau sửa sạch thì không còn tính lỗi.
-- Vi phạm bảo mật chỉ khoanh vùng; Giám đốc chỉ định trực tiếp là ngoại lệ hợp lệ mà máy không phân biệt được.
-- Log mỗi ô có trần số mục (khai ở `turn_traces.CAP`) — log đầy đủ vẫn nằm trong transcript gốc.
-- Tra cứu của subagent gộp vào cuối chuỗi reads của lượt cha tại điểm gọi — đủ đúng cho chấm "trước/sau", chưa xếp xen kẽ tuyệt đối khi nhiều agent chạy song song.
+| Mặt | Câu hỏi | Quyết phần nào |
+|---|---|---|
+| Hoạt động | Claude làm việc theo trình tự nào? | Đồ thị skill nào chạy |
+| Sản phẩm | Claude làm ra thứ gì? | Bộ khuôn nào được nạp |
+| Lĩnh vực nghiệp vụ | Việc thuộc mảng nào? | Ngữ cảnh và nguồn bằng chứng được nạp, qua `CLAUDE.md` của project trong vault |
 
-## Vòng học — khuôn bản ghi và hai cửa nạp
+Một hoạt động trên một sản phẩm chỉ có một cách làm. Bảng hoạt động, động từ và đối tượng của tên skill ở điều 8 của `CLAUDE.md` gốc kho; luật "một việc, một cách làm" ở điều 9, thi hành bằng skill `improve-harness`.
 
-Thiết kế sống ở ticket «Khuôn bài học có từ khóa kích hoạt và nhãn hiệu quả» trong vault (project Harness vận hành vault); mục này chỉ ghi cách hiện thực. Khuôn mượn giao thức phản tỉnh của Harness² (Google Research, arXiv 2610.14224, hàm `experience()` trong `harness2/core/prompts.py`): bài học phải có tình huống kích hoạt, bằng chứng và nhãn hiệu quả, không chỉ điểm tin cậy.
+## Các cơ chế chạy qua nhiều khối
 
-- **Bản ghi** (`~/.config/qnos/instincts/instinct-store.jsonl`, khóa tiếng Anh): `content` · `cue` (danh sách từ khóa kích hoạt) · `evidence` · `verdict` (`confounded` mặc định · `helped` · `no_effect` · `hurt`) · `verdict_at` · `verdict_note`, cộng sáu trường cũ. `learning_loop.normalize_instinct` bù mặc định lúc đọc nên kho cũ không cần chuyển đổi.
-- **Chưng từ sổ** (`learning_loop.distill_from_lessons`): lời dặn lấy từ nhãn «Luật rút ra» hoặc «Suy ra» (kể cả «Suy ra (mốc kích hoạt)»); bằng chứng từ «Lỗi» / «Chuyện xảy ra» / «Bối cảnh»; từ khóa từ «Từ khóa kích hoạt», tách bằng dấu chấm giữa; dòng «TÁI PHẠM» đặt `verdict = no_effect`. Khi trộn vào kho, `cue` và `evidence` theo sổ; `verdict` do người đặt (có `verdict_at`) thì máy không ghi đè.
-- **Hai cửa nạp**, cùng ngưỡng 0,7 và cùng luật loại nhãn `no_effect` / `hurt`: `hooks/load_instincts.py` (SessionStart) nạp tối đa 6 bài KHÔNG có `cue`; `hooks/load_instincts_for_prompt.py` (UserPromptSubmit) nạp tối đa 3 bài có một từ khóa nằm trong câu lệnh vừa gõ, mỗi bài một lần trong một phiên (sổ đã nạp ở `~/.config/qnos/instincts/prompt-injected/<session>.json`, tự dọn sau 7 ngày). Thêm từ khóa cho một bài là chuyển nó từ cửa đầu phiên sang cửa theo lệnh.
-- **Cửa ra cho nhãn xấu:** `learning_loop.red_flags` liệt kê bài sống mang `no_effect` / `hurt`; `night_shift.py` nối vào mục cờ đỏ của báo cáo sáng. `make learn` khi không có bài mới in «không có bài học mới — kết quả hợp lệ» kèm hai dòng độ phủ (`coverage_lines`).
+| Cơ chế | Đi qua | Tài liệu |
+|---|---|---|
+| Vòng học | Sổ bài học của vault, `llmops/`, `instincts/`, `hooks/`, ca đêm | `docs/learning-loop.md` |
+| Ba đồ thị | `skills/`, vết lần chạy skill, script nạp Neo4j | `docs/three-graphs.md` |
 
-## Quy ước code
+## Luật áp cho mọi khối
 
-- Python thuần stdlib, không thư viện ngoài; hàm chấm là hàm thuần để bộ đề trong `evals/deterministic/` kiểm được.
-- Đường dẫn/hằng số chỉ khai ở `llmops/config.py`; riêng LUẬT không khai ở config — luật sống trong CLAUDE.md vault.
-- Nhãn hiển thị trên dashboard bằng tiếng Việt đầy đủ, không mã tự chế.
+- **Ranh giới ghi Neo4j.** Chỉ script nạp được ghi vào Neo4j. Agent chỉ đọc qua MCP chỉ đọc. Chi tiết ở `docs/three-graphs.md`.
+- **Kho công khai.** Không câu văn, số liệu hay tên người thật của vault trong kho. Phần riêng tư của một skill nằm ở `skills/<tên>/learned/`, bị `.gitignore` chặn.
+- **Secret.** Khóa và token nằm ở `~/.config/qnos/`, ngoài mọi kho; `mcp-configs/` chỉ giữ khuôn có chỗ điền biến môi trường.
+- **Phát hành.** Bộ đề xanh và Giám đốc xác nhận rồi mới vật hóa vào vault. Ca đêm và mọi máy khác chỉ đề xuất.
+- **Tên.** Định danh máy bằng tiếng Anh, nhãn hiển thị bằng tiếng Việt; dạng tên theo vai, ở điều 8 của `CLAUDE.md` gốc kho.

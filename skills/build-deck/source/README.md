@@ -5,7 +5,54 @@
 | `procedure.schema.json` | Lược đồ AIP loại procedure (bản v0.3a3), chép nguyên; `metadata.aip.schemaId` trong SKILL.md trỏ đúng `$id` của file này. |
 | `README.md` | File này: ý định, cách chia nút, lựa chọn kỹ thuật. |
 
-Thiết kế và quyết định nằm ở effort `QN OS/tasks/presentation-harness/` trong vault.
+## Ý định và bốn lớp
+
+`build-deck` nhận nội dung đã duyệt và trả về file PowerPoint sửa được chữ. Nó chạy sau `write-document` trong chuỗi `talk-with-slides`, hoặc chạy thẳng khi Giám đốc chỉ cần làm slide. Lỗi cần chặn phần lớn là hình nói khác nội dung, không phải hình vẽ xấu, nên lớp Điều khiển là phần quan trọng nhất.
+
+| Lớp | Câu hỏi lớp này trả lời | Thứ phải có |
+|---|---|---|
+| Ngữ cảnh | Slide đẹp và đúng ý trông thế nào? | Thư viện cách bày tra theo câu hỏi, bộ nhận diện, bài học về slide |
+| Điều khiển | Slide này phải cho người xem thấy vật gì? | Bản phác sáu ý cho từng slide, Giám đốc duyệt trước khi vẽ |
+| Hành động | Vẽ vật đó bằng gì? | Hàm vẽ riêng của từng slide, dùng khối chung |
+| Quan sát | Người nghe nhìn slide có hiểu đúng ý không? | Máy soát hình học; người xem chỉ nhìn ảnh trả lời câu hỏi của từng slide |
+
+Bốn lỗi mà đồ thị biến thành nút kiểm:
+
+| Lỗi | Lớp chặn |
+|---|---|
+| Sơ đồ gồm các khối trống, không nhãn | Quan sát |
+| Hình chính không vẽ chủ ngữ của tiêu đề | Điều khiển |
+| Dùng hình liệt kê cho một quan hệ ghép cặp | Điều khiển |
+| Dựng slide như trang văn bản đọc: nhiều chữ, không hình | Điều khiển, Quan sát |
+
+## Chỗ đứng trong chuỗi bài có slide
+
+Skill không gọi skill khác. Bài có slide chạy chuỗi `talk-with-slides` của `run-workflow`:
+
+| Bước | Skill | Chế độ chạy |
+|---|---|---|
+| 1 | `write-document`, chặng 1 tới hết chặng 4 | Dừng trước bước Giám đốc duyệt, vì bước 3 của chuỗi thay nó |
+| 2 | `build-deck` | Nhận nội dung đã khóa: lấy câu chốt từ tiêu đề từng slide, bỏ `approve-sketch-table` và `director-review` |
+| 3 | `revise-from-feedback`, chế độ artifact-review | Phát hành trang mỗi slide một ảnh kèm lời nói, đọc comment, kiểm phiên bản đang chạy trước mỗi lần sửa |
+| 4 | `write-document` chỉ xuất, rồi `build-deck` ghi kết quả | Xuất DOCX và PPTX, nhận bản gửi đi, ghi mẫu được duyệt |
+
+Comment trên trang duyệt xử lý theo loại:
+
+| Loại comment | Sửa ở đâu | Chạy lại từ đâu |
+|---|---|---|
+| Đổi số hoặc ý | `evidence.json`, lời nói, câu chốt của slide | Chấm số, rồi dựng lại slide đó |
+| Cần số hoặc nguồn mới | Agent `researcher` tìm nguồn, ghi dòng mới vào `evidence.json` | Chấm số, rồi dựng lại slide đó |
+| Đổi cách bày hình | Bản phác và hàm vẽ của slide | Vẽ, rồi soát lại slide đó |
+| Bỏ hoặc gộp slide | Danh sách slide và lời nói | Chấm mục đích, rồi dựng lại cả bộ |
+
+Từ lúc phát hành, trang duyệt là bản gốc. Khi Giám đốc nhận file PPTX về sửa tay thì file đó thành bản gốc và không dựng đè.
+
+## Cái giá
+
+- Mỗi bộ slide có thêm một lần Giám đốc duyệt bảng phác hình.
+- Mỗi slide vẽ riêng nên tốn công hơn đổ chữ vào khuôn, và kiểu dáng dễ lệch giữa các slide. Bộ nhận diện và khối dùng chung giảm phần lệch này.
+- Máy phải có Node và macOS (Quick Look để xuất ảnh).
+- Người xem chỉ nhìn ảnh tốn thêm lượt gọi model cho mỗi slide.
 
 ## Nút script và nút phán đoán
 

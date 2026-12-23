@@ -195,15 +195,26 @@ def _chay_module(mod_args: list[str], env_extra: dict[str, str] | None = None) -
 
 
 def _lint_whole_vault() -> tuple[str, list[str]]:
+    """Lint mọi file (C) ngoài vùng miễn. Phép kiểm 15 và 16 (tham chiếu trần, xuất xứ
+    lẫn trong thân bài) chạy ở chế độ ĐẾM: số đếm vào dòng kết quả để đo báo nhầm,
+    không vào danh sách file lỗi. Bật chặn là quyết định riêng của Giám đốc."""
     errors: list[str] = []
+    dem_tham_chieu, file_tham_chieu = 0, 0
     for f in sorted(VAULT_QN_OS.rglob("(C)*.md")):
         fpath = str(f)
         if any(seg in fpath for seg in EXEMPT_SEGMENTS) or "/.claude/" in fpath:
             continue
         errs = lint(fpath)
-        if errs:  # None = máy-sinh miễn lint
+        if errs is None:  # máy-sinh miễn lint
+            continue
+        if errs:
             errors.append(f"{f.name} — {len(errs)} lỗi lint máy (dòng đầu: {errs[0][1][:80]})")
-    return f"{len(errors)} file lỗi", errors
+        them = len(lint(fpath, quet_tham_chieu=True)) - len(errs)
+        if them:
+            dem_tham_chieu += them
+            file_tham_chieu += 1
+    return (f"{len(errors)} file lỗi · chế độ đếm: {dem_tham_chieu} chỗ tham chiếu trần "
+            f"hoặc xuất xứ lẫn trong {file_tham_chieu} file"), errors
 
 
 def _repeated_rule_violations(turns_list: list[dict], threshold: int = 2) -> list[str]:

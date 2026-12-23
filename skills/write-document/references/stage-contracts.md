@@ -1,6 +1,6 @@
 # Hợp đồng giữa sáu chặng của write-document
 
-File này ghi khuôn của các file trong thư mục hồ sơ và luật nối các chặng. Thiết kế đầy đủ nằm ở ticket trong vault: `03 Projects/Harness vận hành vault/(C) Ticket — Pipeline chung viết báo cáo và tờ trình trên ba đồ thị.md`.
+File này ghi khuôn của các file trong thư mục hồ sơ và luật nối các chặng. Thiết kế của pipeline ở `source/README.md`.
 
 ## 1. Thư mục hồ sơ
 

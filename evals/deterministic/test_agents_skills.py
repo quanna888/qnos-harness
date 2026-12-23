@@ -76,7 +76,7 @@ def test_manifest_cai_du_nguon_ton_tai():
         assert src.exists(), f"manifest trỏ nguồn không tồn tại: {src}"
         assert "/QN OS/.claude/" in str(dst) or str(dst) == str(Path.home() / ".claude" / "rules") \
             or str(dst).startswith(str(Path.home() / ".claude" / "skills") + "/") \
-            or dst.name in {"CLAUDE.md", "(C) Chuẩn văn bản.md", "(C) Bản đồ quy trình làm việc.md"}
+            or dst.name in {"CLAUDE.md", "(C) Chuẩn văn bản.md"}
     ten_dich = {dst.name for _, dst in FILES} | {dst.parent.name for _, dst in FILES}
     for required in ("researcher.md", "strategy-talk-writer.md", "report-writer.md",
                 "write-document", "revise-from-feedback"):

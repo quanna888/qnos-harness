@@ -222,3 +222,21 @@ def test_bao_cao_sang_co_muc_bang_diem_tung_file_luat():
                         rule_lines=["- Chuyển sang nạp theo điều kiện: `common/testing.md`"])
     assert "## Bảng điểm từng file luật" in body and "`common/testing.md`" in body
     assert "## Bảng điểm từng file luật" not in write_report(datetime(2026, 12, 14, 3, 0), {}, [], {})
+
+
+def test_lint_vault_dem_tham_chieu_tran_ma_khong_tinh_thanh_loi(tmp_path, monkeypatch):
+    """Phép kiểm 15 và 16 chạy ở chế độ đếm trong ca đêm: số đếm vào dòng kết quả,
+    không vào danh sách file lỗi (không chặn, không thành cờ đỏ)."""
+    from llmops import night_shift
+    f = tmp_path / "(C) Mẫu.md"
+    f.write_text("---\nobjective: \"mẫu\"\nstatus: nháp\nloai: so-song\n---\n\n"
+                 "Xem ADR-12 để biết thêm.\n\n"
+                 "Việc này đã chốt (xem ticket 3 trong kho wayfinder).\n", encoding="utf-8")
+    monkeypatch.setattr(night_shift, "VAULT_QN_OS", tmp_path)
+    base = night_shift.lint(str(f))
+    tong = night_shift.lint(str(f), quet_tham_chieu=True)
+    so_dem = len(tong) - len(base)
+    assert so_dem >= 2, "file mẫu phải có ít nhất một lỗi mỗi phép kiểm"
+    ket_qua, loi = night_shift._lint_whole_vault()
+    assert "tham chiếu" in ket_qua and str(so_dem) in ket_qua
+    assert len(loi) == (1 if base else 0)

@@ -4,6 +4,7 @@
 .DS_Store
 __pycache__/
 dashboard/index.html
+dashboard/handbook.html
 skills/**/*.log
 skills/**/.state.json
 skills/**/.venv/

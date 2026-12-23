@@ -28,7 +28,7 @@ purpose: >
   nằm trong gói khuôn. Mỗi chặng ghi kết quả ra file trong thư mục hồ sơ của văn bản và chặng
   sau chỉ đọc file, nên chặng nào hỏng thì chạy lại từ đúng chặng đó. Nút script cho cùng kết
   quả mỗi lần; nút phán đoán có đầu ra đúng khuôn để nút script sau kiểm. Chặng 6 (rút bài
-  học) và các câu hỏi vào đồ thị Neo4j thuộc đợt sau của ticket thiết kế.
+  học) và các câu hỏi vào đồ thị Neo4j chưa dựng, thiết kế ở mục "Phần đã thiết kế, chưa dựng" của source/README.md.
 
 trigger_when:
   - User nói "viết báo cáo", "viết tờ trình", "soạn báo cáo gửi Tổng Giám đốc", "báo cáo tháng", "tờ trình xin kinh phí", "soạn TTr", "tờ trình mua sắm", "xin chủ trương đầu tư", "tờ trình thuê ngoài", "tổng hợp số liệu".

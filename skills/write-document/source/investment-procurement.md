@@ -4,7 +4,7 @@ Gói khuôn `investment-procurement` của skill `write-document` mang khuôn, m
 
 ## Ý định
 
-Giám đốc cần một skill viết tờ trình chia theo LOẠI tờ trình, không chia theo cấp phê duyệt; khuôn đầu tiên là tờ trình đầu tư mua sắm. Thiết kế và danh mục mẫu thật nằm ở ticket thiết kế trong vault, `03 Projects/Harness vận hành vault/(C) Ticket — Skill write-approval-memo.md`. Repo này công khai nên không chứa mẫu, số liệu hay tên người của mẫu; khuôn và bẫy được viết lại ở dạng tổng quát.
+Giám đốc cần một skill viết tờ trình chia theo LOẠI tờ trình, không chia theo cấp phê duyệt; khuôn đầu tiên là tờ trình đầu tư mua sắm. Khuôn rút từ bảy văn bản thật cùng loại, trong đó có báo cáo kết quả thẩm định và quyết định phê duyệt của một dự án, nên khuôn biết người duyệt soi gì. Repo này công khai nên không chứa mẫu, số liệu hay tên người của mẫu; khuôn và bẫy được viết lại ở dạng tổng quát, còn danh mục mẫu thật nằm ở `learned/investment-procurement/nguon-mau-that.md`.
 
 ## Nút script và nút phán đoán, phép thử đã áp
 
@@ -42,10 +42,10 @@ Không script hóa việc chọn nhánh nguồn vốn dù có bảng tiêu chí,
 | Quyết định phê duyệt chủ trương | Mapped | dùng để kiểm căn cứ pháp luật hiện hành; trường của khối thông tin chung khớp nội dung quyết định |
 | Tờ trình điều chỉnh chủ trương, tờ trình thẩm định báo cáo, tờ trình thẩm định nguồn vốn | Deliberate drop | Đây là văn bản đi kèm trong chuỗi thủ tục nhánh vốn đầu tư, dùng lại khối thông tin chung; để thành khuôn riêng khi Giám đốc cần. |
 | Báo cáo đề xuất chủ trương đầu tư | Deliberate drop | Văn bản dài khác loại, không phải tờ trình. |
-| Số liệu, tên người, tên đối tác, mức giá của mẫu | Deliberate drop | Repo công khai; bằng chứng giữ ở ticket trong vault. |
+| Số liệu, tên người, tên đối tác, mức giá của mẫu | Deliberate drop | Repo công khai; bằng chứng giữ ở `learned/investment-procurement/nguon-mau-that.md`. |
 
 ## Kiểm thử
 
 - Bộ đề máy: `evals/deterministic/test_write_approval_memo_scripts.py`, dữ liệu tổng hợp tái hiện đúng các mẫu lỗi.
 - Đối chiếu mẫu thật chạy trên máy Giám đốc, ngoài repo: script tính ra đúng từng đồng tổng mức đầu tư, NPV, IRR, thời gian hoàn vốn của một dự án đã được phê duyệt, và ngân sách còn lại của một tờ trình thuê ngoài đã ký; script soát bắt lại dòng bằng chữ lệch số, số hiệu luật sai, mục trùng số và ngày không có thật trong mẫu.
-- Kiểm thử chức năng bằng agent mới: kết quả ghi ở ticket thiết kế trong vault.
+- Kiểm thử chức năng bằng agent mới trên ba ca (thuê ngoài thiếu số ngân sách, POC báo giá ngoại tệ, dự án đầu tư không có doanh thu): mỗi lỗi script tìm được đã thành ca hồi quy trong bộ đề.

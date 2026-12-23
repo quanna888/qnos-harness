@@ -9,8 +9,7 @@ Chỉ đụng đúng mục của harness, không động ea-reviewer / skill kh�
 
 Manifest sống ở manifests/hooks.json + manifests/files.json — sửa danh mục thì sửa JSON,
 không hard-code lại vào file này. Chạy: make install · gỡ: make uninstall.
-Danh sách hook + quyền + phạm vi: hooks/README.md (bản gốc quyết định là ticket
-thiết kế trong vault, thư mục Harness vận hành vault).
+Danh sách hook + quyền + phạm vi: hooks/README.md.
 """
 
 from __future__ import annotations

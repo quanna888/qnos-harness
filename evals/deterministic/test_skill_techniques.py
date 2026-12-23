@@ -72,20 +72,6 @@ def test_overlay_dung_khuon_va_chi_khai_skill_ngoai():
                 f"{skill_name}: skill nhà thì khai frontmatter, không vào overlay"
 
 
-def test_ban_do_quy_trinh_sinh_du_moi_skill(tmp_path, monkeypatch):
-    """Test khói máy sinh bản đồ 5 ô: chạy được và phủ đủ tên mọi skill trong repo
-    lẫn skill khai ở overlay (không ghi vào repo — trỏ output ra tmp)."""
-    from tools import gen_process_map as G
-    monkeypatch.setattr(G, "OUT", tmp_path / "process-map.md")
-    G.main()
-    body = (tmp_path / "process-map.md").read_text(encoding="utf-8")
-    for f in (REPO / "skills").glob("*/SKILL.md"):
-        assert f"### {f.parent.name}" in body, f"bản đồ thiếu skill {f.parent.name}"
-    d = json.loads(OVERLAY.read_text(encoding="utf-8"))
-    for skill_name in d["skills"]:
-        assert skill_name in body, f"bản đồ thiếu skill overlay {skill_name}"
-
-
 def test_moi_khoa_khai_deu_ton_tai_trong_kho():
     kho = _kho_keys()
     if kho is None:

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cẩm nang QN OS Harness</title>
+<meta name="claude:search" content="Cẩm nang của một bộ công cụ bọc quanh Claude Code, sinh tự động từ mã nguồn. Người xem đọc tóm lược thiết kế, bấm vào sơ đồ các khối và đồ thị từng skill để xem chi tiết, và tra câu lệnh cần nói cho từng loại việc. Trang gồm ba mục có sơ đồ tương tác, bảng tra và ô lọc. Tên khác: playbook, handbook, sổ tay vận hành harness.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Bố cục: thanh đầu trang + ba mục chuyển bằng tab; mỗi sơ đồ đi kèm một ô chi tiết đứng cạnh. */
+:root {
+  --bg: #f5f7f9; --surface: #ffffff; --ink: #17202b; --muted: #5a6675; --line: #d8dee6;
+  --accent: #0f6a73; --accent-soft: #dff0f1;
+  --script: #2c5ba6; --script-soft: #e5edfb;
+  --judge: #86590a; --judge-soft: #fbf0d6;
+  --stop: #ad2848; --stop-soft: #fbe3e9;
+  --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #10151b; --surface: #18202a; --ink: #e5eaf0; --muted: #98a5b4; --line: #2b3643;
+    --accent: #5cc4cd; --accent-soft: #15343a;
+    --script: #8fb4f0; --script-soft: #1b2942;
+    --judge: #e6b95a; --judge-soft: #382d12;
+    --stop: #f08aa3; --stop-soft: #3f1f29;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10151b; --surface: #18202a; --ink: #e5eaf0; --muted: #98a5b4; --line: #2b3643;
+  --accent: #5cc4cd; --accent-soft: #15343a;
+  --script: #8fb4f0; --script-soft: #1b2942;
+  --judge: #e6b95a; --judge-soft: #382d12;
+  --stop: #f08aa3; --stop-soft: #3f1f29;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font-body); }
+code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.25; margin: 0; }
+h1 { font-size: 26px; font-weight: 700; }
+h2 { font-size: 19px; font-weight: 600; }
+h3 { font-size: 15px; font-weight: 600; }
+p { margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px 64px; display: flex; flex-direction: column; gap: 20px; }
+header.top { padding-top: 28px; display: flex; flex-direction: column; gap: 10px; }
+.lede { color: var(--muted); max-width: 72ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--muted); }
+.meta span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); padding-top: 8px; z-index: 5; }
+nav.tabs a { text-decoration: none; color: var(--muted); padding: 9px 14px; border-bottom: 3px solid transparent; font-weight: 500; }
+nav.tabs a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+section.view { display: none; flex-direction: column; gap: 28px; }
+section.view.on { display: flex; }
+.block { display: flex; flex-direction: column; gap: 12px; }
+.note { color: var(--muted); font-size: 14px; max-width: 78ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.card p { font-size: 14px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.chip { background: var(--accent-soft); color: var(--accent); border: 1px solid transparent; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-family: var(--font-mono); }
+.chip:hover, .chip.on { border-color: var(--accent); }
+.chip.plain { background: transparent; border-color: var(--line); color: var(--ink); font-family: var(--font-body); }
+.chip.plain:hover { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+ol.principles { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 82ch; }
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; font-size: 13px; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.name { white-space: nowrap; }
+.two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1040px) { .two { grid-template-columns: minmax(0, 1fr); } }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; }
+figure svg { display: block; width: 100%; height: auto; min-width: 560px; color: var(--ink); }
+figcaption { color: var(--muted); font-size: 13px; padding-top: 8px; }
+.detail { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 56px; max-height: calc(100vh - 72px); overflow-y: auto; }
+@media (max-width: 1040px) { .detail { position: static; max-height: none; } }
+.detail ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.detail .sub { color: var(--muted); font-size: 13px; }
+.kind { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 4px; padding: 1px 8px; border: 1px solid; }
+.kind.script { color: var(--script); background: var(--script-soft); }
+.kind.judgment { color: var(--judge); background: var(--judge-soft); border-radius: 999px; }
+.kind.stop { color: var(--stop); background: var(--stop-soft); border-style: double; border-width: 3px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; }
+svg .node { cursor: pointer; }
+svg .node rect { stroke-width: 1.3; }
+svg .node.script rect { fill: var(--script-soft); stroke: var(--script); }
+svg .node.judgment rect { fill: var(--judge-soft); stroke: var(--judge); }
+svg .node.stop rect { fill: var(--stop-soft); stroke: var(--stop); stroke-width: 2.6; }
+svg .node.plain rect { fill: var(--surface); stroke: var(--line); }
+svg .node.block rect { fill: var(--accent-soft); stroke: var(--accent); }
+svg .node text { fill: var(--ink); font: 12px var(--font-body); pointer-events: none; }
+svg .node.block text, svg .node.script text, svg .node.judgment text, svg .node.stop text { font-family: var(--font-mono); font-size: 11.5px; }
+svg .node.sel rect { stroke-width: 3; }
+svg .node.dim { opacity: 0.32; }
+svg .edge { fill: none; stroke: var(--muted); stroke-width: 1.1; opacity: 0.55; }
+svg .edge.hot { stroke: var(--accent); stroke-width: 2.2; opacity: 1; }
+svg .edge.dim { opacity: 0.1; }
+svg .lane { fill: var(--muted); font: 600 12px var(--font-body); letter-spacing: 0.02em; }
+.timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.timeline .card h3 { color: var(--accent); }
+.timeline li { font-size: 13.5px; }
+.timeline ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; }
+input[type="search"] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; width: min(420px, 100%); }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chain .arrow { color: var(--muted); }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 6px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Cẩm nang QN OS Harness</h1>
+    <p class="lede" id="purpose"></p>
+    <div class="meta" id="meta"></div>
+  </header>
+  <nav class="tabs" aria-label="Ba mục của cẩm nang">
+    <a href="#thiet-ke">1. Tóm lược thiết kế</a>
+    <a href="#ban-do">2. Bản đồ thành phần và cơ chế</a>
+    <a href="#van-hanh">3. Hướng dẫn vận hành</a>
+  </nav>
+
+  <section class="view" id="thiet-ke">
+    <div class="block">
+      <h2>Tám thuộc tính harness phải đạt</h2>
+      <p class="note">Mỗi ô ghi một thuộc tính và các khối giữ thuộc tính đó. Bấm tên khối để mở khối trên bản đồ.</p>
+      <div class="grid" id="attributes"></div>
+    </div>
+    <div class="block">
+      <h2>Năm nguyên tắc thiết kế</h2>
+      <ol class="principles" id="principles"></ol>
+    </div>
+    <div class="block">
+      <h2>Ba mặt xếp loại mọi việc</h2>
+      <div class="tablewrap"><table id="faces"></table></div>
+    </div>
+    <div class="block">
+      <h2>Luật áp cho mọi khối</h2>
+      <div class="tablewrap"><table id="common"></table></div>
+    </div>
+  </section>
+
+  <section class="view" id="ban-do">
+    <div class="block">
+      <h2>Một việc chảy qua các khối</h2>
+      <p class="note">Cột trái là các bước của một việc, từ lúc Giám đốc gõ lệnh tới lúc phát hành bản sửa. Cột phải là các khối của kho. Bấm một bước hoặc một khối để thấy chúng nối với nhau ở đâu.</p>
+      <div class="two">
+        <figure>
+          <svg id="flow" role="img" aria-label="Sơ đồ các bước của một việc và khối của kho mà mỗi bước dùng"></svg>
+          <figcaption>Đường nối chỉ khối mà bước đó dùng. Khối không có đường nối là khối phục vụ cho cả kho.</figcaption>
+        </figure>
+        <aside class="detail" id="blockDetail" aria-live="polite"></aside>
+      </div>
+    </div>
+    <div class="block">
+      <h2>Đồ thị của từng skill</h2>
+      <p class="note">Skill dạng đồ thị chia việc thành các nút. Chọn một skill, rồi bấm một nút để đọc nút đó làm gì.</p>
+      <div class="chips" id="skillPicker"></div>
+      <div class="legend">
+        <span class="kind script">Nút script: máy chạy, kết quả đếm được</span>
+        <span class="kind judgment">Nút phán đoán: Claude đọc và quyết</span>
+        <span class="kind stop">Điểm dừng: chờ Giám đốc trả lời</span>
+      </div>
+      <div class="two">
+        <figure>
+          <svg id="dag" role="img" aria-label="Đồ thị các nút của skill đang chọn"></svg>
+          <figcaption id="dagCaption"></figcaption>
+        </figure>
+        <aside class="detail" id="stepDetail" aria-live="polite"></aside>
+      </div>
+    </div>
+    <div class="block">
+      <h2>Chuỗi nhiều skill</h2>
+      <p class="note">Skill không gọi skill khác. Việc cần nhiều skill thì chạy theo chuỗi khai sẵn.</p>
+      <div class="grid" id="workflows"></div>
+    </div>
+    <div class="block">
+      <h2>Cơ chế chạy qua nhiều khối</h2>
+      <div class="tablewrap"><table id="mechanisms"></table></div>
+    </div>
+  </section>
+
+  <section class="view" id="van-hanh">
+    <div class="block">
+      <h2>Muốn làm việc gì thì nói gì</h2>
+      <p class="note">Mỗi dòng là một skill và các câu gọi nó. Bấm một câu để chép.</p>
+      <input type="search" id="filter" placeholder="Lọc theo việc, tên skill hoặc câu lệnh" aria-label="Lọc bảng skill">
+      <div class="tablewrap"><table id="skillTable"></table></div>
+    </div>
+    <div class="block">
+      <h2>Máy tự chạy quanh một phiên làm việc</h2>
+      <p class="note">Các hook dưới đây chạy không cần gọi. Chúng xếp theo thời điểm trong phiên.</p>
+      <div class="timeline" id="hooks"></div>
+    </div>
+    <div class="block">
+      <h2>Lệnh bảo trì trong kho harness</h2>
+      <p class="note">Chạy trong thư mục kho <code>qnos-harness</code>. Bấm tên lệnh để chép.</p>
+      <div class="tablewrap"><table id="commands"></table></div>
+    </div>
+    <div class="block">
+      <h2>Các thợ chuyên việc</h2>
+      <div class="tablewrap"><table id="agents"></table></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const D = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const code = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const SVG = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, text) => {
+  const n = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+const VIEWS = ["thiet-ke", "ban-do", "van-hanh"];
+const EVENTS = [
+  ["SessionStart", "Khi mở phiên"],
+  ["UserPromptSubmit", "Khi Giám đốc gõ lệnh"],
+  ["PreToolUse", "Trước khi Claude đọc hoặc ghi file"],
+  ["PostToolUse", "Sau khi Claude ghi file hoặc chạy lệnh"],
+  ["Stop", "Khi Claude kết lượt trả lời"],
+];
+const KIND = { script: "Nút script", judgment: "Nút phán đoán", stop: "Điểm dừng" };
+const state = { block: "skills", focus: false, flowStep: null, skill: null, step: null };
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("on"), 1600);
+}
+function copy(text) {
+  navigator.clipboard.writeText(text).then(() => toast("Đã chép: " + text), () => toast("Không chép được, hãy chọn chữ rồi chép tay"));
+}
+function table(id, headers, rows) {
+  $(id).innerHTML = "<thead><tr>" + headers.map(h => `<th>${esc(h)}</th>`).join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + r.map(c => `<td${c && c.cls ? ` class="${c.cls}"` : ""}>${c && c.html !== undefined ? c.html : code(c)}</td>`).join("") + "</tr>").join("") + "</tbody>";
+}
+function blockByDir(dir) { return D.blocks.find(b => b.dirs.includes(dir)); }
+function wrapText(text, max) {
+  const lines = [""];
+  for (const w of text.split(" ")) {
+    if ((lines[lines.length - 1] + " " + w).trim().length > max) lines.push(w);
+    else lines[lines.length - 1] = (lines[lines.length - 1] + " " + w).trim();
+  }
+  return lines;
+}
+function clickable(g, label, fn) {
+  g.setAttribute("tabindex", "0");
+  g.setAttribute("role", "button");
+  g.setAttribute("aria-label", label);
+  g.addEventListener("click", fn);
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
+}
+
+/* Mục 1 */
+function renderDesign() {
+  $("purpose").innerHTML = code(D.purpose);
+  const stepped = D.skills.filter(s => s.steps.length).length;
+  $("meta").innerHTML = [
+    `${D.skills.length} skill, trong đó ${stepped} skill dạng đồ thị`, `${D.hooks.length} hook`, `${D.agents.length} thợ`,
+    `${D.rules.length} file luật`, `Sinh ngày ${D.generated}` + (D.commit ? ` từ commit ${D.commit}` : ""),
+  ].map(t => `<span>${esc(t)}</span>`).join("");
+  $("attributes").innerHTML = D.attributes.map(a => {
+    const dirs = [...a["Khối giữ"].matchAll(/`([a-z]+)\/`/g)].map(m => m[1]);
+    return `<div class="card"><h3>${esc(a["Thuộc tính"])}</h3><p>${code(a["Nghĩa một câu"])}</p><div class="chips">` +
+      dirs.map(d => `<button class="chip" data-block="${d}">${d}/</button>`).join("") + "</div></div>";
+  }).join("");
+  $("principles").innerHTML = D.principles.map(p => `<li><strong>${esc(p.title)}</strong> ${code(p.text)}</li>`).join("");
+  table("faces", ["Mặt", "Câu hỏi", "Quyết phần nào của harness"], D.faces.map(f => [f["Mặt"], f["Câu hỏi"], f["Quyết phần nào"]]));
+  table("common", ["Luật", "Nội dung"], D.common_rules.map(r => [{ html: `<strong>${esc(r.title.replace(/\.$/, ""))}</strong>`, cls: "name" }, r.text]));
+}
+
+/* Mục 2: sơ đồ một việc chảy qua các khối */
+function renderFlow() {
+  const svg = $("flow");
+  svg.replaceChildren();
+  const SW = 400, SH = 44, GAP = 10, BX = 600, BW = 190, BH = 34, W = 800;
+  const steps = [];
+  let y = 8;
+  D.flow.forEach(phase => {
+    svg.append(el("text", { x: 4, y: y + 14, class: "lane" }, phase.title.toUpperCase()));
+    y += 26;
+    phase.steps.forEach(s => { steps.push({ ...s, y }); y += SH + GAP; });
+    y += 10;
+  });
+  const used = new Set(steps.flatMap(s => s.blocks));
+  const ordered = [...D.blocks].sort((a, b) => Number(b.dirs.some(d => used.has(d))) - Number(a.dirs.some(d => used.has(d))));
+  const H = Math.max(y, ordered.length * (BH + 10) + 20);
+  const bGap = (H - 16 - ordered.length * BH) / Math.max(ordered.length - 1, 1);
+  const by = {};
+  ordered.forEach((b, i) => { by[b.name] = 8 + i * (BH + bGap); });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const selBlock = D.blocks.find(b => b.dirs.includes(state.block));
+  const hotStep = state.flowStep;
+  const edges = [];
+  steps.forEach((s, i) => {
+    [...new Set(s.blocks.map(d => blockByDir(d)).filter(Boolean))].forEach(b => edges.push({ i, b }));
+  });
+  edges.forEach(e => {
+    const s = steps[e.i], y1 = s.y + SH / 2, y2 = by[e.b.name] + BH / 2;
+    const hot = hotStep === null ? e.b === selBlock : hotStep === e.i;
+    const cls = state.focus ? (hot ? "hot" : "dim") : "";
+    svg.append(el("path", { d: `M${SW + 4},${y1} C${SW + 110},${y1} ${BX - 110},${y2} ${BX},${y2}`, class: "edge " + cls }));
+  });
+  steps.forEach((s, i) => {
+    const mine = hotStep === null ? s.blocks.some(d => selBlock && selBlock.dirs.includes(d)) : hotStep === i;
+    const g = el("g", { class: "node plain" + (hotStep === i ? " sel" : "") + (mine || !state.focus ? "" : " dim") });
+    g.append(el("rect", { x: 4, y: s.y, width: SW, height: SH, rx: 6 }));
+    wrapText(s.text, 56).slice(0, 2).forEach((line, k, all) =>
+      g.append(el("text", { x: 16, y: s.y + (all.length === 1 ? 27 : 19 + k * 15) }, line)));
+    clickable(g, "Bước: " + s.text, () => { state.flowStep = hotStep === i ? null : i; state.focus = true; renderFlow(); renderBlockDetail(); });
+    svg.append(g);
+  });
+  ordered.forEach(b => {
+    const lit = hotStep === null ? b === selBlock : steps[hotStep].blocks.some(d => b.dirs.includes(d));
+    const g = el("g", { class: "node block" + (b === selBlock && hotStep === null ? " sel" : "") + (lit || !state.focus ? "" : " dim") });
+    g.append(el("rect", { x: BX, y: by[b.name], width: BW, height: BH, rx: 6 }));
+    g.append(el("text", { x: BX + 12, y: by[b.name] + 22 }, b.name));
+    clickable(g, "Khối " + b.name, () => { state.block = b.dirs[0]; state.flowStep = null; state.focus = true; renderFlow(); renderBlockDetail(); });
+    svg.append(g);
+  });
+}
+function hookLine(h) {
+  return `<li><code>${esc(h.id)}</code><br><span class="sub">${code(h.what.replace(/^Hook [^—]*—\s*/, ""))}</span></li>`;
+}
+function renderBlockDetail() {
+  const b = D.blocks.find(x => x.dirs.includes(state.block)) || D.blocks[0];
+  let body = "";
+  if (b.dirs.includes("skills")) {
+    const groups = {};
+    D.skills.forEach(s => (groups[s.activity] ||= []).push(s));
+    body = Object.entries(groups).map(([act, list]) => `<h3>${esc(act)}</h3><div class="chips">` +
+      list.map(s => `<button class="chip" data-skill="${esc(s.name)}" title="${esc(s.summary)}">${esc(s.name)}</button>`).join("") + "</div>").join("");
+  } else if (b.dirs.includes("hooks")) {
+    body = `<h3>${D.hooks.length} hook đang cài</h3><ul>${D.hooks.map(hookLine).join("")}</ul>`;
+  } else if (b.dirs.includes("agents")) {
+    body = `<h3>${D.agents.length} thợ</h3><ul>${D.agents.map(a => `<li><code>${esc(a.name)}</code><br><span class="sub">${code(a.summary)}</span></li>`).join("")}</ul>`;
+  } else if (b.dirs.includes("rules")) {
+    const groups = {};
+    D.rules.forEach(r => (groups[r.group] ||= []).push(r));
+    body = Object.entries(groups).map(([g, list]) => `<h3>Nhóm <code>${esc(g)}</code>: ${list.length} file</h3><ul>` +
+      list.slice(0, 12).map(r => `<li><code>${esc(r.file.split("/").slice(1).join("/"))}</code><br><span class="sub">${code(r.what)}</span></li>`).join("") +
+      (list.length > 12 ? `<li class="sub">và ${list.length - 12} file nữa trong thư mục này</li>` : "") + "</ul>").join("");
+  } else if (b.modules.length) {
+    body = `<h3>${b.modules.length} script</h3><ul>${b.modules.map(m => `<li><code>${esc(m.name)}</code>${m.what ? `<br><span class="sub">${code(m.what)}</span>` : ""}</li>`).join("")}</ul>`;
+  }
+  const step = state.flowStep === null ? "" : `<p class="sub">Đang xem một bước của sơ đồ. Bấm lại bước đó để bỏ chọn.</p>`;
+  $("blockDetail").innerHTML = `<h3>Khối <code>${esc(b.name)}</code></h3><p>${code(b.what)}</p>` +
+    `<p class="sub">Tài liệu thiết kế: <code>${esc(b.doc)}</code></p>${step}${body}`;
+}
+
+/* Mục 2: đồ thị skill */
+function renderSkillPicker() {
+  const withSteps = D.skills.filter(s => s.steps.length);
+  if (!state.skill) state.skill = (withSteps.find(s => s.name === "write-document") || withSteps[0]).name;
+  $("skillPicker").innerHTML = withSteps.map(s =>
+    `<button class="chip${s.name === state.skill ? " on" : ""}" data-skill="${esc(s.name)}">${esc(s.name)} · ${s.steps.length} nút</button>`).join("");
+}
+function renderDag() {
+  const skill = D.skills.find(s => s.name === state.skill);
+  const svg = $("dag");
+  svg.replaceChildren();
+  const NW = 178, NH = 32, GX = 14, GY = 30;
+  const layer = {}, byName = Object.fromEntries(skill.steps.map(s => [s.name, s]));
+  const deps = n => n.depends_on.filter(d => byName[d]);  /* cạnh trỏ tới nút không có thì bỏ qua */
+  const depth = (n, seen = new Set()) => {
+    if (layer[n.name] !== undefined) return layer[n.name];
+    if (seen.has(n.name)) return 0;  /* vòng lặp trong khai báo: cắt ở đây, không đệ quy mãi */
+    seen.add(n.name);
+    return layer[n.name] = deps(n).length ? 1 + Math.max(...deps(n).map(d => depth(byName[d], seen))) : 0;
+  };
+  skill.steps.forEach(s => depth(s));
+  const rows = [];
+  skill.steps.forEach(s => (rows[layer[s.name]] ||= []).push(s));
+  const maxN = Math.max(...rows.map(r => r.length));
+  const W = Math.max(maxN * (NW + GX) + GX, 640), H = rows.length * (NH + GY) + 8;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const pos = {};
+  rows.forEach((row, r) => {
+    const x0 = (W - (row.length * (NW + GX) - GX)) / 2;
+    row.forEach((s, i) => { pos[s.name] = { x: x0 + i * (NW + GX), y: 4 + r * (NH + GY) }; });
+  });
+  const sel = state.step;
+  const selStep = skill.steps.find(s => s.name === sel);
+  skill.steps.forEach(s => deps(s).forEach(d => {
+    const a = pos[d], b = pos[s.name];
+    const hot = sel && (s.name === sel || d === sel);
+    const x1 = a.x + NW / 2, y1 = a.y + NH, x2 = b.x + NW / 2, y2 = b.y, mid = (y2 - y1) / 2;
+    svg.append(el("path", { d: `M${x1},${y1} C${x1},${y1 + mid} ${x2},${y2 - mid} ${x2},${y2}`, class: "edge" + (sel ? (hot ? " hot" : " dim") : "") }));
+  }));
+  skill.steps.forEach(s => {
+    const near = !sel || s.name === sel || selStep.depends_on.includes(s.name) || s.depends_on.includes(sel);
+    const g = el("g", { class: `node ${s.kind}` + (s.name === sel ? " sel" : "") + (near ? "" : " dim") });
+    g.append(el("rect", { x: pos[s.name].x, y: pos[s.name].y, width: NW, height: NH, rx: s.kind === "judgment" ? 16 : 4 }));
+    g.append(el("text", { x: pos[s.name].x + NW / 2, y: pos[s.name].y + 20, "text-anchor": "middle" }, s.name.length > 24 ? s.name.slice(0, 23) + "…" : s.name));
+    clickable(g, `${KIND[s.kind]} ${s.name}`, () => { state.step = sel === s.name ? null : s.name; renderDag(); });
+    svg.append(g);
+  });
+  const count = k => skill.steps.filter(s => s.kind === k).length;
+  $("dagCaption").textContent = `Skill ${skill.name} có ${skill.steps.length} nút: ${count("script")} nút script, ${count("judgment")} nút phán đoán, ${count("stop")} điểm dừng. Việc chạy từ trên xuống; nút cùng hàng không phụ thuộc nhau.`;
+  const d = $("stepDetail");
+  if (!selStep) {
+    d.innerHTML = `<h3><code>${esc(skill.name)}</code></h3><p>${code(skill.summary)}</p><p class="sub">Hoạt động: ${esc(skill.activity)}</p>` +
+      (skill.design_doc ? `<p class="sub">Lý do chia nút: <code>skills/${esc(skill.name)}/source/README.md</code></p>` : "") +
+      `<p class="sub">Bấm một nút trên đồ thị để đọc nút đó làm gì.</p>`;
+    return;
+  }
+  const after = skill.steps.filter(s => s.depends_on.includes(sel)).map(s => s.name);
+  const list = (label, names) => names.length ? `<p class="sub">${label}</p><div class="chips">${names.map(n => `<button class="chip" data-step="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : "";
+  d.innerHTML = `<h3><code>${esc(selStep.name)}</code></h3><span class="kind ${selStep.kind}">${KIND[selStep.kind]}</span>` +
+    `<p>${code(selStep.description) || "Nút này không có mô tả."}</p>` + list("Chạy sau các nút:", selStep.depends_on) + list("Mở đường cho các nút:", after);
+}
+function renderMap() {
+  renderFlow(); renderBlockDetail(); renderSkillPicker(); renderDag();
+  $("workflows").innerHTML = D.workflows.map(w => `<div class="card"><h3><code>${esc(w.name)}</code></h3><p>${code(w.what)}</p><div class="chain">` +
+    w.steps.map((s, i) => (i ? `<span class="arrow" aria-hidden="true">→</span>` : "") +
+      `<button class="chip" data-skill="${esc(s.skill)}" title="${s.mode ? "Chế độ " + esc(s.mode) : ""}">${esc(s.skill)}</button>`).join("") + "</div></div>").join("");
+  table("mechanisms", ["Cơ chế", "Đi qua", "Tài liệu"], D.mechanisms.map(m => [m["Cơ chế"], m["Đi qua"], m["Tài liệu"]]));
+}
+
+/* Mục 3 */
+function renderSkillTable() {
+  const q = $("filter").value.trim().toLowerCase();
+  const rows = [];
+  D.skills.forEach(s => rows.push({ act: s.activity, name: s.name, what: s.summary, triggers: s.triggers }));
+  D.workflows.forEach(w => rows.push({ act: "Chuỗi nhiều skill", name: w.name, what: w.what, triggers: w.triggers }));
+  const hit = rows.filter(r => !q || [r.act, r.name, r.what, ...r.triggers].join(" ").toLowerCase().includes(q));
+  hit.sort((a, b) => a.act.localeCompare(b.act, "vi") || a.name.localeCompare(b.name));
+  table("skillTable", ["Loại việc", "Skill", "Skill làm gì", "Câu gọi"], hit.map(r => [
+    { html: esc(r.act), cls: "name" }, { html: `<code>${esc(r.name)}</code>`, cls: "name" }, r.what,
+    { html: r.triggers.length ? `<div class="chips">${r.triggers.map(t => `<button class="chip plain" data-copy="${esc(t)}">${esc(t)}</button>`).join("")}</div>`
+      : `<span class="sub">Gọi bằng tên: <button class="chip plain" data-copy="/${esc(r.name)}">/${esc(r.name)}</button></span>` },
+  ]));
+  if (!hit.length) $("skillTable").innerHTML = `<tbody><tr><td>Không có skill nào khớp "${esc(q)}". Thử một từ ngắn hơn.</td></tr></tbody>`;
+}
+function renderOps() {
+  renderSkillTable();
+  const known = new Set(EVENTS.map(e => e[0]));
+  const other = [...new Set(D.hooks.map(h => h.event).filter(ev => !known.has(ev)))].map(ev => [ev, "Sự kiện " + ev]);
+  $("hooks").innerHTML = [...EVENTS, ...other].map(([ev, label]) => {
+    const list = D.hooks.filter(h => h.event === ev);
+    return `<div class="card"><h3>${esc(label)}</h3>` + (list.length ? `<ul>${list.map(hookLine).join("")}</ul>` : `<p>Không có hook nào.</p>`) + "</div>";
+  }).join("");
+  table("commands", ["Lệnh", "Lệnh làm gì"], D.commands.map(c => [
+    { html: `<button class="chip" data-copy="make ${esc(c.name)}">make ${esc(c.name)}</button>`, cls: "name" }, c.what]));
+  table("agents", ["Thợ", "Việc", "Công cụ được dùng", "Vùng được ghi"], D.agents.map(a => [
+    { html: `<code>${esc(a.name)}</code>`, cls: "name" }, a.summary, a.tools,
+    { html: a.writes_to.length ? a.writes_to.map(p => `<code>${esc(p)}</code>`).join("<br>") : `<span class="sub">Chỉ đọc, không ghi</span>` }]));
+}
+
+function show() {
+  const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : VIEWS[0];
+  VIEWS.forEach(v => $(v).classList.toggle("on", v === view));
+  document.querySelectorAll("nav.tabs a").forEach(a => a.getAttribute("href") === "#" + view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.dataset.copy) copy(t.dataset.copy);
+  if (t.dataset.block) {
+    state.block = t.dataset.block; state.flowStep = null; state.focus = true;
+    renderFlow(); renderBlockDetail(); location.hash = "ban-do";
+  }
+  if (t.dataset.step) { state.step = t.dataset.step; renderDag(); }
+  if (t.dataset.skill) {
+    const s = D.skills.find(x => x.name === t.dataset.skill);
+    if (!s || !s.steps.length) { toast(`Skill ${t.dataset.skill} viết dạng văn bản, không có đồ thị nút`); return; }
+    state.skill = s.name; state.step = null;
+    renderSkillPicker(); renderDag(); location.hash = "ban-do";
+    $("skillPicker").scrollIntoView({ block: "start" });
+  }
+});
+$("filter").addEventListener("input", renderSkillTable);
+addEventListener("hashchange", show);
+renderDesign(); renderMap(); renderOps(); show();
+</script>
+</body>
+</html>
