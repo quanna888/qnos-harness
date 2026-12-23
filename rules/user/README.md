@@ -11,4 +11,4 @@ Quy ước:
 - Luật ngôn ngữ lệch luật common thì luật ngôn ngữ thắng.
 - Rules nói *what*, skills (`~/.claude/skills/`) nói *how*.
 
-Nhà gốc: `qnos-harness/rules/user/`, phát hành ra `~/.claude/rules` bằng `make release`. Sửa ở nhà gốc, không sửa bản phát hành. Bảng điểm từng file luật chạy mỗi đêm trong báo cáo sáng của ca đêm.
+Nhà gốc: `qnos-harness/rules/user/`, phát hành ra `~/.claude/rules` bằng `make release`. Sửa ở nhà gốc, không sửa bản phát hành. Bảng điểm từng file luật chạy khi cần bằng `make tables` trong kho harness.

@@ -1,18 +1,13 @@
 PY = python3
-PORT = 9831
 
-trace:            ## gom vết 7 ngày gần nhất + chấm 3 phép kiểm
-	$(PY) -m llmops.turn_traces --days 7
+jobs:             ## gom hồ sơ việc từ transcript 14 ngày gần nhất, gắn tín hiệu và kết luận (không gọi model)
+	$(PY) -m llmops.jobs && $(PY) -m llmops.signals
 
-dashboard: trace  ## sinh dashboard rồi mở trong trình duyệt
-	$(PY) -m llmops.dashboard
-	open dashboard/index.html
+sheet:            ## dựng lại trang phiếu tuần trong vault từ các sổ hiện có
+	$(PY) -m llmops.weekly_sheet
 
-serve: trace      ## phục vụ tại http://localhost:$(PORT) — mỗi lần tải trang tự gom vết + dựng lại
-	$(PY) -m llmops.dashboard
-	@lsof -nP -iTCP:$(PORT) -sTCP:LISTEN -t | xargs kill 2>/dev/null || true
-	@echo "→ http://localhost:$(PORT)"
-	@$(PY) -m llmops.dashboard_server $(PORT)
+tables:           ## in năm bảng chạy khi cần: điểm skill, điểm luật, điểm mù, sức khỏe ontology, thang đo trưởng thành
+	$(PY) -m llmops.night_shift --tables
 
 eval:             ## chạy bộ đề máy
 	$(PY) -m pytest evals/deterministic -q
@@ -20,7 +15,7 @@ eval:             ## chạy bộ đề máy
 learn:              ## chưng cất vòng học: lessons.md + vết → kho instinct, rồi xem kho
 	$(PY) -m llmops.learning_loop --distill
 
-night:              ## ca đêm tất định: gom vết + chấm → chưng vòng học → lint toàn vault → gieo dấu chuẩn → báo cáo sáng
+night:              ## ca đêm: gom hồ sơ việc → tín hiệu → nhóm lỗi → bản sửa; đầu tuần thêm chẩn đoán và trang phiếu tuần
 	$(PY) -m llmops.night_shift
 
 adjacency:          ## bảng lân cận wikilink: đếm mồ côi + cô lập hai chiều (thêm AROUND="tên file" để tra một file)
@@ -36,8 +31,10 @@ night-schedule:         ## cài lịch ca đêm 02:17 + chạy bù lúc đăng n
 	@echo "✓ lịch ca đêm đã cài (02:17 hằng ngày + chạy bù lúc đăng nhập)"
 
 smoke:            ## chạy thật mọi điểm vào CLI của llmops (bắt lỗi bộ đề không phủ, vd tên bị che khuất)
-	@set -e; for m in llmops.turn_traces llmops.wikilink_adjacency llmops.standard_ledger llmops.blind_spots; do \
+	@set -e; for m in llmops.jobs llmops.signals llmops.fixes llmops.weekly_sheet llmops.wikilink_adjacency llmops.standard_ledger llmops.blind_spots; do \
 	  printf '%-32s' "$$m"; $(PY) -m $$m >/dev/null 2>&1 && echo OK || { echo LỖI; exit 1; }; done
+	@printf '%-32s' "llmops.error_groups --no-llm"; $(PY) -m llmops.error_groups --no-llm >/dev/null 2>&1 && echo OK || { echo LỖI; exit 1; }
+	@printf '%-32s' "llmops.diagnosis --dry"; $(PY) -m llmops.diagnosis --dry >/dev/null 2>&1 && echo OK || { echo LỖI; exit 1; }
 	@printf '%-32s' "llmops.learning_loop --show"; $(PY) -m llmops.learning_loop --show >/dev/null 2>&1 && echo OK || { echo LỖI; exit 1; }
 	@echo "✓ mọi điểm vào CLI chạy được"
 
@@ -59,4 +56,4 @@ release:  ## bộ đề xanh + Giám đốc xác nhận → vật hóa bản m�
 	$(PY) -m install.release $(if $(YES),--yes,)
 	$(PY) tools/gen_handbook.py
 
-.PHONY: trace dashboard serve eval smoke install uninstall release handbook git-hooks learn night night-schedule adjacency standard
+.PHONY: jobs sheet tables eval smoke install uninstall release handbook git-hooks learn night night-schedule adjacency standard

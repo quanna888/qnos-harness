@@ -41,11 +41,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # Hợp đồng agent (frontmatter tools/model) — nguồn cho máy chấm hợp đồng 7 mục
 AGENTS_DIR = REPO_ROOT / "agents"
 TRACES_DIR = REPO_ROOT / "traces"
-TRACE_FILE = TRACES_DIR / "turn-traces.jsonl"
 # Sổ từ vựng đã có nhà trong vault (ca đêm dựng, máy soát văn đọc)
 GLOSSARY_FILE = TRACES_DIR / "prose-glossary.json"
-DASHBOARD_DIR = REPO_ROOT / "dashboard"
-DASHBOARD_FILE = DASHBOARD_DIR / "index.html"
 
 DEFAULT_DAYS = 7
 
@@ -73,5 +70,3 @@ READ_TOOLS = {"Read", "Grep", "Glob", "Bash"}
 SKIP_CMDS = {"compact", "model", "clear", "help", "status", "context",
              "resume", "rewind", "cost", "doctor", "init", "config"}
 
-# Số phiên tối đa hiện trong bộ chọn của dashboard
-MAX_PICKER = 20

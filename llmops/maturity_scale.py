@@ -39,7 +39,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from llmops.config import INSTINCT_STORE, REPO_ROOT, TRACE_FILE, TRACES_DIR
+from llmops import jobs as jobs_mod
+from llmops.config import INSTINCT_STORE, REPO_ROOT, TRACES_DIR
 
 PERIOD_DAYS = 7
 DEAD_RULE_PERIODS = 3
@@ -97,8 +98,7 @@ def score_dimensions(turns: list[dict], dataset_pass: tuple[int, int],
         if {"tra trước khi viết", "bảo mật"} & kinds \
                 or any(g.get("verdict") == "violations" for g in gate):
             violation_turns += 1
-        for grp in (t.get("hooks") or {}).get("group", []):
-            hook_blocks += sum(1 for hr in grp.get("runs", []) if hr.get("exit") == 2)
+        hook_blocks += len(t.get("hook_blocks") or [])
         if any(str(w).startswith("(C)") for w in t.get("wrote") or []):
             c_write_turns += 1
             if "format" in kinds:
@@ -216,15 +216,7 @@ def format_scoreboard(cur: dict, prev: dict | None) -> list[str]:
 # ------------------------------------------------------------- lớp mỏng I/O
 
 def _load_turns() -> list[dict]:
-    if not TRACE_FILE.exists():
-        return []
-    out = []
-    for line in TRACE_FILE.read_text(encoding="utf-8").splitlines():
-        try:
-            out.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return out
+    return jobs_mod.turn_rows(jobs_mod.load())
 
 
 def _dataset_pass() -> tuple[int, int]:

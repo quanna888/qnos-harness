@@ -1,4 +1,4 @@
-"""Bộ đề cho mục sức khỏe ontology của báo cáo sáng: so với đêm trước, chỉ nêu điểm mới, tách hai phần."""
+"""Bộ đề cho mục sức khỏe ontology của ca đêm: so với đêm trước, chỉ nêu điểm mới, tách hai phần."""
 
 import json
 import subprocess
@@ -86,10 +86,3 @@ def test_may_kiem_hong_thi_nem_loi_de_ca_dem_ghi_lai(monkeypatch):
         assert "ImportError: x" in str(exc)
     else:
         raise AssertionError("phải ném lỗi")
-
-
-def test_bao_cao_sang_co_muc_ontology():
-    from llmops.night_shift import write_report
-    text = write_report(NOW, {}, [], {}, ontology_lines=["### 1. Thiết kế", "- **Mới:** điểm a"])
-    assert "## Sức khỏe ontology" in text and "điểm a" in text
-    assert "Sức khỏe ontology" not in write_report(NOW, {}, [], {})

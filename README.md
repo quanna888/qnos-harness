@@ -1,14 +1,13 @@
 # qnos-harness
 
-Harness vận hành vault QN OS: Claude Code là cỗ máy chính, repo này là toàn bộ máy móc quản trị quanh nó — quy trình từng loại việc, hợp đồng agent, cổng kiểm, vết chạy, bộ đề và dashboard.
+Harness vận hành vault QN OS: Claude Code là cỗ máy chính, repo này là toàn bộ máy móc quản trị quanh nó — quy trình từng loại việc, hợp đồng agent, cổng kiểm, vết chạy và bộ đề.
 
 Kiến trúc: [docs/architecture.md](docs/architecture.md), bản đồ tổng trỏ tới tài liệu thiết kế của từng khối.
 
 > **In English.** A governance harness for Claude Code driving a large Obsidian knowledge
 > vault. It answers one question: when the model writes something wrong into the vault,
 > which part of the machine failed? Every unit of work leaves a trace; deterministic gates
-> and an LLM judge score those traces; a dashboard replays a single turn so you can localize
-> the fault; violations that repeat get distilled into "instincts" injected into the next
+> and an LLM judge score those traces so you can localize the fault; violations that repeat get distilled into "instincts" injected into the next
 > session's context. Rules live here as the single source and are materialized into the
 > vault, never edited in place. Written in Vietnamese — that is the operating language of
 > the vault it governs. See [docs/architecture.md](docs/architecture.md) for the architecture.
@@ -21,12 +20,10 @@ Kiến trúc: [docs/architecture.md](docs/architecture.md), bản đồ tổng t
 ## Bắt đầu từ đâu
 
 ```bash
-make dashboard   # gom vết 7 ngày theo LƯỢT + chấm 4 phép kiểm + mở dashboard (file://)
-make serve       # như trên nhưng phục vụ tại http://localhost:9831
+make jobs        # gom hồ sơ việc 14 ngày, gắn tín hiệu và kết luận
 make eval        # chạy bộ đề máy
+make night       # ca đêm: hồ sơ việc, nhóm lỗi, bản sửa; đầu tuần dựng trang phiếu tuần
 ```
-
-Dashboard = bàn khám nghiệm theo lượt: dán câu văn sai vào ô tìm → nhảy đến lượt đã viết nó; sơ đồ kiến trúc hiện trạng thái của một lượt để khoanh vùng nguyên nhân (luật tra-trước-viết sống trong CLAUDE.md của vault, máy chấm phân biệt "vi phạm" với "luật chưa nạp"). Chi tiết: [docs/architecture.md](docs/architecture.md).
 
 ## Cấu trúc
 
@@ -36,7 +33,7 @@ Dashboard = bàn khám nghiệm theo lượt: dán câu văn sai vào ô tìm �
 | `agents/` | Mỗi thợ một hợp đồng 7 mục (vai trò · quy trình · bảo mật · format · tiêu chí dừng · tool · thiếu dữ liệu) |
 | `tools/` | Đồ nghề tất định cho agent dùng lúc làm việc (tra ontology, NotebookLM, GSheet…) |
 | `gates/` | Máy kiểm chạy trên sản phẩm (lint, kiểm EA…) |
-| `llmops/` | Bộ gom vết · bộ chấm · dashboard |
+| `llmops/` | Bộ gom vết · bộ chấm · ca đêm |
 | `evals/` | Bộ đề máy `deterministic/` · bộ đề giám khảo `judged/` · ca hồi quy `dataset/` |
 | `commands/` | Shim mỏng gọi máy trong phiên (`/learn` · `/instinct-status` · `/release`) |
 | `rules/` | BẢN GỐC luật vault — vật hóa về `QN OS/.claude/rules/` + 2 hub CLAUDE.md; mọi file bắt buộc có `paths:` |

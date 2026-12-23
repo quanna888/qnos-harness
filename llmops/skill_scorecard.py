@@ -4,7 +4,7 @@ Thiết kế: mục "Tầng tự cải tiến", phần "Bảng điểm từng sk
 của bản thiết kế sáu tầng (vault: tasks/to-chuc-harness-sau-tang/assets/thiet-ke-sau-tang.md).
 
 Ba nguồn, đều đã có sẵn:
-  - vết từng lượt  traces/turn-traces.jsonl  → skill nào bật ở lượt nào
+  - kho hồ sơ việc  traces/jobs.jsonl       → skill nào bật ở lượt nào
   - sổ lần chạy    traces/skill-runs.jsonl   → đồ thị chạy bao nhiêu lần, lần nào không xong
   - sổ bài học     QN OS/tasks/lessons.md    → lỗi nào trỏ vào skill nào, nút nào
 
@@ -30,7 +30,8 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from llmops.config import REPO_ROOT, TRACE_FILE, TRACES_DIR
+from llmops import jobs as jobs_mod
+from llmops.config import REPO_ROOT, TRACES_DIR
 
 SKILLS_DIR = REPO_ROOT / "skills"
 RUNS_FILE = TRACES_DIR / "skill-runs.jsonl"
@@ -235,7 +236,7 @@ def run(now: datetime | None = None) -> tuple[list[str], list[dict]]:
     now = now or datetime.now(timezone.utc)
     ledger = _ledger()
     skills = harness_skills()
-    turns = _jsonl(TRACE_FILE)
+    turns = jobs_mod.turn_rows(jobs_mod.load())
     triggers = count_triggers(turns, skills)
     runs = count_runs(_jsonl(RUNS_FILE))
     born = skill_births(skills)

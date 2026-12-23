@@ -55,7 +55,7 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 | Nghiên cứu | `research` | `research-technology` |
 | Theo dõi định kỳ | `track` | `track-work-progress` · `track-signals` |
 | Tìm hiểu | `explain` | `explain-concept` |
-| Hỗ trợ quyết định | `grill`, `present` | chưa có skill tự viết |
+| Hỗ trợ quyết định | `solve`, `grill`, `present` | `solve-problem` · `present-options` |
 | Đồng bộ dữ liệu | `sync` | `sync-action-items` · `sync-meeting-notes` |
 | Cải tiến bộ công cụ | `improve` | `improve-harness` |
 | Điều phối (hạ tầng nối các đồ thị, không phải một hoạt động) | `run`, `route` | `run-workflow` |
@@ -70,6 +70,8 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 | `signals` | Tín hiệu từ email, chat, meeting note cần Giám đốc biết |
 | `technology` | Một sản phẩm hoặc một công nghệ được nghiên cứu |
 | `concept` | Một khái niệm, cơ chế, khung hay đoạn tài liệu Giám đốc đang tìm hiểu, đáp án đã có sẵn trong nguồn |
+| `problem` | Một vấn đề công việc khó, mới hoặc đang kẹt, chưa có lời giải |
+| `options` | Các phương án đã có, cần trình để Giám đốc chọn |
 | `action-items` | Danh sách việc cần làm rút từ tín hiệu, đồng bộ hai chiều với vault |
 | `meeting-notes` | Biên bản họp do công cụ ghi họp sinh ra |
 | `workflow` | Một chuỗi skill khai bằng YAML trong `workflows/` |
@@ -88,4 +90,4 @@ Ba luật phụ: tên nói VIỆC chứ không nói công nghệ (`sync-meeting-
 
 ## Bảng lệnh
 
-`make install` vật hóa vào vault · `make trace` gom vết + chấm · `make dashboard` / `make serve` xem khám nghiệm · `make eval` bộ đề máy · `make smoke` chạy thật mọi điểm vào CLI · `make learn` chưng vòng học · `make handbook` sinh cẩm nang từ mã · `make release` phát hành qua cổng (`YES=1` chỉ khi Giám đốc đã duyệt trước trong chat).
+`make install` vật hóa vào vault · `make jobs` gom hồ sơ việc và kết luận · `make sheet` dựng trang phiếu tuần · `make tables` in năm bảng chạy khi cần · `make eval` bộ đề máy · `make smoke` chạy thật mọi điểm vào CLI · `make learn` chưng vòng học · `make handbook` sinh cẩm nang từ mã · `make release` phát hành qua cổng (`YES=1` chỉ khi Giám đốc đã duyệt trước trong chat).

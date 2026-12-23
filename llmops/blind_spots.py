@@ -1,5 +1,5 @@
 """Máy dò điểm mù — hạng mục 4 ticket Nhịp bảo trì đêm: mục «máy biết là mình
-không biết» trong báo cáo sáng, hiện thực nhánh «chưa đủ fact» của luật take
+không biết», in khi chạy `make tables`, hiện thực nhánh «chưa đủ fact» của luật take
 vs fact (QN OS/.claude/rules/vault-take-vs-fact.md) bằng ba máy dò tất định:
 
   1. SỔ SỐNG CŨ    — file loai: so-song (nội dung phải lớn dần qua các phiên)

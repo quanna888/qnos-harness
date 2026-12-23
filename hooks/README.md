@@ -126,7 +126,7 @@ if __name__ == "__main__":
 
 ## Ghi chú
 
-- Mọi lần hook chạy đều để vết trong transcript (`hook_success` / `hookEvent`) — bộ gom `llmops/turn_traces.py` đọc được, quyết định chặn hiện trên dashboard khám nghiệm theo lượt.
+- Mọi lần hook chạy đều để vết trong transcript (`hook_success` / `hookEvent`) — máy hồ sơ việc `llmops/jobs.py` đọc được và ghi lần chặn vào lượt tương ứng.
 - Nghiệm thu mỗi hook = một ca kiểm trong `evals/deterministic/` + một ca chạy thật.
 
 ## Liên quan

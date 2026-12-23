@@ -1,4 +1,4 @@
-"""Sức khỏe ontology cho báo cáo sáng: chạy máy kiểm của vault, so với đêm trước, chỉ nêu điểm đổi.
+"""Sức khỏe ontology, in khi chạy `make tables`: chạy máy kiểm của vault, so với đêm trước, chỉ nêu điểm đổi.
 
 Máy kiểm nằm trong vault (check_ontology.py, chạy bằng .venv của vault vì cần driver Neo4j); module này chỉ gọi nó,
 so kết quả và viết mục báo cáo. Báo cáo tách hai phần vì người xử lý khác nhau: thiết kế và cơ chế sửa ở ontology

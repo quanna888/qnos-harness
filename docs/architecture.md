@@ -17,7 +17,7 @@ Harness là bộ công cụ bọc quanh Claude Code để việc Claude làm cho
 | Vòng học | Lỗi bị bắt thành bài học và ca kiểm hồi quy; đổi luật hay skill phải qua bộ đề và Giám đốc duyệt | `llmops/`, `instincts/`, `evals/`, `install/` |
 | Thợ chuyên biệt | Mỗi loại việc lặp lại có skill và agent riêng, khai khuôn và quyền dùng công cụ | `skills/`, `agents/` |
 | Kho riêng, vault nhận bản máy sinh | Kho này là bản gốc của mọi máy móc; vault chỉ nhận bản vật hóa và sản phẩm đầu ra | `install/`, `manifests/` |
-| Đo trước, dựng thợ sau | Vết, dashboard và phép chấm có trước; thợ mới được đo ngay từ lần chạy đầu | `llmops/` |
+| Đo trước, dựng thợ sau | Vết và phép chấm có trước; thợ mới được đo ngay từ lần chạy đầu | `llmops/` |
 
 Năm nguyên tắc mà mọi thiết kế trong kho phải quy về được:
 
@@ -40,7 +40,7 @@ Mỗi khối là một thư mục cấp một. Cột "Tài liệu thiết kế" 
 | `agents/` | Hợp đồng của từng thợ: vai, quy trình, bảo mật, format, tiêu chí dừng, quyền dùng công cụ, cách xử lý khi thiếu dữ liệu | Từng file trong `agents/` |
 | `hooks/` | Máy chạy theo sự kiện của Claude Code: chặn, nhắc, nạp, chấm ngay trong phiên | `hooks/README.md` |
 | `gates/` | Máy kiểm chạy trên một file sản phẩm | `gates/README.md` |
-| `llmops/` | Gom vết theo lượt, chấm, dashboard, ca đêm, bảng điểm skill và luật | `llmops/README.md` |
+| `llmops/` | Gom vết theo lượt, chấm, ca đêm, bảng điểm skill và luật | `llmops/README.md` |
 | `instincts/` | Mẫu kho bài học; kho thật nằm ngoài git ở `~/.config/qnos/instincts/` | `docs/learning-loop.md` |
 | `evals/` | Bộ đề máy (`deterministic/`), bộ đề giám khảo (`judged/`), ca hồi quy từ lỗi thật (`dataset/`); ba ngăn tách hẳn | `evals/dataset/README.md`, `evals/judged/README.md` |
 | `install/`, `manifests/` | Vật hóa kho vào vault theo danh mục; nghi thức phát hành | `install/README.md` |
@@ -63,10 +63,10 @@ Giám đốc gõ lệnh
   → sản phẩm vào vault
 
 Sau phiên
-  → gom vết theo lượt, chấm               llmops/
-  → ca đêm: chưng bài học, lint toàn
-    vault, báo cáo sáng                   llmops/
-  → Giám đốc duyệt đề xuất → sửa kho
+  → ca đêm: gom hồ sơ việc, kết luận
+    đạt hay hỏng, gom lỗi thành nhóm      llmops/
+  → mỗi tuần: trang phiếu tuần, Giám đốc
+    soát và chọn cách chữa → sửa kho
     → bộ đề xanh → make release           evals/, install/
 ```
 

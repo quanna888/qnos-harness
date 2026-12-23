@@ -5,7 +5,7 @@ qua `make release`. Bảng điểm mượn phép thử của trace2rules (github
 một luật chỉ đáng giữ khi vết phiên cho thấy nó thực sự được dùng. Chỉ mượn phương pháp,
 không cài công cụ.
 
-Nguồn: vết từng lượt traces/turn-traces.jsonl và sổ bài học QN OS/tasks/lessons.md.
+Nguồn: kho hồ sơ việc traces/jobs.jsonl và sổ bài học QN OS/tasks/lessons.md.
   nạp  luật không khai `paths:` nạp ở mọi lượt; luật có `paths:` nạp khi vết ghi "luật nạp vào"
   áp   lượt có tín hiệu khớp loại việc của luật (bảng APPLIES_ON); luật nền BASE không chấm
 
@@ -28,7 +28,8 @@ import re
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from llmops.config import REPO_ROOT, TRACE_FILE, TRACES_DIR
+from llmops import jobs as jobs_mod
+from llmops.config import REPO_ROOT, TRACES_DIR
 from llmops.skill_scorecard import _jsonl, _ledger, _span_days
 
 RULES_DIR = REPO_ROOT / "rules" / "user"
@@ -84,24 +85,20 @@ def turn_signals(turn: dict) -> set[str]:
             out |= {"code", "ext:" + ext}
         if "/hooks/" in path or path.endswith("settings.json"):
             out.add("hooks")
-    for item in (turn.get("o") or {}).get("tools") or []:
-        if item.get("n") != "Bash":
-            continue
-        cmd = item.get("c") or ""
+    for cmd in turn.get("bash") or []:
         if _COMMIT.search(cmd):
             out.add("git")
         if _WRITES.search(cmd):
             exts = {m for m in _EXT.findall(cmd)}
             if exts:
                 out |= {"code"} | {"ext:" + e for e in exts}
-    if any(name in {"Agent", "Task"} for name, _ in turn.get("tool_counts") or []):
+    if {"Agent", "Task"} & set(turn.get("tools") or {}):
         out.add("agent")
     return out
 
 
 def _loaded_files(turn: dict) -> list[str]:
-    return [i.get("c") or "" for i in (turn.get("o") or {}).get("sys") or []
-            if i.get("n") == "luật nạp vào"]
+    return list(turn.get("loaded") or [])
 
 
 def _applies(rel: str, paths: list[str] | None, signals: set[str]) -> bool:
@@ -182,7 +179,7 @@ def run(now: datetime | None = None) -> tuple[list[str], list[dict]]:
     now = now or datetime.now(timezone.utc)
     ledger = _ledger()
     rules = rule_files()
-    turns = _jsonl(TRACE_FILE)
+    turns = jobs_mod.turn_rows(jobs_mod.load())
     usage = count_usage(turns, rules)
     named = lesson_signals(ledger.parse(ledger.DEFAULT_LEDGER.read_text(encoding="utf-8")), rules)
     span = _span_days(turns, now)

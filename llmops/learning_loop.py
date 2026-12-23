@@ -8,8 +8,8 @@ Mẫu định dạng để đọc: `instincts/instinct-store.sample.jsonl` trong
 Hai kênh nhập:
   - **tay** — chưng cất từ sổ bài học `QN OS/tasks/lessons.md` (mục "Luật rút ra"
     hoặc "Suy ra" đã qua Giám đốc xác nhận) → tin cậy 0.9 ngay từ đầu.
-  - **transcript** — llmops.distill_transcript đọc bản ghi phiên, đề xuất bài học
-    ứng viên tin cậy thấp; người duyệt mới bồi lên.
+  - **transcript** — kênh cũ, đã gỡ máy chưng; bài mang nguồn này còn trong kho cho tới khi
+    được dọn. Tín hiệu chưa xác nhận không còn thành lời dặn (luật 3 trong llmops/README.md).
 
 Khuôn bản ghi — ticket «Khuôn bài học có từ khóa kích hoạt và nhãn hiệu quả» trong
 vault, mượn giao thức phản tỉnh của Harness² (Google Research, arXiv 2610.14224):

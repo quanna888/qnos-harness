@@ -210,27 +210,6 @@ def test_manifest_sessionstart_khong_dung_sao():
         assert h[2] != "*" and "startup" in h[2]
 
 
-def test_luot_dau_gom_ca_hang_truoc_lenh(tmp_path):
-    # Ca hồi quy: hook SessionStart (tiêm instinct) đứng TRƯỚC câu lệnh đầu tiên
-    # trong transcript — lượt đầu phải gom từ đầu file, bỏ là mất vết tiêm.
-    import json as _json
-    from llmops.turn_traces import extract_sessions
-    rows = [
-        {"type": "attachment", "timestamp": "2026-01-01T08:00:00Z",
-         "attachment": {"type": "hook_success", "hookName": "SessionStart:startup",
-                        "hookEvent": "SessionStart", "exitCode": 0, "command": "x/load_instincts.py",
-                        "stdout": "[qnos-harness] load-instincts: 1 bài học\n- tra nguồn trước khi viết"}},
-        {"type": "user", "timestamp": "2026-01-01T08:00:05Z",
-         "message": {"role": "user", "content": "câu lệnh đầu tiên"}},
-    ]
-    tp = tmp_path / "phien.jsonl"
-    tp.write_text("\n".join(_json.dumps(r) for r in rows) + "\n", encoding="utf-8")
-    recs = extract_sessions(tp, lint_cache={})
-    assert len(recs) == 1
-    sem = recs[0]["o"]["sem"]
-    assert any("instinct" in e["n"] for e in sem), "vết tiêm instinct phải nằm trong lượt đầu"
-
-
 def test_kho_that_neu_co_thi_dong_nao_cung_du_truong():
     for i in learning_loop.read_store():
         assert i["source"] in ("manual", "trace", "transcript") and i["status"] in ("alive", "off", "superseded", "removed")

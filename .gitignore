@@ -16,6 +16,7 @@ skills/**/learned/
 traces/*.jsonl
 traces/*.json
 traces/*.log
+traces/*.tmp
 
 # Kho instinct sống ở ~/.config/qnos/instincts/ (ngoài repo, cùng chỗ với secret).
 # Chặn ở đây làm lưới an toàn nếu ai đó đặt lại file vào repo.

@@ -11,10 +11,8 @@ COMMIT = "git " + "commit -m x"  # tách chữ để hook chặn cờ bỏ qua k
 
 
 def turn(ts="2026-12-01T00:00:00Z", wrote=(), bash=(), tools=(), loaded=()):
-    return {"ts": ts, "wrote_abs": list(wrote),
-            "tool_counts": [[t, 1] for t in tools] + ([["Bash", len(bash)]] if bash else []),
-            "o": {"tools": [{"n": "Bash", "c": c} for c in bash],
-                  "sys": [{"n": "luật nạp vào", "c": p} for p in loaded]}}
+    return {"ts": ts, "wrote_abs": list(wrote), "bash": list(bash), "loaded": list(loaded),
+            "tools": {**{t: 1 for t in tools}, **({"Bash": len(bash)} if bash else {})}}
 
 
 def test_doc_truong_paths_cua_file_luat():

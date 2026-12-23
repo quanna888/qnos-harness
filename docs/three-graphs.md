@@ -7,7 +7,7 @@ Harness dùng ba đồ thị để việc của agent dự đoán được, qu�
 | Đồ thị | Chứa gì | Nguồn sự thật | Trạng thái |
 |---|---|---|---|
 | Thực thi | Skill dưới dạng nút và cạnh; từng lần chạy qua các nút | Khối YAML trong `skills/<tên>/SKILL.md`; file vết `traces/skill-runs.jsonl` | Đã dựng cho các skill khai `metadata.aip.schemaId` |
-| Ngữ cảnh | Bộ nhớ của agent: lượt đã làm, file đã ghi, bài học, hồ sơ văn bản | `traces/turn-traces.jsonl`; kho bài học; thư mục hồ sơ của từng văn bản | Mới có phần skill và lần chạy; phần lượt, bài học và hồ sơ văn bản chưa nạp |
+| Ngữ cảnh | Bộ nhớ của agent: lượt đã làm, file đã ghi, bài học, hồ sơ văn bản | `traces/jobs.jsonl`; kho bài học; thư mục hồ sơ của từng văn bản | Mới có phần skill và lần chạy; phần lượt, bài học và hồ sơ văn bản chưa nạp |
 | Tri thức | Dữ liệu nghiệp vụ dạng thực thể và quan hệ | Ontology và nguồn dữ liệu của vault | Đã dựng, do script của vault nạp |
 
 ## Ba lợi ích và phép đo

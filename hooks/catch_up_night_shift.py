@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from hooks import hook_switch
-from llmops.night_shift import MARKER_FILE, should_run
+from llmops.night_shift import MARKER_FILE, STATUS_FILE, should_run
 from llmops.config import REPO_ROOT, TRACES_DIR
 
 HOOK_ID = "catch-up-night-shift"
@@ -37,7 +37,14 @@ def main() -> None:
             marker = None
 
     if not should_run(datetime.now(), marker):
-        sys.exit(0)  # hôm nay đã chạy — im lặng, không thêm nhiễu đầu phiên
+        # Hôm nay đã chạy: chỉ in một dòng khi ca đêm để lại cờ đỏ hoặc mục chờ Giám đốc.
+        try:
+            line = json.loads(STATUS_FILE.read_text(encoding="utf-8")).get("line", "")
+        except (json.JSONDecodeError, OSError):
+            line = ""
+        if line:
+            print(f"[qnos-harness] {line}")
+        sys.exit(0)
 
     TRACES_DIR.mkdir(exist_ok=True)
     with open(LOG_FILE, "a", encoding="utf-8") as log:
@@ -45,7 +52,7 @@ def main() -> None:
                          cwd=REPO_ROOT, stdout=log, stderr=subprocess.STDOUT,
                          start_new_session=True)
     print(f"[qnos-harness] {HOOK_ID}: ca đêm chưa chạy hôm nay — đã kích chạy bù "
-          f"ở tiến trình nền (log: traces/night-shift.log; báo cáo sẽ vào 01 Journals)")
+          f"ở tiến trình nền (log: traces/night-shift.log)")
     sys.exit(0)
 
 

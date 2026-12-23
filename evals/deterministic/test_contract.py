@@ -100,27 +100,3 @@ def test_tom_tat_dem_dung():
 def test_doc_whitelist_tu_agents_that():
     wl = contract.whitelists()
     assert "ea-writer" in wl and "Edit" in wl["ea-writer"]
-
-
-def test_script_label_uu_tien_ten_script_khong_lay_trinh_thong_dich():
-    # Ca hồi quy: lệnh hook = <đường dẫn python3.14> "<đường dẫn script.py>" —
-    # nhãn phải là tên script, không phải tên trình thông dịch.
-    from llmops.turn_traces import _script_label
-    cmd = '/opt/homebrew/opt/python@3.14/bin/python3.14 "/x/qnos-harness/hooks/check_session_end.py"'
-    assert _script_label(cmd) == "check_session_end.py"
-    assert _script_label('node -e "code..."') == "node -e (inline)"
-
-
-def test_collector_doc_duoc_attachment_hook_blocking_error():
-    # Ca hồi quy: lần hook CHẶN nằm ở attachment hook_blocking_error — collector
-    # phải đưa vào hook_runs với exit 2, script đúng tên file.
-    from llmops.turn_traces import _Scanner
-    q = _Scanner()
-    q.scan_line({"type": "attachment", "timestamp": "2026-01-01T10:00:00Z",
-                 "attachment": {"type": "hook_blocking_error", "hookName": "PostToolUse:Edit",
-                                "hookEvent": "PostToolUse", "toolUseID": "t1",
-                                "blockingError": {"blockingError":
-                                    '[/opt/python3.14 "/x/hooks/lint_on_write.py"]: Hàng rào chặn'}}})
-    assert q.hooks["post"] == 1
-    run = q.hook_runs[0]
-    assert run["exit"] == 2 and run["script"] == "lint_on_write.py" and run["anomaly"]

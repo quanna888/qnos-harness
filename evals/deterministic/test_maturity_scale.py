@@ -17,10 +17,10 @@ from llmops.maturity_scale import (DEAD_RULE_PERIODS, PERIOD_DAYS, ZONES,
 NOW = datetime(2026, 8, 6, 12, 0)
 
 
-def _turn(ts="2026-08-05T10:00:00.000Z", gate=None, violations=None, hooks=None,
+def _turn(ts="2026-08-05T10:00:00.000Z", gate=None, violations=None, hook_blocks=None,
           wrote=None, wrote_abs=None, session="s1", seq=1):
     return {"ts": ts, "gate": gate or [], "violations": violations or [],
-            "hooks": hooks or {}, "wrote": wrote or [], "wrote_abs": wrote_abs or [],
+            "hook_blocks": hook_blocks or [], "wrote": wrote or [], "wrote_abs": wrote_abs or [],
             "session": session, "seq": seq}
 
 
@@ -46,7 +46,7 @@ def _base_turns():
         _turn(gate=[{"target": "06 Ontology/", "verdict": "not_loaded", "missing": []}],
               wrote=["(C) C.md"],
               violations=[{"kind": "format", "detail": "lint đỏ"}], seq=3),
-        _turn(hooks={"group": [{"runs": [{"exit": 2}, {"exit": 0}]}]}, seq=4),
+        _turn(hook_blocks=[{"hook": "lint_on_write", "event": "PostToolUse", "reason": "x"}], seq=4),
     ]
 
 
