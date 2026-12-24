@@ -3,7 +3,7 @@
 runner: "$HOME/Projects/AI Brain/QN OS/.venv/bin/python"   # Python có openpyxl, PyYAML, requests
 
 pipeline_scripts: "$HOME/Projects/AI Brain/QN OS/03 Projects/Quản lý TTCN/08 System/pipeline/2.Core/scripts"
-issue_extractor_dir: "$HOME/Projects/AI Brain/QN OS/00 Notes/01 Working/neo4j"   # tách câu cột Khó khăn
+issue_extractor_dir: "$HOME/Projects/AI Brain/QN OS/03 Projects/Quản lý TTCN/08 System/neo4j"   # tách câu cột Khó khăn
 signal_state: "~/.config/qnos/track-signals/.state.json"
 work_dir: "~/.config/qnos/track-work-progress/work"
 vault: "$HOME/Projects/AI Brain/QN OS"

@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from llmops.config import TRACES_DIR, VAULT_QN_OS
 
 STATE_FILE = TRACES_DIR / "ontology-health.json"
-CHECKER = VAULT_QN_OS / "00 Notes" / "01 Working" / "neo4j" / "check_ontology.py"
+CHECKER = VAULT_QN_OS / "03 Projects" / "Quản lý TTCN" / "08 System" / "neo4j" / "check_ontology.py"
 VAULT_PYTHON = VAULT_QN_OS / ".venv" / "bin" / "python"
 TIMEOUT_SECONDS = 300
 NEW_CAP = 15  # trần số điểm mới in ra mỗi phần

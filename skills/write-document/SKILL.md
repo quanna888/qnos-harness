@@ -466,8 +466,8 @@ steps:
     description: >
       Đóng vết: "python3 scripts/skill_run_log.py end --run <run_id> --status ok|fail". Trả Giám
       đốc đường thư mục hồ sơ, đường bản gửi đi, danh sách ô ⟨chờ chốt⟩ còn lại. Rồi chiếu đồ thị
-      skill vào Neo4j bằng script load_skill_graph_to_neo4j.py --skill write-document ở thư mục 00
-      Notes/01 Working/neo4j của vault; Neo4j tắt thì bỏ qua và ghi một dòng cảnh báo.
+      skill vào Neo4j bằng script tools/load_skill_graph_to_neo4j.py --skill write-document của kho
+      qnos-harness; Neo4j tắt thì bỏ qua và ghi một dòng cảnh báo.
     script: scripts/skill_run_log.py
     depends_on: [receive-sent-version]
     inputs:

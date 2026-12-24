@@ -9,7 +9,7 @@ Thư mục này giữ bản gốc và lược đồ mà thân YAML của `SKILL.
 
 ## Vì sao biên dịch
 
-Đợt A của bản thiết kế "Ba đồ thị cho agent trên máy Giám đốc" (vault, `00 Notes/01 Working/neo4j/`): skill nào có bước chạy script tất định thì để CLI chạy, model không suy lại; mỗi lần chạy ghi vết theo nút để đồ thị ngữ cảnh đọc được nhánh đã đi.
+Theo cơ chế đồ thị thực thi ở `docs/three-graphs.md`: skill nào có bước chạy script tất định thì để CLI chạy, model không suy lại; mỗi lần chạy ghi vết theo nút để đồ thị ngữ cảnh đọc được nhánh đã đi.
 
 ## Nút script và nút phán đoán, phép thử đã áp
 

@@ -5,6 +5,7 @@ Thư mục dành cho script sinh tài liệu và tiện ích bảo trì kho, kh�
 | Script | Việc | Đầu ra |
 |---|---|---|
 | `gen_handbook.py` | Sinh cẩm nang: một trang HTML ba mục (tóm lược thiết kế, bản đồ thành phần và cơ chế, hướng dẫn vận hành) cho người vận hành xem hiện trạng | `dashboard/handbook.html`, không vào git |
+| `load_skill_graph_to_neo4j.py` | Chiếu một skill dạng đồ thị và các lần chạy của nó vào Neo4j (nhãn `MemorySkill`, `MemorySkillNode`, `MemoryRun`, `MemoryStep`); chạy bằng Python của vault vì cần thư viện `yaml` và `neo4j`; thiết kế ở `docs/three-graphs.md` | Neo4j trên máy, không sinh file |
 
 ## Cẩm nang
 

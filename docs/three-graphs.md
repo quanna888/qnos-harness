@@ -67,6 +67,62 @@ Kho bài học giữ vai nguồn sự thật về bài học; đồ thị chỉ 
 
 Hồ sơ văn bản của skill `write-document` chiếu thành bảy nhãn riêng, thiết kế ở `skills/write-document/source/README.md`.
 
-## Chỗ lệch đang có
+## Ba câu hỏi nghiệm thu của đồ thị ngữ cảnh
 
-Các script nạp và script sinh hình đồ thị skill hiện nằm trong thư mục ghi chép của vault, chưa nằm trong kho này.
+Lợi ích "quản trị được" đo bằng ba câu hỏi. Mỗi câu phải trả lời được bằng một câu Cypher sau khi phần lượt và bài học được nạp; kết quả phải khớp với đọc tay.
+
+Nhánh nào của một skill chưa bao giờ được đi:
+
+```cypher
+MATCH (s:MemorySkill {name: 'track-signals'})-[:HAS_NODE]->(n:MemorySkillNode)
+WHERE NOT EXISTS { MATCH (:MemoryStep)-[:AT_NODE]->(n) }
+RETURN n.id AS nut_chua_di, n.kind AS loai
+```
+
+Lượt nào đã ghi vào một file, và lượt đó nạp bao nhiêu luật:
+
+```cypher
+MATCH (t:MemoryTurn)-[:WROTE]->(f:MemoryFile)
+WHERE f.path CONTAINS $ten_file
+RETURN t.session, t.seq, t.ts, t.n_rules_ctx ORDER BY t.ts DESC LIMIT 10
+```
+
+Bài học nào sinh từ lượt nào, và đã được nạp lại ở những lượt nào:
+
+```cypher
+MATCH (l:MemoryLesson)-[:DERIVED_FROM]->(src:MemoryTurn)
+OPTIONAL MATCH (l)-[:INJECTED_IN]->(use:MemoryTurn)
+RETURN l.content, src.session, src.seq, count(use) AS so_lan_nap, l.verdict
+ORDER BY so_lan_nap DESC LIMIT 10
+```
+
+Câu thứ nhất đã chạy được vì phần skill và lần chạy đã nạp. Hai câu sau chờ phần lượt và bài học.
+
+## Phần chưa dựng và tiêu chí xong
+
+| Phần | Sản phẩm | Điều kiện trước | Tiêu chí xong |
+|---|---|---|---|
+| Nạp lượt và bài học | Script nạp bốn nhãn `MemorySession`, `MemoryTurn`, `MemoryFile`, `MemoryLesson` kèm test; một bước trong ca đêm | Giám đốc chốt lựa chọn ở mục dưới | Ba câu Cypher ở mục trên trả đúng so với đọc tay; nạp hai lần liên tiếp không xóa node nào của vùng bản chiếu; hơn một nửa bài học có cạnh `DERIVED_FROM` |
+| Chưng skill từ vết | Script đọc vết của những lượt lặp lại cùng một việc chưa có skill, dựng khung YAML theo AIP: nút script lấy từ lệnh đã ghi, nút phán đoán lấy từ lời suy luận | Phần nạp lượt và bài học; có ít nhất ba lượt ghi vết cho việc đó | Một skill mới qua bộ kiểm lược đồ, mỗi nút có cạnh dẫn về lượt gốc, Giám đốc duyệt trước khi `make release` |
+
+## Lựa chọn còn chờ Giám đốc: bộ nạp đồ thị ngữ cảnh
+
+Ba cách loại trừ nhau, vì cùng ghi vào một database và cùng định nghĩa "bài học là gì". Tài liệu này viết theo cách thứ nhất.
+
+| Cách | Được | Mất |
+|---|---|---|
+| Script riêng của harness, mô hình nhãn ở tài liệu này (khuyến nghị) | Kho bài học giữ vai nguồn sự thật; không thêm thư viện; sửa mô hình nhãn là sửa một file Python có test | Chưa có tìm theo nghĩa bằng vector |
+| Thư viện `neo4j-agent-memory` của Neo4j Labs | Có sẵn trích thực thể, khử trùng, tìm hỗn hợp vector và chữ | Agent ghi thẳng vào Neo4j, phá luật ranh giới thứ nhất; nhãn không mang tiền tố `Memory`; bài học có hai nhà |
+| Plugin `meta-knowledge-graph` của Neo4j Labs | Có sẵn vòng chưng skill từ bộ nhớ | Thay trọn vòng học của harness; skill sống trong đồ thị nên không mang đi được bằng git; mỗi lượt thêm một lần gọi model ngoài |
+
+## Mã nằm ở đâu
+
+| Phần | Nơi đặt | Lý do |
+|---|---|---|
+| Nạp đồ thị thực thi | `tools/load_skill_graph_to_neo4j.py` của kho này | Đầu vào là `SKILL.md` và vết lần chạy của kho này |
+| Ghi vết lần chạy | `scripts/skill_run_log.py` trong từng skill | Skill tự ghi vết của mình |
+| Hình đồ thị của từng skill | `tools/gen_handbook.py`, mục Bản đồ thành phần của cẩm nang | Một nơi vẽ đồ thị skill |
+| Nạp và kiểm đồ thị tri thức, hook nạp lại, cửa đọc MCP | Vault, thư mục `03 Projects/Quản lý TTCN/08 System/neo4j/` | Dữ liệu nghiệp vụ riêng tư không vào kho công khai |
+| Mật khẩu Neo4j | `~/.config/qnos/neo4j.env`, ngoài mọi kho | Luật bí mật: không để bí mật trong kho |
+
+Script nạp chạy bằng Python của vault, vì thư viện `neo4j` chỉ cài ở đó.

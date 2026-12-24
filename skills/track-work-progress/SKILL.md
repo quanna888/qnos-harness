@@ -232,12 +232,12 @@ integrations:
       sheet_columns.py giữ khuôn cột và cổng khuôn sheet; contract_validator.py đọc dòng theo tên cột và
       chạy hợp đồng nội dung; granularity_validator.py kiểm cỡ hạt; serve_dashboard_v2.py kéo GSheet và
       trích dòng. Skill gọi các module này qua scripts/task_rows.py, không chép logic.
-  - partner: issue_extractor (00 Notes/01 Working/neo4j)
+  - partner: issue_extractor (03 Projects/Quản lý TTCN/08 System/neo4j)
     body: Tách câu và khóa vướng mắc của cột Khó khăn theo luật object Issue; check-blockers dùng lại.
   - partner: skill track-signals
     body: Chỉ đọc open_items trong state của skill; nút map-track-signals đối chiếu theo nội dung.
   - partner: đồ thị ngữ cảnh (Neo4j)
-    body: Vết chạy ghi vào traces/skill-runs.jsonl của harness; nạp bằng load_skill_graph_to_neo4j.py --skill track-work-progress.
+    body: Vết chạy ghi vào traces/skill-runs.jsonl của harness; nạp bằng tools/load_skill_graph_to_neo4j.py --skill track-work-progress của kho qnos-harness.
 
 scenarios:
   - need: Các phòng đã điền xong tháng, sáng thứ hai trước giao ban.

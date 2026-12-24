@@ -61,15 +61,16 @@ SOURCE_ERRORS=()   # gom lỗi nguồn để báo ở cuối (thông báo Mac + 
   BRIEF_FILE="$VAULT/01 Journals/$YEAR Journals/$MONTH_DIR/(C) $TODAY — Signal Brief.md"
   [ -f "$BRIEF_FILE" ] || SOURCE_ERRORS+=("không có file brief hôm nay: $BRIEF_FILE")
 
-  # --- Chiếu đồ thị skill + lần chạy vào Neo4j và vẽ lại sơ đồ HTML (sandbox Neo4j trong vault) ---
-  # Hai script sống ở vault vì là sandbox đo nhu cầu; thiếu .env hay Neo4j tắt thì bỏ qua, không hỏng brief.
-  NEO_DIR="$VAULT/00 Notes/01 Working/neo4j"; VPY="$VAULT/.venv/bin/python"
-  if [ -f "$NEO_DIR/.env" ] && [ -x "$VPY" ]; then
-    set -a; source "$NEO_DIR/.env"; set +a
-    "$VPY" "$NEO_DIR/load_skill_graph_to_neo4j.py" --skill track-signals || echo "[warn] chiếu đồ thị skill vào Neo4j lỗi (Neo4j tắt?)"
-    "$VPY" "$NEO_DIR/gen_skill_graph.py" --skill track-signals || echo "[warn] vẽ sơ đồ skill lỗi"
+  # --- Chiếu đồ thị skill + lần chạy vào Neo4j ---
+  # Script nạp nằm ở kho harness (tools/); mật khẩu Neo4j ở ~/.config/qnos; Python có thư viện neo4j ở vault.
+  # Thiếu .env hay Neo4j tắt thì bỏ qua, không hỏng brief.
+  NEO_ENV="$HOME/.config/qnos/neo4j.env"; VPY="$VAULT/.venv/bin/python"
+  LOADER="$HOME/Projects/qnos-harness/tools/load_skill_graph_to_neo4j.py"
+  if [ -f "$NEO_ENV" ] && [ -x "$VPY" ] && [ -f "$LOADER" ]; then
+    set -a; source "$NEO_ENV"; set +a
+    "$VPY" "$LOADER" --skill track-signals || echo "[warn] chiếu đồ thị skill vào Neo4j lỗi (Neo4j tắt?)"
   else
-    echo "[info] bỏ qua chiếu đồ thị skill: thiếu $NEO_DIR/.env hoặc .venv của vault"
+    echo "[info] bỏ qua chiếu đồ thị skill: thiếu $NEO_ENV, .venv của vault hoặc $LOADER"
   fi
 } > "$LOG" 2>&1
 
