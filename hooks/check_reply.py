@@ -75,6 +75,8 @@ LOG_FILE = REVIEW_HOME / "log.jsonl"
 CHILD_CWD = REVIEW_HOME / "cwd"
 KNOWN_TERMS_FILE = REVIEW_HOME / "known-terms.txt"
 MAX_PROMPT_CHARS = 1500                    # trần độ dài câu lệnh gửi kèm cho model
+MAX_SESSION_PROMPT_CHARS = 8000            # trần độ dài các câu lệnh của phiên gửi cho phép kiểm cần chúng
+MAX_NAMES = 10                             # trần số tên một phép kiểm ghi cho một câu trả lời
 SEVERITIES = ("NANG", "NHE")
 LESSON_CHECKS_FILE = Path(__file__).resolve().parents[1] / "gates" / "reply_checks.json"
 LESSON_PROMPT = """Bạn là người đọc soát văn tiếng Việt. Không dùng công cụ nào.
@@ -88,6 +90,18 @@ Câu trả lời cần đọc:
 
 Trả về DUY NHẤT một khối JSON:
 {{"vi_pham": true hoặc false, "doan": "đoạn trích ngắn nhất cho thấy chỗ vi phạm, rỗng nếu không vi phạm"}}"""
+SESSION_BLOCK = """
+
+Các câu người đọc đã gõ trong phiên này, cũ trước mới sau. Tên nào có trong đây thì \
+người đọc đã biết:
+<<<
+{prompts}
+>>>
+
+Từ người đọc đã quen từ trước: {known}
+
+Nếu vi phạm, thêm vào khối JSON trường "ten": danh sách các tên vi phạm, chép đúng chữ \
+trong câu trả lời."""
 
 PROMPT = """Bạn là người đọc soát văn tiếng Việt. Không dùng công cụ nào.
 
@@ -168,14 +182,14 @@ def last_reply(transcript_path: str) -> str:
     return reply
 
 
-def last_prompt(transcript_path: str) -> str:
-    """Câu lệnh thật gần nhất của người dùng trong transcript. Thông báo do máy chèn
-    (mở đầu bằng một thẻ) và kết quả công cụ không tính."""
+def user_prompts(transcript_path: str) -> list[str]:
+    """Mọi câu lệnh thật của người dùng trong transcript, cũ trước mới sau. Thông báo do
+    máy chèn (mở đầu bằng một thẻ) và kết quả công cụ không tính."""
     try:
         lines = Path(transcript_path).read_text(encoding="utf-8").splitlines()
     except OSError:
-        return ""
-    prompt = ""
+        return []
+    prompts = []
     for line in lines:
         try:
             obj = json.loads(line)
@@ -192,8 +206,28 @@ def last_prompt(transcript_path: str) -> str:
             if isinstance(b, dict) and b.get("type") == "text"]
         real = [t.strip() for t in texts if t.strip() and not t.lstrip().startswith("<")]
         if real:
-            prompt = real[-1]
-    return prompt
+            prompts.append(real[-1])
+    return prompts
+
+
+def last_prompt(transcript_path: str) -> str:
+    """Câu lệnh thật gần nhất của người dùng trong transcript."""
+    prompts = user_prompts(transcript_path)
+    return prompts[-1] if prompts else ""
+
+
+def session_block(prompts: list[str], known: frozenset[str]) -> str:
+    """Khối câu lệnh của phiên cho phép kiểm cần chúng. Phiên dài thì giữ các câu gần
+    nhất cho vừa trần, vì tên đang dùng thường đến từ các lượt gần."""
+    kept, used = [], 0
+    for text in reversed(prompts):
+        text = text[:MAX_PROMPT_CHARS]
+        if used + len(text) > MAX_SESSION_PROMPT_CHARS:
+            break
+        kept.append(text)
+        used += len(text)
+    return SESSION_BLOCK.format(prompts="\n---\n".join(reversed(kept)) or "(chưa có)",
+                                known=", ".join(sorted(known)) or "(trống)")
 
 
 def known_words() -> frozenset[str]:
@@ -312,10 +346,13 @@ def _lesson_verdict(out: str | None) -> dict | None:
     return data if isinstance(data, dict) and isinstance(data.get("vi_pham"), bool) else None
 
 
-def lesson_checks(reply: str, call_llm, checks: list[dict] | None = None) -> list[dict]:
+def lesson_checks(reply: str, call_llm, checks: list[dict] | None = None,
+                  prompts: list[str] | None = None, known: frozenset[str] = frozenset()) -> list[dict]:
     """Chạy các phép kiểm của bài học đã lặp. Phép kiểm theo mẫu đọc kết quả của
     `gates/lint_prose.py`; phép kiểm hỏi Haiku chỉ chạy khi câu trả lời khớp điều kiện
-    `khi`. Trả mỗi chỗ vi phạm một dict {id, che_do, mo_ta, quote}."""
+    `khi`. Phép kiểm khai `can_cau_lenh` nhận thêm các câu lệnh của phiên và từ đã quen,
+    và ghi mỗi tên model nêu thành một dòng. Trả mỗi chỗ vi phạm một dict
+    {id, che_do, mo_ta, quote}."""
     checks = load_lesson_checks() if checks is None else checks
     lint_hits = lint_prose.lint(reply) if any(c["loai"] == "mau" for c in checks) else []
     found = []
@@ -324,10 +361,13 @@ def lesson_checks(reply: str, call_llm, checks: list[dict] | None = None) -> lis
             found += [{"id": c["id"], "che_do": c["che_do"], "mo_ta": c["mo_ta"], "quote": h["quote"]}
                       for h in lint_hits if h["kind"] == c["lint_kind"]]
         elif re.search(c.get("khi") or "$^", reply[-1500:]):
-            v = _lesson_verdict(call_llm(LESSON_PROMPT.format(question=c["cau_hoi"], reply=reply[:MAX_CHARS])))
+            question = c["cau_hoi"] + (session_block(prompts or [], known) if c.get("can_cau_lenh") else "")
+            v = _lesson_verdict(call_llm(LESSON_PROMPT.format(question=question, reply=reply[:MAX_CHARS])))
             if v and v["vi_pham"]:
-                found.append({"id": c["id"], "che_do": c["che_do"], "mo_ta": c["mo_ta"],
-                              "quote": str(v.get("doan") or "")[:300]})
+                names = [str(n)[:300] for n in v["ten"] if str(n).strip()][:MAX_NAMES] \
+                    if isinstance(v.get("ten"), list) else []
+                found += [{"id": c["id"], "che_do": c["che_do"], "mo_ta": c["mo_ta"], "quote": q}
+                          for q in names or [str(v.get("doan") or "")[:300]]]
     return found
 
 
@@ -380,7 +420,8 @@ def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE,
                             "blocked": False, "lesson_checks": lessons})
         return 0, ""
 
-    text = build_prompt(reply, known_words(), last_prompt(data.get("transcript_path", "")))
+    prompts, known = user_prompts(data.get("transcript_path", "")), known_words()
+    text = build_prompt(reply, known, prompts[-1] if prompts else "")
     try:
         n_votes = max(1, int(os.environ.get(VOTES_ENV, VOTES)))
     except ValueError:
@@ -389,12 +430,12 @@ def run(data: dict, call_llm=_call_llm, log_path: Path = LOG_FILE,
     # Câu hỏi Haiku của bài học lặp chạy song song với các lượt đọc chung, không cộng thêm giờ chờ.
     if parallel and n_votes > 1:
         with ThreadPoolExecutor(max_workers=n_votes + 1) as pool:
-            asked_future = pool.submit(lesson_checks, reply, call_llm, asked)
+            asked_future = pool.submit(lesson_checks, reply, call_llm, asked, prompts, known)
             outs = list(pool.map(call_llm, [text] * n_votes))
             lessons += asked_future.result()
     else:
         outs = [call_llm(text) for _ in range(n_votes)]
-        lessons += lesson_checks(reply, call_llm, asked)
+        lessons += lesson_checks(reply, call_llm, asked, prompts, known)
     votes = [parse_flags(out) for out in outs]
     answered = sum(out is not None for out in outs)
     # Thiếu một lượt thì không đủ căn cứ để chặn: cho qua, sổ vẫn ghi.

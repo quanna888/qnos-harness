@@ -27,6 +27,18 @@ def _moi_truong_sach(monkeypatch):
         monkeypatch.delenv(name, raising=False)
     # Các ca dưới đây kiểm luật chặn, nên bật chế độ chặn; mặc định của hook là chỉ đo.
     monkeypatch.setenv(R.MODE_ENV, "block")
+    # Phép kiểm cần câu lệnh của phiên chạy ở mọi câu trả lời dài, tức thêm một lần gọi
+    # model. Các ca về lượt đọc chung đếm số lần gọi, nên mặc định bộ đề tắt loại phép kiểm
+    # này; ca nào kiểm chính nó thì bật lại sổ thật bằng `_so_that`.
+    monkeypatch.setattr(R, "load_lesson_checks",
+                        lambda *a, **k: [c for c in REAL_LOAD(*a, **k) if not c.get("can_cau_lenh")])
+
+
+def _so_that(monkeypatch):
+    monkeypatch.setattr(R, "load_lesson_checks", REAL_LOAD)
+
+
+REAL_LOAD = R.load_lesson_checks
 SUITE_ENV = "QNOS_CHECK_REPLY_SUITE"
 LONG = "Câu trả lời đủ dài để hook phải đọc lại. " * 20
 
@@ -393,8 +405,84 @@ def test_da_qua_mot_vong_viet_lai_thi_phep_kiem_khong_chan_nua(tmp_path):
     assert code == 0
 
 
-def test_so_dang_ky_phep_kiem_dung_khuon():
+def test_so_dang_ky_phep_kiem_dung_khuon(monkeypatch):
+    _so_that(monkeypatch)
     reg = R.load_lesson_checks()
-    assert {c["id"] for c in reg} == {"ma-dung-tro", "file-thieu-link", "phuong-an-thieu-co-che"}
+    assert {c["id"] for c in reg} == {"ma-dung-tro", "file-thieu-link", "phuong-an-thieu-co-che",
+                                      "ten-chua-nhac-nghia"}
     for c in reg:
         assert c["loai"] in ("mau", "haiku") and c["che_do"] in ("chan", "dem") and c["mo_ta"]
+
+
+
+# ---- phép kiểm cần câu lệnh của phiên: tên người đọc chưa từng dùng mà không nhắc nghĩa
+# Đối chứng 24/12/2026 trên 238 câu đạt và 208 câu hỏng: 388 trên 615 lần một tên bị nêu
+# khó hiểu là tên đã dùng ở câu trả lời trước trong phiên. Lượt đọc chung không thấy
+# các câu lệnh trước nên không biết tên nào người đọc đã dùng.
+
+NAME_CHECK = {"id": "ten-thu", "loai": "haiku", "che_do": "dem", "khi": ".", "can_cau_lenh": True,
+              "mo_ta": "tên chưa nhắc nghĩa", "cau_hoi": "Có tên nào chưa nhắc nghĩa không?"}
+
+
+def test_gom_moi_cau_lenh_that_cua_phien(tmp_path):
+    note = _user("<task-notification>x</task-notification>")
+    tool = {"type": "user", "message": {"role": "user", "content": [
+        {"type": "tool_result", "content": "kết quả lệnh"}]}}
+    tp = _transcript(tmp_path, _user("lập bảng trùng việc"), _assistant(_text("đáp")), note, tool,
+                     _user("duyệt bảng"), _assistant(_text("đáp")))
+    assert R.user_prompts(str(tp)) == ["lập bảng trùng việc", "duyệt bảng"]
+    assert R.last_prompt(str(tp)) == "duyệt bảng"
+    assert R.user_prompts(str(tmp_path / "khong-co.jsonl")) == []
+
+
+def test_phep_kiem_can_cau_lenh_nhan_cau_lenh_va_tu_da_quen():
+    calls = []
+    R.lesson_checks("Máy dò chuỗi vẫn chờ.", lambda p: calls.append(p), [NAME_CHECK],
+                    prompts=["lập bảng trùng việc", "duyệt bảng"], known=frozenset({"ca đêm"}))
+    assert len(calls) == 1
+    assert "lập bảng trùng việc" in calls[0] and "duyệt bảng" in calls[0] and "ca đêm" in calls[0]
+    assert "Máy dò chuỗi vẫn chờ." in calls[0]
+
+
+def test_phep_kiem_khong_khai_can_cau_lenh_thi_khong_nhan_cau_lenh():
+    calls = []
+    plain = {**NAME_CHECK, "can_cau_lenh": False}
+    R.lesson_checks("Máy dò chuỗi vẫn chờ.", lambda p: calls.append(p), [plain],
+                    prompts=["lập bảng trùng việc"], known=frozenset())
+    assert "lập bảng trùng việc" not in calls[0]
+
+
+def test_cau_lenh_cua_phien_dai_thi_giu_phan_gan_nhat():
+    calls = []
+    prompts = ["câu đầu phiên rất cũ"] + ["x" * 900] * 20 + ["câu mới nhất"]
+    R.lesson_checks("Trả lời.", lambda p: calls.append(p), [NAME_CHECK], prompts=prompts, known=frozenset())
+    assert "câu mới nhất" in calls[0] and "câu đầu phiên rất cũ" not in calls[0]
+
+
+def test_moi_ten_vi_pham_ghi_mot_dong():
+    out = json.dumps({"vi_pham": True, "ten": ["máy dò chuỗi", "điểm 53"], "doan": "x"}, ensure_ascii=False)
+    hits = R.lesson_checks("Máy dò chuỗi chờ điểm 53.", lambda p: out, [NAME_CHECK], prompts=[], known=frozenset())
+    assert [(h["id"], h["quote"]) for h in hits] == [("ten-thu", "máy dò chuỗi"), ("ten-thu", "điểm 53")]
+    one = json.dumps({"vi_pham": True, "doan": "cả đoạn"}, ensure_ascii=False)
+    assert [h["quote"] for h in R.lesson_checks("x", lambda p: one, [NAME_CHECK], prompts=[], known=frozenset())] == ["cả đoạn"]
+
+
+def test_hook_dua_moi_cau_lenh_cua_phien_cho_phep_kiem_ten(tmp_path, monkeypatch):
+    monkeypatch.setenv(R.MODE_ENV, "count")
+    _so_that(monkeypatch)
+    tp = _transcript(tmp_path, _user("gom nhóm lỗi tháng 12"), _assistant(_text("đáp")),
+                     _user("chọn nhóm đầu"), _assistant(_text(LONG)))
+    calls = []
+
+    def fake(prompt):
+        calls.append(prompt)
+        return json.dumps({"vi_pham": True, "ten": ["cờ nặng"], "flags": []}, ensure_ascii=False)
+
+    code, _ = R.run({"transcript_path": str(tp), "session_id": "s1"}, call_llm=fake,
+                    log_path=tmp_path / "log.jsonl")
+    assert code == 0                                      # chế độ đếm: không chặn
+    assert [c for c in calls if "gom nhóm lỗi tháng 12" in c and "chọn nhóm đầu" in c]
+    row = json.loads((tmp_path / "log.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert {"id": "ten-chua-nhac-nghia", "quote": "cờ nặng"}.items() <= {
+        k: v for h in row["lesson_checks"] if h["id"] == "ten-chua-nhac-nghia" for k, v in h.items()}.items()
+
