@@ -50,7 +50,7 @@ Bám khung Bank IT capability map (15 L0). L2 bóc **on-demand**. Nguồn cung m
 - **Nhãn `VDS→TTCN`:** năng lực VDS đang làm, về TTCN khi tách độc lập (vd General accounting, Treasury). *(Chủ thể — [[ADR/ADR-001 — Chủ thể EA là TTCN|ADR-001]].)*
 - **Moat tách tầng:** tri thức tài chính (nội dung) = B Trụ 4.1 · nhà máy AI / MLOps / tooling (kỹ thuật) = C. *([[ADR/ADR-006 — Moat tách hai tầng business và IT|ADR-006]])*
 - **Liên kết chéo:** D → C → B → A. Giữ tên capability nhất quán giữa các file.
-- **Trục / thang chiến lược: tra tầng chiến lược TRƯỚC khi định nghĩa.** Trước khi đặt bất kỳ trục hay thang nào trong artifact (phase · tier · phân loại khách · nấc trưởng thành…), grep tầng chiến lược tìm mô hình đã chốt: `02 Chess Moves (Long-Term Planning)/`, các file tham luận trong `00 Notes/02 Quick note/`, file mẹ chiến lược. Chỉ tự đặt khi chắc chắn chưa tồn tại. Khi tầng chiến lược và EA lệch nhau thì **tầng chiến lược thắng** — sửa EA theo, không sửa ngược.
+- **Trục / thang chiến lược: tra tầng chiến lược TRƯỚC khi định nghĩa.** Trước khi đặt bất kỳ trục hay thang nào trong artifact (phase · tier · phân loại khách · nấc trưởng thành…), grep tầng chiến lược tìm mô hình đã chốt: `02 Chess Moves (Long-Term Planning)/`, các file tham luận trong `00 Notes/01 Working/Chiến lược 5 năm TTCN 2026–2030/`, file mẹ chiến lược. Chỉ tự đặt khi chắc chắn chưa tồn tại. Khi tầng chiến lược và EA lệch nhau thì **tầng chiến lược thắng** — sửa EA theo, không sửa ngược.
 
 ## 7. Nguồn dữ liệu (source of truth)
 

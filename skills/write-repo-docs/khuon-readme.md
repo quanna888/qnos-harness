@@ -11,7 +11,7 @@ README trả lời đúng 3 câu trong 60 giây đọc: repo này là **gì** ·
 
 ## Quy tắc
 
-- Nêu ít nhất 1 con số hoặc ví dụ đặc trưng của repo khi có (28 object, ~1000 man-month, 22 sản phẩm…).
+- Nêu ít nhất 1 ví dụ hoặc con số đặc trưng của repo khi có. Con số chỉ được là con số do người quyết định (đích phần trăm của năm, số bộ công cụ đã chốt), vì nó chỉ đổi khi có quyết định mới. Số đếm file, số đếm dòng, số đếm note (28 object, 25 note) không gõ tay vào README: để Index tự đếm bằng Dataview.
 - Quan hệ với repo khác nói bằng chiều dữ liệu ("Gap Map ăn danh sách hệ từ D"), không nói chung chung ("liên kết chặt chẽ").
 - Luật vận hành, danh mục file, định nghĩa khái niệm có nhà riêng (CLAUDE.md · Index · 06 Ontology) — README chỉ trỏ một câu.
 

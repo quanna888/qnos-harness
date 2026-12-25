@@ -13,7 +13,7 @@ có trong nội dung, rồi trả lời hai câu không hook nào trả lời đ
 Bảng dựng lại từ nội dung mỗi lượt chạy, KHÔNG phải kho lưu riêng, nên không có
 gì phải đồng bộ và không bao giờ lệch nguồn. Tất định, không gọi model, không cắt
 đoạn, không nhúng vector — ranh giới với truy hồi ngữ nghĩa lấy theo hồ sơ
-"QN OS/00 Notes/02 Quick note/(C) Thẩm định gbrain — quyết định chưa adopt.md".
+"QN OS/00 Notes/01 Working/_Đã xong/(C) Thẩm định gbrain — quyết định chưa adopt.md".
 
 Miễn trừ báo oan: file nằm trong thư mục đã có mục lục Dataview trỏ vào (bảng
 truy vấn sống liệt kê cả thư mục) KHÔNG tính là mồ côi — mục lục máy sinh là một

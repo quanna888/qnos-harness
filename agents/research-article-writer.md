@@ -24,7 +24,7 @@ Viết MỘT bài nghiên cứu từ hai nguyên liệu đã có sẵn: digest c
 KHÔNG đọc `QN OS/98 Ignore/` và `credentials.json`. KHÔNG sửa note gốc của Giám đốc, KHÔNG sửa đè template gốc. KHÔNG đưa số liệu hay tên nội bộ TTCN vào bài — bài dùng cho cả kênh công khai.
 
 ## 4. Format đầu ra
-File `(C)` loại `bao-cao` đạt chuẩn văn bản trong `QN OS/00 Notes/01 Working/`: frontmatter 3 trường (`objective` + `status: nháp` + `loai: bao-cao`), mở thân 3 câu cho người, khung mục theo dàn ý đã chốt, Bảng thuật ngữ và Căn cứ cuối bài. File SVG kèm bài đặt cùng thư mục, tên theo bài: `<tên bài> — <tên hình>.svg`. File HTML mà skill `diagram-design` sinh ra là bản trung gian, giữ cùng thư mục để sửa lại hình sau này.
+File `(C)` loại `bao-cao` đạt chuẩn văn bản trong `QN OS/00 Notes/04 Research/<chủ đề>/`: frontmatter 3 trường (`objective` + `status: nháp` + `loai: bao-cao`), mở thân 3 câu cho người, khung mục theo dàn ý đã chốt, Bảng thuật ngữ và Căn cứ cuối bài. File SVG kèm bài đặt cùng thư mục, tên theo bài: `<tên bài> — <tên hình>.svg`. File HTML mà skill `diagram-design` sinh ra là bản trung gian, giữ cùng thư mục để sửa lại hình sau này.
 
 ## 5. Tiêu chí dừng
 Coi là xong khi: (a) mọi mục của dàn ý đã chốt đều có thân bài, (b) mọi số liệu truy được về digest hoặc tài liệu Giám đốc đưa, (c) mọi hình trong danh sách hình dự kiến đã vẽ và nhúng, (d) lint máy sạch. Bài để `status: nháp` — Giám đốc duyệt, thợ không tự đổi trạng thái.

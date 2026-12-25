@@ -49,7 +49,7 @@ Việc của mỗi agent `researcher` (hợp đồng 7 mục): trong vault trư�
 Từ digest, dựng dàn ý: chọn mục từ khuôn 8 mục mềm của template (bỏ mục không hợp — bài về sản phẩm cụ thể và bài về lớp công nghệ không cần cùng bộ mục), đề xuất độ dài, và danh sách hình dự kiến (mỗi hình: loại theo `references/visual-language.md` + một câu nó cho thấy gì). Trình Giám đốc duyệt. Sai định hướng chặn ở đây, không để đến bản nháp.
 
 ## Bước 4 — VIẾT + VẼ
-Giao agent `research-article-writer` (hợp đồng 7 mục): chép bộ xương `templates/research-article/article.md` thành file mới trong `QN OS/00 Notes/01 Working/`, viết từ digest + dàn ý đã chốt. Hình vẽ bằng skill `diagram-design` với hồ sơ màu `qn-os`, loại hình tra ở `references/visual-language.md`; mỗi hình xuất thêm file `.svg` đặt cạnh bài. Số liệu gắn link nguồn tại câu; nhận định tách khỏi fact (kỹ thuật take-vs-fact); văn qua các pattern humanizer. File để `status: nháp`.
+Giao agent `research-article-writer` (hợp đồng 7 mục): chép bộ xương `templates/research-article/article.md` thành file mới trong `QN OS/00 Notes/04 Research/<chủ đề>/`, viết từ digest + dàn ý đã chốt. Hình vẽ bằng skill `diagram-design` với hồ sơ màu `qn-os`, loại hình tra ở `references/visual-language.md`; mỗi hình xuất thêm file `.svg` đặt cạnh bài. Số liệu gắn link nguồn tại câu; nhận định tách khỏi fact (kỹ thuật take-vs-fact); văn qua các pattern humanizer. File để `status: nháp`.
 
 ## Bước 5 — SOÁT (điểm dừng 2)
 Hàng rào lint tự chạy sau mỗi lần ghi; lỗi sửa ngay. Tự soát: mọi mục dàn ý có thân bài · mọi số có nguồn · mọi hình có nhãn · tóm tắt tiếng Anh khớp kết luận tiếng Việt. Trình Giám đốc bản nháp; sửa theo góp ý đến khi duyệt.
@@ -58,4 +58,4 @@ Hàng rào lint tự chạy sau mỗi lần ghi; lỗi sửa ngay. Tự soát: m
 Chép bộ xương `templates/research-article/article.html`, đổ nội dung bài đã duyệt: ruột `<svg>` của mỗi hình dán thẳng vào file HTML, KHÔNG trỏ ra file ảnh ngoài và KHÔNG nhúng thư viện JavaScript nào. File HTML đặt cạnh bài markdown, cùng tên đuôi `.html`. Không mạng vẫn phải mở được và hiện đủ hình; riêng phông chữ được phép nạp từ Google Fonts, mỗi khai báo phông kèm phông dự phòng hệ thống đứng sau (luật đã nới, xem `references/visual-language.md`). User muốn xem nhanh thì đăng thêm artifact — artifact là tùy chọn, file HTML mới là bản chuẩn.
 
 ## Xong khi
-Dàn ý và bản nháp đã qua duyệt (hoặc chế độ chạy thẳng) · lint máy sạch · bài markdown `status: nháp` nằm ở `00 Notes/01 Working/` · file HTML tự chứa mở được khi không có mạng, hình hiển thị đủ (chỉ kiểu chữ được phép đổi) · mọi số liệu truy được về digest.
+Dàn ý và bản nháp đã qua duyệt (hoặc chế độ chạy thẳng) · lint máy sạch · bài markdown `status: nháp` nằm ở `00 Notes/04 Research/<chủ đề>/` · file HTML tự chứa mở được khi không có mạng, hình hiển thị đủ (chỉ kiểu chữ được phép đổi) · mọi số liệu truy được về digest.
