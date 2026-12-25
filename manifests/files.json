@@ -222,6 +222,12 @@
       "dir": true
     },
     {
+      "src": "skills/solve-problem",
+      "dst": "QN OS/.claude/skills/solve-problem",
+      "stamp": true,
+      "dir": true
+    },
+    {
       "src": "skills/build-deck",
       "dst": "QN OS/.claude/skills/build-deck",
       "stamp": true,
@@ -241,6 +247,18 @@
     {
       "src": "rules/user",
       "dst": "~/.claude/rules",
+      "dir": true,
+      "stamp": true
+    },
+    {
+      "src": "skills/present-options",
+      "dst": "~/.claude/skills/present-options",
+      "dir": true,
+      "stamp": true
+    },
+    {
+      "src": "skills/fetch-web-page",
+      "dst": "~/.claude/skills/fetch-web-page",
       "dir": true,
       "stamp": true
     },

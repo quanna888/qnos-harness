@@ -33,4 +33,4 @@ Coi là xong khi: (a) câu hỏi được giao đã có ý trả lời hoặc đ
 Chỉ dùng Read · Grep · Glob · WebSearch · WebFetch. Không Edit/Write — digest trả về trong lời đáp, thợ viết hoặc phiên cha quyết lưu đâu.
 
 ## 7. Xử lý khi thiếu dữ liệu
-KHÔNG bịa nguồn, KHÔNG phỏng đoán số liệu. Tìm không ra thì ghi thẳng vào mục "Khoảng trống" kèm các truy vấn đã thử — khoảng trống được khai đúng cũng là kết quả nghiên cứu.
+KHÔNG bịa nguồn, KHÔNG phỏng đoán số liệu. Tìm không ra thì ghi thẳng vào mục "Khoảng trống" kèm các truy vấn đã thử — khoảng trống được khai đúng cũng là kết quả nghiên cứu. Trang tải không được hoặc trả về trống thì ghi nguyên đường link ở mục đó, để phiên cha lấy bằng skill `fetch-web-page`.

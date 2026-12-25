@@ -17,6 +17,11 @@ def test_loai_viec_lay_theo_dong_tu_cua_skill():
     assert eg.classify(_job(["qnos:explain-concept"], files=False), SKILLS)["product"] == eg.CHAT
 
 
+def test_mo_link_giua_viec_khong_doi_loai_viec():
+    t = eg.classify(_job(["fetch-web-page", "write-document"]), SKILLS | {"fetch-web-page"})
+    assert t["activity"] == "Tạo mới" and t["skill"] == "write-document"
+
+
 def test_viec_khong_skill_mang_co_khong_qua_do_thi():
     t = eg.classify(_job(["simplify"]), SKILLS, lambda j: "Nghiên cứu")
     assert t["no_graph"] and t["activity"] == "Nghiên cứu"
@@ -25,7 +30,7 @@ def test_viec_khong_skill_mang_co_khong_qua_do_thi():
 
 
 def test_moi_dong_tu_cua_skill_trong_kho_co_hoat_dong():
-    verbs = {s.split("-")[0] for s in eg.harness_skills()} - {"run", "route", "html", "markitdown"}   # điều phối và hai skill chuyển định dạng nằm ngoài bảng động từ
+    verbs = {s.split("-")[0] for s in eg.harness_skills()} - {"run", "route", "html", "markitdown", "fetch"}   # điều phối, hai skill chuyển định dạng và skill lấy trang web (bước phụ của việc khác) nằm ngoài bảng động từ
     assert verbs <= set(eg.ACTIVITY_BY_VERB), verbs - set(eg.ACTIVITY_BY_VERB)
 
 

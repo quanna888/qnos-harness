@@ -53,6 +53,7 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 | Sửa theo góp ý | `revise` | `revise-from-feedback` |
 | Soát và kiểm | `review` | `review-c-file` |
 | Nghiên cứu | `research` | `research-technology` |
+| Lấy nguồn | `fetch` | `fetch-web-page` |
 | Theo dõi định kỳ | `track` | `track-work-progress` · `track-signals` |
 | Tìm hiểu | `explain` | `explain-concept` |
 | Hỗ trợ quyết định | `solve`, `grill`, `present` | `solve-problem` · `present-options` |
@@ -69,6 +70,7 @@ Repo này là BẢN GỐC duy nhất của harness vận hành vault QN OS; vaul
 | `work-progress` | Tiến độ nhiệm vụ và công việc của Trung tâm |
 | `signals` | Tín hiệu từ email, chat, meeting note cần Giám đốc biết |
 | `technology` | Một sản phẩm hoặc một công nghệ được nghiên cứu |
+| `web-page` | Một trang web có đường link, lấy về thành file Markdown |
 | `concept` | Một khái niệm, cơ chế, khung hay đoạn tài liệu Giám đốc đang tìm hiểu, đáp án đã có sẵn trong nguồn |
 | `problem` | Một vấn đề công việc khó, mới hoặc đang kẹt, chưa có lời giải |
 | `options` | Các phương án đã có, cần trình để Giám đốc chọn |

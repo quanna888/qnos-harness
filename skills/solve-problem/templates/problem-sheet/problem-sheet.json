@@ -1,0 +1,20 @@
+{
+  "problem": "",
+  "goal": "",
+  "tool_assumed": "",
+  "beliefs": [
+    {"id": "b1", "text": "", "status": "", "evidence": ""}
+  ],
+  "limits": [
+    {"text": "", "origin": "", "set_by": "", "kind": ""}
+  ],
+  "options": [
+    {
+      "name": "",
+      "built_from": [],
+      "in_use": null,
+      "small_test": "",
+      "trim": {"requirements": "", "delete": "", "simplify": "", "accelerate": "", "automate": ""}
+    }
+  ]
+}
