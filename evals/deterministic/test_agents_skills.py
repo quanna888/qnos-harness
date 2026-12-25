@@ -327,3 +327,50 @@ def test_skill_tu_viet_khong_trung_viec():
     co_san = _skill_tu_viet()
     for ten in co_san:
         assert not _vi_pham_mot_viec(ten, co_san, doi_tuong), _vi_pham_mot_viec(ten, co_san, doi_tuong)
+
+
+# --- Dòng mô tả và chỗ trỏ sang skill khác ---
+
+# Giới hạn của Anthropic cho trường description (trang "Skill authoring best practices",
+# mục "YAML frontmatter requirements").
+DO_DAI_MO_TA_TOI_DA = 1024
+_MUC_TRO_SKILL = re.compile(r"^(do_not_use_when|integrations):\n((?:[ \t].*\n|\n)*)", re.MULTILINE)
+
+
+def _ten_skill_tro_sai(than: str, skill_dang_co: set[str]) -> list[str]:
+    """Tên mang dạng skill tự viết (mở đầu bằng một động từ của DONG_TU_SKILL) nằm trong mục
+    do_not_use_when và integrations mà không còn skill nào mang tên đó. Tên skill ngoài kho
+    (anatomy, humanizer…) không mang động từ của bảng nên không bị soát. Tên nút của chính
+    skill đó (dòng "- name:" trong steps) không phải tên skill nên được bỏ qua."""
+    dang_ten = re.compile(r"(?<![\w/.-])(?:%s)-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-]|\.[a-z])" % "|".join(DONG_TU_SKILL))
+    ten = {t for _, muc in _MUC_TRO_SKILL.findall(than) for t in dang_ten.findall(muc)}
+    ten_nut = set(re.findall(r"^\s*- name: ([a-z0-9-]+)\s*$", than, re.MULTILINE))
+    return sorted(ten - skill_dang_co - ten_nut)
+
+
+def test_ca_hoi_quy_ten_skill_tro_sai_bi_bat():
+    """Ca đã xảy ra: write-approval-memo đã nhập vào write-document mà skill khác vẫn trỏ tên cũ."""
+    than = ("do_not_use_when:\n  - Viết tờ trình trình ký. Dùng write-approval-memo.\n"
+            "  - Cần hình. Dùng anatomy.\n\nsteps:\n  - name: explain-layers\n    description: x\n\n"
+            "integrations:\n  - partner: skill write-document\n    body: gọi ở explain-layers\n"
+            "    body: chạy scripts/build-deck.py và references/explain-format.md\n\nscenarios:\n"
+            "  - need: nhắc revise-deck-from-comments ở đây không tính\n")
+    assert _ten_skill_tro_sai(than, {"write-document", "build-deck"}) == ["write-approval-memo"]
+
+
+def test_mo_ta_skill_tu_viet_khong_qua_gioi_han():
+    for f in sorted((REPO / "skills").glob("*/SKILL.md")):
+        if _skill_nhap_tu_ngoai(f):
+            continue
+        mo_ta = _frontmatter(f.read_text(encoding="utf-8")).get("description", "")
+        assert len(mo_ta) <= DO_DAI_MO_TA_TOI_DA, \
+            f"{f.parent.name}: dòng mô tả dài {len(mo_ta)} ký tự, quá {DO_DAI_MO_TA_TOI_DA}"
+
+
+def test_than_skill_khong_tro_toi_skill_khong_con():
+    skill_dang_co = {f.parent.name for f in (REPO / "skills").glob("*/SKILL.md")}
+    for f in sorted((REPO / "skills").glob("*/SKILL.md")):
+        if _skill_nhap_tu_ngoai(f):
+            continue
+        sai = _ten_skill_tro_sai(f.read_text(encoding="utf-8"), skill_dang_co)
+        assert not sai, f"{f.parent.name}: do_not_use_when hoặc integrations trỏ tới skill không còn: {sai}"

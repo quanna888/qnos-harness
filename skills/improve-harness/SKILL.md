@@ -1,6 +1,6 @@
 ---
 name: improve-harness
-description: Sửa hoặc thêm một thành phần của harness (skill, chế độ, script, luật, hook, luồng) theo luật "một việc, một cách làm", biên dịch theo AIP thành đồ thị bảy nút. Trước khi sửa, lập bảng mọi thành phần đang làm cùng việc, mỗi dòng ghi gỡ, nhập vào cách mới, hoặc giữ kèm lý do là việc khác; Giám đốc duyệt bảng rồi mới sửa; script soát bảng đã xử lý hết rồi mới báo xong. Dùng khi user nói "sửa skill", "thêm skill", "thêm luồng", "nối skill", "cách làm mới", "gộp skill", "dọn harness", "lập bảng trùng việc", hoặc khi Claude sắp tạo một skill, chế độ hay script mới trong qnos-harness. KHÔNG dùng để sửa một sản phẩm theo góp ý (đi revise-from-feedback) hay viết luật cho agent (đi write-agent-rules).
+description: Sửa hoặc thêm một thành phần của harness (skill, chế độ, script, luật, hook, luồng) theo luật "một việc, một cách làm", biên dịch theo AIP thành đồ thị bảy nút. Trước khi sửa, lập bảng mọi thành phần đang làm cùng việc, mỗi dòng ghi gỡ, nhập vào cách mới, hoặc giữ kèm lý do là việc khác; Giám đốc duyệt bảng rồi mới sửa; script soát bảng đã xử lý hết rồi mới báo xong. Dùng khi user nói "sửa skill", "thêm skill", "thêm luồng", "nối skill", "cách làm mới", "gộp skill", "dọn harness", "lập bảng trùng việc", hoặc khi Claude sắp tạo một skill, chế độ hay script mới trong qnos-harness. KHÔNG dùng để sửa một sản phẩm theo góp ý hay viết luật cho agent.
 vong_nghien_cuu: khong
 gates: []
 techniques: [poka-yoke, aip-skill-graph]
@@ -29,6 +29,7 @@ trigger_when:
 
 do_not_use_when:
   - Sửa một sản phẩm (văn bản, slide, artifact) theo góp ý. Dùng revise-from-feedback.
+  - Viết hoặc sửa luật cho agent trong một file CLAUDE.md. Dùng write-agent-rules.
   - Sửa lỗi gõ hay một câu trong tài liệu của harness mà không đổi cách làm việc nào.
 
 scope_and_approval: >

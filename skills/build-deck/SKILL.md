@@ -1,6 +1,6 @@
 ---
 name: build-deck
-description: Dựng bộ slide PPTX từ nội dung đã chốt, biên dịch theo AIP thành đồ thị mười nút. Chốt một câu cho mỗi slide, phác hình bằng sáu ý (vật cần thấy, vật đó đổi ra sao, đường nối mang nghĩa gì, thứ phải nổi nhất, câu hỏi người xem phải tự trả lời được từ hình, đáp án), khai nguồn cho mọi số trên slide, trình Giám đốc duyệt bảng phác trước khi vẽ, vẽ chính vật đó bằng các khối PowerPoint dùng chung, soát hình học bằng máy, rồi cho một agent chỉ xem ảnh trả lời câu hỏi của từng slide. Dùng khi user nói "làm slide", "dựng slide", "dựng deck", "trình bày nội dung bằng hình", "slide nhiều chữ quá", "vẽ lại slide cho dễ hiểu". KHÔNG dùng khi user gửi ảnh mẫu cần dựng giống (đi build-slide-from-image).
+description: Dựng bộ slide PPTX từ nội dung đã chốt, biên dịch theo AIP thành đồ thị mười nút. Chốt một câu cho mỗi slide, phác hình bằng sáu ý (vật cần thấy, vật đó đổi ra sao, đường nối mang nghĩa gì, thứ phải nổi nhất, câu hỏi người xem phải tự trả lời được từ hình, đáp án), khai nguồn cho mọi số trên slide, trình Giám đốc duyệt bảng phác trước khi vẽ, vẽ chính vật đó bằng các khối PowerPoint dùng chung, soát hình học bằng máy, rồi cho một agent chỉ xem ảnh trả lời câu hỏi của từng slide. Dùng khi user nói "làm slide", "dựng slide", "dựng deck", "trình bày nội dung bằng hình", "slide nhiều chữ quá", "vẽ lại slide cho dễ hiểu". KHÔNG dùng khi user gửi ảnh mẫu cần dựng giống.
 vong_nghien_cuu: khong
 nap_bat_buoc:
   - "scripts/deck_kit.js, trước nút draw-figure"
