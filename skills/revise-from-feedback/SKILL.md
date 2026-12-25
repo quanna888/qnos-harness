@@ -265,9 +265,15 @@ steps:
     description: >
       Bỏ qua (ghi vết --status skip) CHỈ khi mọi nguyên nhân thuộc loại "chỉ là câu chữ" VÀ
       find-past-lessons không có mục cùng lỗi. Mọi trường hợp khác đều ghi sổ
-      QN OS/tasks/lessons.md, theo một trong hai cách. Có mục cùng lỗi: nối vào cuối mục đó
-      đúng một dòng "- **TÁI PHẠM YYYY-MM-DD:** <ca lần này một câu>", không viết mục mới.
-      Không có: thêm mục mới ở cuối sổ theo khuôn phần mở đầu sổ, gồm tiêu đề
+      QN OS/tasks/lessons.md, theo một trong ba cách, xét theo đúng thứ tự. Một: chạy
+      "python3 scripts/lessons_ledger.py groups" để lấy các nhóm lỗi đang mở; nguyên nhân
+      khớp câu mô tả của một nhóm thì thêm một mục ngắn ở cuối sổ, chỉ gồm tiêu đề
+      "## YYYY-MM-DD — Tên ca" và ba nhãn Chuyện xảy ra (một câu), Mã phiên (tám ký tự đầu
+      mã phiên), Nhóm lỗi (mã nhóm, ví dụ nhom-1); nguyên nhân và cách chữa làm một lần cho
+      cả nhóm nên mục ngắn không ghi. Hai: có mục cùng lỗi mang lời dặn thì nối vào cuối
+      mục đó đúng một dòng "- **TÁI PHẠM YYYY-MM-DD:** <ca lần này một câu>"; cách hai làm
+      thêm cùng cách một khi cả hai cùng khớp. Ba: không nhóm và không mục nào khớp thì
+      thêm mục mới ở cuối sổ theo khuôn phần mở đầu sổ, gồm tiêu đề
       "## YYYY-MM-DD — Tên bài" và các nhãn Chuyện xảy ra, Root cause, Suy ra (mở bằng mốc
       kích hoạt "vừa X thì DỪNG"), Từ khóa kích hoạt khi bài thuộc một loại việc, Nhóm công
       việc, Cấu phần phải sửa (mở bằng một trong bốn chiều Ngữ cảnh, Điều khiển, Hành động,
@@ -286,12 +292,13 @@ steps:
     outputs:
       - name: lesson_ref
         type: object
-        description: Tên mục sổ, cách ghi (mục mới hoặc dòng tái phạm), tầng phải sửa; hoặc lý do bỏ qua.
+        description: Tên mục sổ, cách ghi (ca của nhóm lỗi, dòng tái phạm hoặc mục mới), tầng phải sửa; hoặc lý do bỏ qua.
 
   - name: check-lesson-entry
     description: >
       Mục mới: chạy "python3 scripts/lessons_ledger.py check" (soát mục cuối sổ đủ nhãn và địa
-      chỉ trỏ tới đồ thị và nút đang tồn tại). Dòng
+      chỉ trỏ tới đồ thị và nút đang tồn tại). Mục ngắn ghi ca của một nhóm lỗi: cùng lệnh đó;
+      script thấy nhãn Nhóm lỗi thì chỉ soát Chuyện xảy ra, Mã phiên và mã nhóm đang mở. Dòng
       tái phạm nối vào mục cũ: chạy "python3 scripts/lessons_ledger.py check --title <một phần
       tên bài> --repeat", chỉ soát dòng tái phạm; không bổ sung nhãn còn thiếu của mục cũ, vì
       mục cũ viết trước khi sổ có đủ nhãn. Exit 1 thì sửa đúng dòng vừa ghi rồi chạy lại. Nút

@@ -88,7 +88,7 @@ Never mark a task complete without proving it works: run tests, check logs, show
 - Which agent for which job: the agent table in `~/.claude/CLAUDE.md`. Each agent's model is set in its own frontmatter (`model:`), not here.
 
 ### 3. Self-Improvement Loop
-- After any user correction, record the pattern in `tasks/lessons.md` (repo root of the current project).
+- After any user correction, record it in `tasks/lessons.md` (repo root of the current project). First check whether the error already belongs to an open error group (in the AI Brain vault: `python3 "QN OS/.claude/skills/revise-from-feedback/scripts/lessons_ledger.py" groups`). If it does, write a short entry only: title, one sentence of what happened, the session id, the group id. Write a full lesson only when no open group fits.
 - Turn each lesson into a rule that prevents the same mistake.
 - Review `tasks/lessons.md` at the start of each session.
 - Iterate until the mistake stops recurring.
@@ -112,7 +112,7 @@ Track every non-trivial task where the current project says to. A project with i
 2. **Confirm the plan** — check in with the user before implementing.
 3. **Track progress** — tick items off as you complete them.
 4. **Document results** — add a review section when done.
-5. **Capture lessons** — record each correction in `tasks/lessons.md` of the project.
+5. **Capture lessons** — record each correction in `tasks/lessons.md` of the project: a short entry under an open error group when one fits, a full lesson otherwise (Part B3).
 
 ## Part D — Additional Principles
 

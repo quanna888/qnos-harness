@@ -348,3 +348,60 @@ def test_muc_tai_pham_thieu_phep_kiem_bi_bat():
     so = SO.replace("ma-dung-tro", "Mã đứng trơ")
     assert any("Phép kiểm" in x for x in ll.check_repeat(ll.parse(so)[1]))
     assert ll.parse(SO)[1]["lesson_check"] == "ma-dung-tro"
+
+
+# ---- mục ngắn: một lần bị sửa ghi thành ca của nhóm lỗi đang mở (25/12/2026)
+# Tháng 12/2026 sổ có 113 mục mới, 42 mục là ca lặp của hai nhóm lỗi đã mở. Lỗi khớp một
+# nhóm đang mở thì ghi mục ngắn mang mã phiên và mã nhóm; máy đọc sổ xếp nó vào nhóm đó.
+
+GROUPS = [{"id": "nhom-1", "name": "Báo kết quả khó hiểu", "description": "mô tả", "cases": 17}]
+SHORT = ("## 2026-12-25 — Dùng tên chưa giải nghĩa\n\n- **Chuyện xảy ra:** dùng cụm lạ.\n"
+         "- **Mã phiên:** abcdef12\n- **Nhóm lỗi:** nhom-1\n")
+
+
+def test_muc_ngan_tro_nhom_dang_mo_thi_dat():
+    assert ll.check(ll.parse(SHORT)[0], groups=GROUPS) == []
+
+
+def test_muc_ngan_thieu_ma_phien_hoac_chuyen_xay_ra_thi_bao():
+    no_session = ll.parse(SHORT.replace("- **Mã phiên:** abcdef12\n", ""))[0]
+    assert ll.check(no_session, groups=GROUPS) == ["thiếu nhãn Mã phiên"]
+    no_evidence = ll.parse(SHORT.replace("- **Chuyện xảy ra:** dùng cụm lạ.\n", ""))[0]
+    assert ll.check(no_evidence, groups=GROUPS) == ["thiếu nhãn Chuyện xảy ra (hoặc Lỗi)"]
+
+
+def test_muc_ngan_tro_nhom_khong_mo_thi_bao_va_liet_ke_nhom_dang_mo():
+    problems = ll.check(ll.parse(SHORT.replace("nhom-1", "nhom-9"))[0], groups=GROUPS)
+    assert len(problems) == 1 and "nhom-9" in problems[0] and "nhom-1" in problems[0]
+
+
+def test_muc_khong_ghi_nhom_loi_van_doi_du_nhan_nhu_cu():
+    full = ll.parse("## 2026-12-25 — Bài mới\n\n- **Chuyện xảy ra:** x.\n")[0]
+    assert "thiếu nhãn Root cause" in ll.check(full, groups=GROUPS)
+
+
+def test_doc_nhom_dang_mo_tu_so_nhom_loi(tmp_path):
+    f = tmp_path / "error-groups.json"
+    f.write_text(json.dumps({"groups": [
+        {"id": "nhom-1", "name": "A", "description": "tả A", "status": "mở", "cases": [{}, {}]},
+        {"id": "nhom-2", "name": "B", "description": "tả B", "status": "đóng", "cases": []}]},
+        ensure_ascii=False), encoding="utf-8")
+    assert ll.open_groups(f) == [{"id": "nhom-1", "name": "A", "description": "tả A", "cases": 2}]
+    assert ll.open_groups(tmp_path / "khong-co.json") == []
+
+
+def test_cli_groups_in_nhom_dang_mo(tmp_path, capsys):
+    f = tmp_path / "error-groups.json"
+    f.write_text(json.dumps({"groups": [{"id": "nhom-1", "name": "A", "description": "", "status": "mở",
+                                         "cases": []}]}, ensure_ascii=False), encoding="utf-8")
+    assert ll.main(["groups", "--groups", str(f)]) == 0
+    assert json.loads(capsys.readouterr().out)[0]["id"] == "nhom-1"
+
+
+def test_cli_check_muc_ngan_dung_so_nhom_duoc_chi(tmp_path, capsys):
+    ledger = tmp_path / "lessons.md"
+    ledger.write_text("# Sổ\n\n" + SHORT, encoding="utf-8")
+    f = tmp_path / "error-groups.json"
+    f.write_text(json.dumps({"groups": [{"id": "nhom-1", "name": "A", "description": "", "status": "mở",
+                                         "cases": []}]}, ensure_ascii=False), encoding="utf-8")
+    assert ll.main(["check", "--ledger", str(ledger), "--groups", str(f)]) == 0

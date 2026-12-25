@@ -14,7 +14,11 @@ này tự chứa vì nó còn chạy từ bản vật hóa trong vault, nơi kh�
 luật viết chung. Hoạt động chưa có đồ thị thì ghi tên hoạt động trơn; có đồ thị thì ghi
 thêm đồ thị và nút, và địa chỉ đó phải trỏ tới đồ thị và nút đang tồn tại.
 
+Mục ngắn: lần bị sửa khớp một nhóm lỗi đang mở thì ghi `**Chuyện xảy ra:**`, `**Mã phiên:**`
+(tám ký tự đầu mã phiên) và `**Nhóm lỗi:**` (mã nhóm, ví dụ nhom-1), không ghi các nhãn khác.
+
 Bốn lệnh, Python thuần, in JSON ra stdout:
+  groups [--groups <sổ nhóm lỗi>]   các nhóm lỗi đang mở: mã, tên, mô tả, số ca
   find  [--ledger <sổ>] [--address <đồ thị>[/<nút>] ...] [--keywords <từ> ...] [--limit N]
         mục trúng địa chỉ xếp trước, mục chỉ trúng từ khóa sau
   check [--ledger <sổ>] [--skills-dir <thư mục>] [--title <một phần tên bài>] [--repeat]
@@ -66,6 +70,12 @@ _CHECK_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _REPEAT_LINE = re.compile(r"^- \*\*TÁI PHẠM \d{4}-\d{2}-\d{2}:?\*\*")
 _CUE_SEPARATORS = re.compile(r"[·;,\n]")
 DEFAULT_LIMIT = 5
+# Mục ngắn: lần bị sửa khớp một nhóm lỗi đang mở thì chỉ ghi ca, mang mã phiên và mã nhóm.
+# Máy đọc sổ của harness (llmops/signals.py) xếp mục đó thẳng vào nhóm theo hai nhãn này.
+SESSION_LABEL = "Mã phiên"
+ERROR_GROUP_LABEL = "Nhóm lỗi"
+OPEN_STATUS = "mở"
+DEFAULT_GROUPS = Path.home() / "Projects" / "qnos-harness" / "traces" / "error-groups.json"
 
 
 def _norm(s: str) -> str:
@@ -126,6 +136,8 @@ def parse(text: str) -> list[dict]:
             "activity": _activity(_field(part, (ACTIVITY_LABEL,))),
             "product": _field(part, (PRODUCT_LABEL,)),
             "domain": _field(part, (DOMAIN_LABEL,)),
+            "session": _field(part, (SESSION_LABEL,)),
+            "error_group": _field(part, (ERROR_GROUP_LABEL,)),
         })
     return entries
 
@@ -212,8 +224,38 @@ def check_address(entry: dict, skills_dir: Path = DEFAULT_SKILLS_DIR) -> list[st
     return problems
 
 
-def check(entry: dict, skills_dir: Path = DEFAULT_SKILLS_DIR) -> list[str]:
-    """Danh sách nhãn thiếu hoặc sai khuôn; rỗng là đạt."""
+def open_groups(path: Path = DEFAULT_GROUPS) -> list[dict]:
+    """Các nhóm lỗi đang mở trong sổ nhóm lỗi của harness. Sổ không đọc được thì trả rỗng."""
+    try:
+        ledger = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [{"id": g["id"], "name": g["name"], "description": g.get("description", ""),
+             "cases": len(g.get("cases", []))}
+            for g in ledger.get("groups", []) if g.get("status") == OPEN_STATUS]
+
+
+def check_case(entry: dict, groups: list[dict]) -> list[str]:
+    """Soát một mục ngắn: ca của một nhóm lỗi đang mở. Không đòi các nhãn của bài đầy đủ,
+    vì nguyên nhân và cách chữa được làm một lần cho cả nhóm."""
+    problems = []
+    if not entry["date"]:
+        problems.append("tiêu đề phải theo khuôn `## YYYY-MM-DD — Tên bài`")
+    if not entry["evidence"]:
+        problems.append("thiếu nhãn Chuyện xảy ra (hoặc Lỗi)")
+    if not entry["session"]:
+        problems.append("thiếu nhãn Mã phiên")
+    ids = [g["id"] for g in groups]
+    if entry["error_group"] not in ids:
+        problems.append(f"Nhóm lỗi `{entry['error_group']}` không phải mã một nhóm đang mở: "
+                        + (", ".join(ids) or "sổ nhóm lỗi không đọc được hoặc chưa có nhóm mở"))
+    return problems
+
+
+def check(entry: dict, skills_dir: Path = DEFAULT_SKILLS_DIR, groups: list[dict] | None = None) -> list[str]:
+    """Danh sách nhãn thiếu hoặc sai khuôn; rỗng là đạt. Mục ghi nhãn Nhóm lỗi là mục ngắn."""
+    if entry.get("error_group"):
+        return check_case(entry, open_groups() if groups is None else groups)
     problems = []
     if not entry["date"]:
         problems.append("tiêu đề phải theo khuôn `## YYYY-MM-DD — Tên bài`")
@@ -287,9 +329,16 @@ def _cmd_check(args: argparse.Namespace) -> int:
         print(json.dumps({"title": "", "problems": ["sổ chưa có mục nào"]}, ensure_ascii=False))
         return 1
     skills = Path(args.skills_dir) if args.skills_dir else DEFAULT_SKILLS_DIR
-    problems = check_repeat(entry) if args.repeat else check(entry, skills)
+    groups = open_groups(Path(args.groups)) if args.groups else None
+    problems = check_repeat(entry) if args.repeat else check(entry, skills, groups)
     print(json.dumps({"title": entry["title"], "problems": problems}, ensure_ascii=False, indent=1))
     return 1 if problems else 0
+
+
+def _cmd_groups(args: argparse.Namespace) -> int:
+    print(json.dumps(open_groups(Path(args.groups) if args.groups else DEFAULT_GROUPS),
+                     ensure_ascii=False, indent=1))
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -307,7 +356,11 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--skills-dir")
     c.add_argument("--repeat", action="store_true",
                    help="chỉ soát dòng TÁI PHẠM của mục cũ, không đòi các nhãn khác")
+    c.add_argument("--groups", help="sổ nhóm lỗi; mặc định là traces/error-groups.json của harness")
     c.set_defaults(fn=_cmd_check)
+    g = sub.add_parser("groups")
+    g.add_argument("--groups")
+    g.set_defaults(fn=_cmd_groups)
     a = sub.add_parser("audit")
     a.add_argument("--ledger")
     a.add_argument("--skills-dir")
