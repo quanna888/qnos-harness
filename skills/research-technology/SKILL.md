@@ -41,7 +41,9 @@ User cần bài nghiên cứu có chiều sâu về một sản phẩm hoặc c�
 Nhận chủ đề + tài liệu user đưa (nếu có). Đọc lướt tài liệu đưa sẵn để nắm phạm vi; liệt kê câu hỏi nghiên cứu còn thiếu nguồn trả lời.
 
 ## Bước 2 — DIGEST
-Giao agent `researcher` (hợp đồng 7 mục): trong vault trước, ngoài web sau, chưng thành digest mỗi ý một dòng kèm xuất xứ. Tài liệu user đưa cũng chưng vào digest cùng chuẩn nguồn. Digest có mục "Khoảng trống" khai câu hỏi chưa có nguồn.
+Chủ đề rộng thì chia thành 3 đến 5 câu hỏi không chồng nhau, mỗi câu giao một agent `researcher` và cho chạy song song trong cùng một lượt; chủ đề hẹp thì giao một agent. Lời giao cho mỗi agent nói rõ câu hỏi của nó và những câu agent khác đang làm, để không tìm trùng. Phiên chính gộp các digest thành một, bỏ ý trùng; hai nguồn mâu thuẫn thì giữ cả hai và ghi vào mục "Khoảng trống".
+
+Việc của mỗi agent `researcher` (hợp đồng 7 mục): trong vault trước, ngoài web sau, chưng thành digest mỗi ý một dòng kèm xuất xứ. Tài liệu user đưa cũng chưng vào digest cùng chuẩn nguồn. Con số chính kèm nguyên văn từ nguồn gốc; trần lượt tra web nằm ở mục 2 của hợp đồng agent. Digest có mục "Khoảng trống" khai câu hỏi chưa có nguồn.
 
 ## Bước 3 — DÀN Ý (điểm dừng 1)
 Từ digest, dựng dàn ý: chọn mục từ khuôn 8 mục mềm của template (bỏ mục không hợp — bài về sản phẩm cụ thể và bài về lớp công nghệ không cần cùng bộ mục), đề xuất độ dài, và danh sách hình dự kiến (mỗi hình: loại theo `references/visual-language.md` + một câu nó cho thấy gì). Trình Giám đốc duyệt. Sai định hướng chặn ở đây, không để đến bản nháp.
